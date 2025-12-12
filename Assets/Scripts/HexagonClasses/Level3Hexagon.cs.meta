@@ -1,0 +1,25 @@
+fileFormatVersion: 2
+guid: 06ada7650210965469c991fc816405d6
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - landType: {fileID: 11400000, guid: 253b1f5d97790b54ca1c61f0d2e7ec8e, type: 2}
+  - parentHex: {instanceID: 0}
+  - grandparentHex: {instanceID: 0}
+  - spriteRenderer: {instanceID: 0}
+  - defaultSprite: {instanceID: 0}
+  - capitalSprite: {instanceID: 0}
+  - farmSprite: {instanceID: 0}
+  - stoneMineSprite: {instanceID: 0}
+  - ironMineSprite: {instanceID: 0}
+  - stoneSprite: {instanceID: 0}
+  - foodSprite: {instanceID: 0}
+  - ironSprite: {instanceID: 0}
+  - woodSprite: {instanceID: 0}
+  - goldSprite: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

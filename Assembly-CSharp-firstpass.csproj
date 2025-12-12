@@ -1,0 +1,2058 @@
+﻿<Project ToolsVersion="Current">
+  <!-- Generated file, do not modify, your changes will be overwritten (use AssetPostprocessor.OnGeneratedCSProject) -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>Temp\obj\$(Configuration)\$(MSBuildProjectName)</BaseIntermediateOutputPath>
+    <IntermediateOutputPath>$(BaseIntermediateOutputPath)</IntermediateOutputPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <ItemGroup>
+    <ProjectCapability Include="Unity" />
+  </ItemGroup>
+  <PropertyGroup>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <LangVersion>9.0</LangVersion>
+    <Configurations>Debug;Release</Configurations>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <RootNamespace></RootNamespace>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <AssemblyName>Assembly-CSharp-firstpass</AssemblyName>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <BaseDirectory>.</BaseDirectory>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>Temp\bin\Debug\</OutputPath>
+    <DefineConstants>UNITY_2022_3_50;UNITY_2022_3;UNITY_2022;UNITY_5_3_OR_NEWER;UNITY_5_4_OR_NEWER;UNITY_5_5_OR_NEWER;UNITY_5_6_OR_NEWER;UNITY_2017_1_OR_NEWER;UNITY_2017_2_OR_NEWER;UNITY_2017_3_OR_NEWER;UNITY_2017_4_OR_NEWER;UNITY_2018_1_OR_NEWER;UNITY_2018_2_OR_NEWER;UNITY_2018_3_OR_NEWER;UNITY_2018_4_OR_NEWER;UNITY_2019_1_OR_NEWER;UNITY_2019_2_OR_NEWER;UNITY_2019_3_OR_NEWER;UNITY_2019_4_OR_NEWER;UNITY_2020_1_OR_NEWER;UNITY_2020_2_OR_NEWER;UNITY_2020_3_OR_NEWER;UNITY_2021_1_OR_NEWER;UNITY_2021_2_OR_NEWER;UNITY_2021_3_OR_NEWER;UNITY_2022_1_OR_NEWER;UNITY_2022_2_OR_NEWER;UNITY_2022_3_OR_NEWER;PLATFORM_ARCH_64;UNITY_64;UNITY_INCLUDE_TESTS;ENABLE_AR;ENABLE_AUDIO;ENABLE_CACHING;ENABLE_CLOTH;ENABLE_EVENT_QUEUE;ENABLE_MICROPHONE;ENABLE_MULTIPLE_DISPLAYS;ENABLE_PHYSICS;ENABLE_TEXTURE_STREAMING;ENABLE_VIRTUALTEXTURING;ENABLE_LZMA;ENABLE_UNITYEVENTS;ENABLE_VR;ENABLE_WEBCAM;ENABLE_UNITYWEBREQUEST;ENABLE_WWW;ENABLE_CLOUD_SERVICES;ENABLE_CLOUD_SERVICES_ADS;ENABLE_CLOUD_SERVICES_USE_WEBREQUEST;ENABLE_CLOUD_SERVICES_CRASH_REPORTING;ENABLE_CLOUD_SERVICES_PURCHASING;ENABLE_CLOUD_SERVICES_ANALYTICS;ENABLE_CLOUD_SERVICES_BUILD;ENABLE_EDITOR_GAME_SERVICES;ENABLE_UNITY_GAME_SERVICES_ANALYTICS_SUPPORT;ENABLE_CLOUD_LICENSE;ENABLE_EDITOR_HUB_LICENSE;ENABLE_WEBSOCKET_CLIENT;ENABLE_GENERATE_NATIVE_PLUGINS_FOR_ASSEMBLIES_API;ENABLE_DIRECTOR_AUDIO;ENABLE_DIRECTOR_TEXTURE;ENABLE_MANAGED_JOBS;ENABLE_MANAGED_TRANSFORM_JOBS;ENABLE_MANAGED_ANIMATION_JOBS;ENABLE_MANAGED_AUDIO_JOBS;ENABLE_MANAGED_UNITYTLS;INCLUDE_DYNAMIC_GI;ENABLE_SCRIPTING_GC_WBARRIERS;PLATFORM_SUPPORTS_MONO;RENDER_SOFTWARE_CURSOR;ENABLE_VIDEO;ENABLE_ACCELERATOR_CLIENT_DEBUGGING;ENABLE_NAVIGATION_PACKAGE_DEBUG_VISUALIZATION;ENABLE_NAVIGATION_HEIGHTMESH_RUNTIME_SUPPORT;ENABLE_NAVIGATION_UI_REQUIRES_PACKAGE;PLATFORM_STANDALONE;TEXTCORE_1_0_OR_NEWER;PLATFORM_STANDALONE_WIN;UNITY_STANDALONE_WIN;UNITY_STANDALONE;ENABLE_RUNTIME_GI;ENABLE_MOVIES;ENABLE_NETWORK;ENABLE_NVIDIA;ENABLE_CRUNCH_TEXTURE_COMPRESSION;ENABLE_OUT_OF_PROCESS_CRASH_HANDLER;ENABLE_CLUSTER_SYNC;ENABLE_CLUSTERINPUT;PLATFORM_UPDATES_TIME_OUTSIDE_OF_PLAYER_LOOP;GFXDEVICE_WAITFOREVENT_MESSAGEPUMP;PLATFORM_INITIALIZES_MEMORY_MANAGER_EXPLICITLY;ENABLE_MONO;NET_STANDARD_2_0;NET_STANDARD;NET_STANDARD_2_1;NETSTANDARD;NETSTANDARD2_1;ENABLE_PROFILER;DEBUG;TRACE;UNITY_ASSERTIONS;UNITY_EDITOR;UNITY_EDITOR_64;UNITY_EDITOR_WIN;ENABLE_UNITY_COLLECTIONS_CHECKS;ENABLE_BURST_AOT;UNITY_TEAM_LICENSE;ENABLE_CUSTOM_RENDER_TEXTURE;ENABLE_DIRECTOR;ENABLE_LOCALIZATION;ENABLE_SPRITES;ENABLE_TERRAIN;ENABLE_TILEMAP;ENABLE_TIMELINE;ENABLE_LEGACY_INPUT_MANAGER;TEXTCORE_FONT_ENGINE_1_5_OR_NEWER;CSHARP_7_OR_LATER;CSHARP_7_3_OR_NEWER</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <NoWarn>0169;USG0001</NoWarn>
+    <AllowUnsafeBlocks>False</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>Temp\bin\Release\</OutputPath>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <NoWarn>0169;USG0001</NoWarn>
+    <AllowUnsafeBlocks>False</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <PropertyGroup>
+    <NoStandardLibraries>true</NoStandardLibraries>
+    <NoStdLib>true</NoStdLib>
+    <NoConfig>true</NoConfig>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+  <PropertyGroup>
+    <UnityProjectGenerator>Package</UnityProjectGenerator>
+    <UnityProjectGeneratorVersion>2.0.22</UnityProjectGeneratorVersion>
+    <UnityProjectGeneratorStyle>SDK</UnityProjectGeneratorStyle>
+    <UnityProjectType>GamePlugins:3</UnityProjectType>
+    <UnityBuildTarget>StandaloneWindows64:19</UnityBuildTarget>
+    <UnityVersion>2022.3.50f1</UnityVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Analyzer Include="C:\Users\danie\.vscode\extensions\visualstudiotoolsforunity.vstuc-1.0.4\Analyzers\Microsoft.Unity.Analyzers.dll" />
+    <Analyzer Include="C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Tools\Unity.SourceGenerators\Unity.SourceGenerators.dll" />
+    <Analyzer Include="C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Tools\Unity.SourceGenerators\Unity.Properties.SourceGenerator.dll" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ChildClassWithProtectedOverridePlusJsonProperty.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\LinqToJsonTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\ConstructorHandlingTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\GeoCoding\Placemark.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\ReferenceLoopHandlingTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PosDouble.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Events\Event.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\StructMultiKey.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\IgnoredProperty.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\JObjectAsyncTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DerivedConstructorType.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\JsonPath\QueryJsonSelectTokenEscaped.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MessageWithIsoDate.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Bar.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\DeserializeObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\DefaultNamingStrategy.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\SetOnlyPropertyClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\JsonPropertyRequired.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\LinqToSql\GuidByteArrayConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonConverterAttribute.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\ReflectionValueProvider.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\PreserveReferencesHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Xml\ConvertXmlToJson.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JsonPath\FieldMultipleFilter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\GameObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\JsonTextReaderTests\FloatTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Bson\BsonReaderTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\JsonTextWriterTest.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\KebabCaseNamingStrategy.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Schema\JsonSchemaBuilder.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\SerializationBinder.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DataContractSerializationAttributesClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Bson\BsonWriter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PrivateImplementationBClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\PopulateObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JsonPath\PathFilter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JContainer.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Schema\JsonSchemaTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\TypeNameAssemblyFormatHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\JObjectTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\DynamicTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MetroStringConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\RoleTransfer.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\NullableStructPropertyClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\JObjectProperties.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Json\WriteJsonWithJsonTextWriter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PosConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ProductCollection.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\DeserializeWithJsonSerializerFromFile.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\MemoryTraceWriter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PersonWithPrivateConstructor.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MultipleItemsClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\SerializationEventAttributeTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\JPropertyAsyncTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\WidgetId1.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JsonPath\FieldFilter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Utilities\ExpressionReflectionDelegateFactoryTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\LinqToJsonAsyncTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\OptInClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1307.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\QueryJsonLinq.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Benchmarks\DeserializeBenchmarks.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\EncodingReadConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\MaxDepth.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Json\CustomJsonReader.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1597.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DTOWithParameterisedConstructor.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DictionaryWithNoDefaultConstructor.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\JTokenEqualityComparerTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\SqlTypesDataSet.Designer.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\TypeConverterSize.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonReader.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ListErrorObjectCollection.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\TypeConverterSizeConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonRequiredAttribute.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\BoxedPrimitives.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\JsonFormatterConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\NamingStrategySkipSpecifiedNames.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\DefaultContractResolver.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\GeoCoding\Point.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\ReflectionAttributeProvider.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\JsonConverterAttributeProperty.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\SearchResult.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\JValueCast.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue2768.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\IPrivateOverriddenImplementation.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\JTokenWriterTest.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Benchmarks\JValueConvertBenchmarks.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1404.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\GeoCoding\AddressDetails.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JsonSelectSettings.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Converters\EntityKeyMemberConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ChildDataContractWithHidden.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ClassAttributeBase.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Converters\VersionConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ConvertableIntTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Utilities\ConvertUtilsTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JPropertyKeyedCollection.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\GeometricForms\Shape.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MyTuplePartial.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ItemBase.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\CommentTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MultiIndexSuper.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ErroringTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\MethodCall.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\JArrayTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DefaultValueAttributeTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\MetadataPropertyHandlingTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Product.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1752.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Benchmarks\JsonTextWriterBenchmarks.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Converters\RegexConverterTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\JValueTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\LineInfoHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\CamelCaseNamingStrategyTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\ToString.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DictionaryKeyCast.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\SerializationEventTestObjectWithConstructor.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\PerformanceTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestFixtureBase.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1778.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\RequiredMembersClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\MathUtils.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\DefaultJsonNameTable.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\DynamicReflectionDelegateFactory.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\TraceWriterTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DateTimeErrorObjectCollection.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\JsonSerializerProxy.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\LinqToSql\LinqToSqlClassesSerializationTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Converters\KeyValuePairConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Widget1.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PrivateMembersClassWithAttributes.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1837.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Converters\IsoDateTimeConverterTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\XmlNodeTestObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonConverterCollection.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DerivedType.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1874.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Converters\XmlNodeConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\ComponentModel\BindingTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\DefaultValueHandlingIgnore.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\ConditionalPropertiesTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ErroringJsonConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Schema\JsonSchemaResolver.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Schema\JTokenIsValidWithMessages.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PublicParameterizedConstructorRequiringConverterWithParameterAttributeTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\VirtualOverrideNewChildWithDifferentOverrideObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\SimpleResponse.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\IgnoredPropertiesContractResolver.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Vector.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\TraceWriter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Schema\JsonSchemaNodeTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Article.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\DynamicConcreteTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ReflectionContractResolver.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JsonPath\ArrayMultipleIndexFilter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ImmutableStruct.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JsonPath\QueryFilter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\JTokenTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\JsonPrimitiveContract.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\EnumerableClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PublicParameterizedConstructorTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Schema\JsonSchemaModel.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MyEnum.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\SerializeDateTimeZoneHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Utilities\ReflectionUtilsTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\SerializeImmutableCollections.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonContainerAttribute.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\StringReference.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PublicParameterizedConstructorWithPropertyNameConflict.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\CircularReferenceWithIdClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\IArrayPool.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\JsonPath\QueryJsonSelectToken.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ExistingValueClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Benchmarks\JTokenBenchmarks.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\JsonPropertyConverterTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\JsonISerializableContract.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\DefaultValueHandlingTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JObject.Async.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\DuplicatePropertyNameHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Item.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PersonSerializable.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Benchmarks\SerializeBenchmarks.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\IMyInterface.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\AbstractImplementationDictionaryTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\SerializeConditionalProperty.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JsonPath\QueryScanFilter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\FileSystemEntityModel.Designer.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\NamingStrategyCamelCase.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\NamingStrategyKebabCase.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Schema\SaveJsonSchemaToFile.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\ErrorHandlingAttribute.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\ValidationUtils.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\SubWithoutContractVirtualProperties.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1321.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Store.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\QueryJson.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\CreateWriter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Events\EventType.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\MetadataPropertyHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\JsonPropertyOrder.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DictionaryWithNoNull.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\AsyncUtils.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\AbstractGenericBase.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\MemberSerialization.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\JsonContainerContract.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1962.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\FSharpTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JProperty.Async.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\SubKlass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\AATestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PrivateConstructorTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ListErrorObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\CustomJsonConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonPosition.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Converters\DateTimeConverterBase.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\StoreColor.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ISubclassBase.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Test.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JsonCloneSettings.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonReaderException.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\JsonSerializerCollectionsTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ClassWithException.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1708.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Schema\JTokenValidateWithEvent.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1592.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\GeoCoding\Status.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ConstructorAndRequiredTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\SetOnlyPropertyClass2.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\SerializationEventTestObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\JsonStringContract.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Schema\JsonValidatingReaderAndSerializer.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\JsonProperty.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\ReferenceLoopHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\ReflectionUtils.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PrivateImplementationAClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\ErrorContext.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\FloatFormatHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JRaw.Async.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Schema\CreateJsonSchemaManually.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonWriter.Async.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\SuperKlass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\VersionKeyedCollection.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\DeserializeObjectCreationHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\IAttributeProvider.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\RequiredPropertyConstructorTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MethodExecutorObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1719.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue2484.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonSerializationException.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Json\CustomJsonWriter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\NoConstructorReadOnlyDictionary.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JToken.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\StructTest.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Benchmarks\LowLevelBenchmarks.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ResponseWithNewGenericProperty.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\RootObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\JsonTypeReflector.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DataContractJsonSerializerTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\FromObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\KebabCaseNamingStrategyTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\QueryJsonIgnoreCase.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1877.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1725.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\SerializationEventTestDictionary.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\ShouldSerializeTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonWriterException.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ISerializableTestObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Bson\SerializeToBson.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\KVPair.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonPropertyAttribute.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Xml\ConvertXmlToJsonForceArray.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\JsonConverterAttributeClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\JsonSchemaTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\MergeJson.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\JTokenWriterAsyncTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\MergeTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ConverterPrecedenceClassConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ListSourceTest.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JsonPath\QueryExpression.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\ToObjectType.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JToken.Async.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\WebApiIntegrationTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\BaseClassVirtual.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Converters\IsoDateTimeConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\TestComponentSimple.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue2450.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1984.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\GeoCoding\SubAdministrativeArea.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Converters\ObjectIdConverterTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonWriter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MyFactory.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Bson\BsonType.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ISubclass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\ToObjectComplex.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\IgnoredPropertiesTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\JsonPropertyCollectionTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\CircularConstructor1.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ListOfIds.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\DeserializeImmutableCollections.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\JsonTextReaderTests\ParseAsyncTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\DynamicProxyMetaObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\JsonTextReaderTests\UnmanagedResourceFakingJsonReader.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Converters\StringEnumConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\ReferenceLoopHandlingIgnore.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PreserveReferencesCallbackTestObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Events\Event1.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\IJEnumerable.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\IValueProvider.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\ObjectConstructor.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\BaseDataContract.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\IncompleteTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\DeserializeDictionary.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\DefaultValueAttributeIgnore.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\DynamicProxy.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\SubWithoutContractNewProperties.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\JsonPath\ErrorWhenNoMatchQuery.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\RoleTransferDirection.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1576.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DerivedSerializationEventTestObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonNameTable.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Binding.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue2082.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\SelectListItem.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ConvertibleId.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\JsonSerializerTest.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Money\Tags.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Schema\UndefinedSchemaIdHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\NullableAttributes.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\JsonObjectAttributeOverrideIEnumerable.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\NamingStrategySkipDictionaryKeys.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PocoDataContractSerializationAttributesClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\NullValueHandlingIgnore.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\JConstructorTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonTextWriter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\LinqToSql\Role.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Bson\BsonWriterTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\BaseConstructorType.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\JsonPropertyPropertyLevelSetting.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonReader.Async.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\BaseClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\InterfacePropertyTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ConstructorAndDefaultValueAttributeTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PersonRaw.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Benchmarks\SerializeComparisonBenchmarks.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\JsonSerializerInternalBase.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\DictionaryWrapper.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\B.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\JsonLinqContract.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DictionaryInterfaceClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\DependencyInjectionTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\DefaultSettings.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Benchmarks\JsonTextReaderBenchmarks.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ModelStateDictionary.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\IdReferenceResolver.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\DateFormatHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JTokenEqualityComparer.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\JsonConvertTest.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JsonPath\ScanFilter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\OnErrorAttribute.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JTokenWriter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\CommentHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\RequestOnly.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\GeometricForms\Tags.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\JsonTextReaderTests\MiscAsyncTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\JsonPropertyWithHandlingValues.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Computer.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\NameContainerConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue2176.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\SerializationErrorHandlingTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\SerializeSerializationBinder.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Benchmarks\DeserializeComparisonBenchmarks.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\IgnoreDataMemberTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\EmptyJsonValueTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue0198.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Antworten.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Bson\BsonReader.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\JTokenAsyncTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\WidgetId.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\CollectionUtils.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\CircularReferenceClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PrivateSetterDerived.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JArray.Async.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Utilities\LateboundReflectionDelegateFactoryTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue2492.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\NonDefaultConstructorWithReadOnlyCollectionProperty.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Properties\AssemblyInfo.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Name.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\SerializeRawJson.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Foo.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ConverterPrecedenceClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue0573.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\AbstractTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\BaseType.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\StringEscapeHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ArticleCollection.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonToken.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue2529.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonArrayAttribute.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1545.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\SerializeDataSet.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\WidgetIdJsonConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\RequiredPropertyTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MainClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JTokenWriter.Async.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\BaseWithoutContract.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\JsonTextReaderTests\FloatAsyncTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Converters\CustomCreationConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MovieWithJsonObjectNullValueHandlingIgnore.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JsonPath\ArrayIndexFilter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Converters\DataTableConverterTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Schema\JsonSchemaBuilderTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Aa.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue2638.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\JTokenReaderAsyncTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\ConvertUtils.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\NonDefaultConstructorWithReadOnlyDictionaryProperty.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonTextReader.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DoubleClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\EnumerableArrayPropertyClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1552.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\NullTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ISerializableWithoutAttributeTestObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JsonPath\RootFilter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\JsonPath\StrictEqualsQuery.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\CachedAttributeGetter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\JsonDictionaryContract.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1541.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonExtensionDataAttribute.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ChildClassVirtual.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Schema\JsonSchemaConstants.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ThisGenericTest.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\JsonTextReaderTests\ToggleReaderError.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1796.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PhoneNumber.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Schema\JsonSchemaModelBuilder.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Foo1.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\BadJsonPropertyClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\StaticTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Binding_DisallowNull.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\NameContainer.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Converters\RegexConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\JTokenAnnotation.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JsonPath\ArraySliceFilter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Bson\BsonBinaryWriter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\NullableLongTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\DeserializeExtensionData.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\JsonReaderStubWithIsClosed.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Required.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\DiagnosticsTraceWriter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\JsonPropertyName.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\JTokenReaderTest.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\IncompatibleJsonAttributeClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Converters\DataTableConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\GeoCoding\Country.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\ExpressionReflectionDelegateFactory.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Container.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\CreateJsonAnonymousObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\DeserializeAnonymousType.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ClassWithTimeSpan.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\ExtensionDataTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\SerializeTypeNameHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Organization\IPerson.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\JRawValueTestObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1460.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JArray.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1574.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\FooRequired.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DateTimeOffsetWrapper.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Organization\Manager.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\ReflectionObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ParticipantEntity.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\SerializeDictionary.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\DefaultReferenceResolver.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Xml\ConvertJsonToXml.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\ReadingAndWritingJsonTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue2735.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DictionaryKeyContractResolver.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\ISerializationBinder.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\PreserveReferencesHandlingObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DecimalTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PropertyCase.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\JsonValidatingReaderTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Converters\BsonObjectIdConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\GenericIEnumerableWithImplicitConversion.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\NamingStrategy.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\LinqToJsonTest.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\TraceJsonWriter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\DynamicTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\CamelCaseNamingStrategy.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Schema\JsonSchemaGeneratorTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JContainer.Async.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\JPropertyTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\GeoCoding\GoogleMapGeocoderStructure.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Converters\CustomCreationConverterTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DerivedEvent.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Bson\BsonWriterAsyncTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\DemoTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Utilities\DateTimeUtilsTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ResponseWithNewGenericPropertyVirtual.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1620.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PrivateSetterBase.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\LateBoundReflectionDelegateFactory.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Converters\KeyValuePairConverterTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\TraceJsonReader.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\IKeyValueId.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\FooConstructor.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MyTuple.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonConvert.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Schema\JsonSchemaParse.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Schema\JsonSchemaWriter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\LogEvent.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\CreateJsonManually.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\StringUtils.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Organization\PersonPropertyClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Converters\JavaScriptDateTimeConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\TestObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JEnumerable.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\DeserializeConstructorHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JsonPath\ScanMultipleFilter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Json\ReadJsonWithJsonTextReader.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\MergeNullValueHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DecimalTest.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Pair.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\BaseWithContract.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\SerializeWithJsonConverters.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\TestClassConvertable.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\UserNullable.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\FSharpUtils.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\NonPublicConstructorWithJsonConstructor.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Schema\JsonSchema.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\FloatParseHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\CustomJsonConverterGeneric.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\JsonPropertyClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\MissingMemberHandlingTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JsonPath\JPath.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonException.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ClassAttributeDerived.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\JsonContract.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\SnakeCaseNamingStrategy.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\WithEnums.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Converters\UnixDateTimeConverterTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\TypeNameHandlingTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\VirtualOverrideNewChildObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\SnakeCaseNamingStrategyTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonSerializerSettings.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\NullableGuid.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\Clone.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\SerializeWithLinq.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1642.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\JsonIgnoreAttributeTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Converters\DiscriminatedUnionConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\CustomerDataSet.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JTokenReader.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MultipleParametrizedConstructorsJsonConstructor.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\ILGeneratorExtensions.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\NamingStrategySnakeCase.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\JsonArrayContract.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonSerializer.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\TypeNameHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonObjectAttribute.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\JaggedArray.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\AbstractImplementationListTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PrivateMembersClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Converters\StringEnumConverterTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\AbstractImplementationTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\NullableGuidCountingJsonTextWriter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\PropertyJsonIgnore.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\PopulateTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JsonLoadSettings.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\UriGuidTimeSpanTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\BBTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\SerializeExtensionData.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1561.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1682.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DTOWithoutParameterisedConstructor.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\DeserializeDateFormatString.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\DeserializeCollection.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1362.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1396.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\StructISerializable.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MetroColorConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\DateTimeParser.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Bson\DeserializeFromBson.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1593.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Converters\ExpandoObjectConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\MethodBinder.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Schema\JTokenIsValid.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ConstructorCaseSensitivityClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\NullableFloats.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\DateTimeZoneHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue2504.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\JsonTextReaderTests\ParseTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Converters\BinaryConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\AttachmentReadConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1598.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\CreateJsonCollectionInitializer.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Benchmarks\BenchmarkConstants.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\ITraceWriter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\ReflectionDelegateFactory.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Animal.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JProperty.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\EnumA.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DateTimeWrapper.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Schema\JsonSchemaSpecTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JTokenType.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\CommentTestObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonConstructorAttribute.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\GeoCoding\PostalCode.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\JsonTokenUtils.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\ErrorEventArgs.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue2708.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PublicParameterizedConstructorWithPropertyNameConflictWithAttribute.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\JConstructorAsyncTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1566.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\CustomerWithMetadataType.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\AbstractDictionaryTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\EnumUtils.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ResponseWithNewGenericPropertyOverride.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\WriteToJsonFile.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\JsonTextReaderTests\MiscTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ContentBaseClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\JsonIgnoreAttributeOnClassTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\WriteJTokenToBson.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Utilities\DynamicReflectionDelegateFactoryTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Link.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\DeserializeCustomCreationConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Properties\AssemblyInfo.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Utilities\EnumUtilsTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\JsonTextReaderTests\FakeArrayPool.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MetroPropertyNameResolver.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Json\ReadMultipleContentWithJsonReader.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\SerializeContractResolver.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\CreateJsonDynamic.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\IContractResolver.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue2694.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\CreateJsonJTokenWriter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\JsonArrayAttributeTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\VirtualOverrideNewBaseObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ClassAndMemberConverterClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\FooBar1.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ConverableMembers.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ConstantTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\CustomContractResolver.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ConstructorReadonlyFields.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Benchmarks\XmlNodeConverterBenchmarks.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ComplexItem.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\JsonPath\RegexQuery.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\NullValueHandlingTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\DeserializeWithDependencyInjection.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\DateParseHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Schema\PerformanceTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\TypeConverterJsonConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue2444.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\JsonTextReaderTests\ReadAsyncTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DeserializeStringConvert.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\SerializeUnindentedJson.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Bson\BsonObjectId.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Converters\DataSetConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\ObjectCreationHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Utilities\StringUtilsTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\WriteState.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Organization\WagePerson.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\DeserializeDataSet.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\JsonPropertyItemLevelSetting.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\TypedSubHashtable.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonTextWriter.Async.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\GeoCoding\Thoroughfare.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\ConvertingJsonAndXmlTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\DynamicUtils.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MemberConverterPrecedenceClassConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\ExpressionValueProvider.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\JsonTextReaderTests\ReadTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\ReadJTokenFromBson.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\ContractResolverTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\NullableTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\JValueAsyncTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Converters\ExpandoObjectConverterTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\A.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\SubWithContractNewProperties.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\Extensions.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Widget.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PersonReference.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\BusRun.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1445.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\ComponentModel\JPropertyDescriptorTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Schema\LoadJsonSchemaFromFile.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Benchmarks\Runner.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\LinqToSql\LinqToSqlClasses.designer.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\IReferenceResolver.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\ToObjectGeneric.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\JsonPropertyCollection.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\CamelCasePropertyNamesContractResolver.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1619.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\DateOnlyTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\JsonPath\QueryExpressionTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\JValueValue.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\TimeOnlyTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Bb.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\VersionOld.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\DefaultSerializationBinder.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MovieWithJsonObjectNullValueHandlingInclude.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\ExceptionTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\SerializableContractResolver.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JConstructor.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\ReflectionAttributeProviderTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Formatting.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JValue.Async.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\RoleTransferOperation.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\JsonTextReaderTests\SlowStream.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Content.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PersonError.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Invoice.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\DateTimeUtils.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\JsonTextWriterAsyncTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JValue.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\ToStringJsonConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1322.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\GeoCoding\Locality.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\IPrivateImplementationB.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue2775.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\JavaScriptUtils.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\JsonTextReaderTests\ExceptionHandlingTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Car.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1569.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonTextReader.Async.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\SerializeDateFormatHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\EnumInfo.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JConstructor.Async.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\DeserializeMissingMemberHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Converters\DataSetConverterTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ItemConverterTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\GenericImpl.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ChildClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\JsonConstructorAttribute.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Schema\Extensions.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\ModifyJson.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Bson\BsonToken.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\NamingStrategyAttributes.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Schema\ValidationEventArgs.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\SerializationTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ByteArrayTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MemberConverterClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Converters\VersionConverterTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\TypeExtensions.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ImplementInterfaceObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\TestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MyObservableObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\DynamicValueProvider.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DirectoryAccount.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ClassWithImplicitOperator.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\BaseDataContractWithHidden.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\JsonSerializerInternalReader.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\LinqToSql\Department.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\JsonObjectContract.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\HolderClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\TypeClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PrivateConstructorWithPublicParameterizedConstructorTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\CamelCasePropertyNamesContractResolverTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\DeepEquals.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PublicParameterizedConstructorWithNonPropertyParameterTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MyClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\EntitiesSerializationTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\IMainClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\JsonPath\JPathParseTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\MissingMemberHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\KeyValueId.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Human.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\GeoCoding\AdministrativeArea.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Converters\GenericJsonConverterTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\ThreadSafeStore.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Schema\JsonSchemaNode.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\DataContractAndDataMember.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\NoConstructorReadOnlyCollection.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ContentSubClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\JsonPath\JPathExecuteTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\CreateReader.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Address.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\FaqItem.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\JsonPropertyConverterContractResolver.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1798.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\PreserveReferencesHandlingTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DerivedWithPrivate.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DictionaryKey.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\CollectionClassAttributeDerived.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Schema\ExtensionsTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Foo64.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\ParseJsonObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Movie.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\LinqToSql\DepartmentConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ClassConverterPrecedenceClassConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PosDoubleConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JRaw.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\DefaultValueHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\AnswerFilterModel.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\LinqBridge.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Schema\JsonSchemaNodeCollection.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\AbstractListTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\MergeArrayHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MyInterfaceConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ConvertibleInt.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue2165.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\IJsonLineInfo.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\DeserializeWithLinq.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Converters\JavaScriptDateTimeConverterTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ProductShort.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\JsonTextReaderTests\ExceptionHandlingAsyncTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PropertyItemConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Organization\Person.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ErroringClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\SerializeCollection.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ListTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1327.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\BaseClassWithProtectedVirtual.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\RequiredObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1353.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1512.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\HasByteArray.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\CompletionDataRequest.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Ratio.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Pos.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1834.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\CreateJsonDeclaratively.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Converters\XmlNodeConverterTest.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\LogEntry.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Shortie.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PersonConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\StringBuffer.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\BaseWithPrivate.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Subclass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Bson\DeserializeFromBsonCollection.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\LinqToSql\Person.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Organization\Employee.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Schema\ValidationEventHandler.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MailAddressReadConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\JsonPath\QueryJsonSelectTokenJsonPath.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\EmployeeReference.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Schema\RefJsonSchemaResolver.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DataContractPrivateMembers.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ConstructorCompexIgnoredProperty.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\NullableDateTimeTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ObjectArrayPropertyTest.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\MiscellaneousUtils.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\FormatterConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PublicConstructorOverridenByJsonConstructor.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PublicParameterizedConstructorRequiringConverterWithPropertyAttributeTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Converters\BinaryConverterTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Benchmarks\LargeJArrayBenchmarks.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\ConstructorHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ArgumentConverterPrecedenceClassConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\DeserializeMetadataPropertyHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Converters\DiscriminatedUnionConverterTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\IPrivateImplementationA.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\NonRequest.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\SerializationCallbackAttributes.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Money\Currency.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\VectorParent.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\XNodeTestObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ItemConverterTestConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\TraceLevel.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonIgnoreAttribute.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Friend.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Bar1.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue2156.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\IInterfaceObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.TestConsole\Program.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Bson\BsonReaderAsyncTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1461.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\JsonPath\QueryJsonSelectTokenWithLinq.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DateTimeTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\BidirectionalDictionary.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\QueryJsonDynamic.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\SerializeObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1351.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Schema\JsonSchemaGenerator.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonValidatingReader.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ClassWithArray.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ConsoleWriter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\TraceWriterTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\ErrorHandlingEvent.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1711.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\DateTimeOffsetTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\IntToFloatConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\JRawTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\MultiIndexBase.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\JsonSerializerInternalWriter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ObservableObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\TraceWriter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\KeyValueTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\SerializeDateFormatString.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\PublicParameterizedConstructorRequiringConverterTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\NullValueHandling.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Bson\BsonBinaryType.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Schema\JsonSchemaException.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\AnnotationsTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1734.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\Base64Encoder.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\SerializeWithJsonSerializerToFile.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\FormatterAssemblyStyle.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JPropertyDescriptor.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Schema\JsonSchemaModelBuilderTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\TestComponent.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\Component.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\JsonDynamicContract.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Linq\JsonMergeSettings.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Serialization\SerializationBinderAdapter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\JsonDictionaryAttribute.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\CircularConstructor2.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\StringDictionaryTestClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\CustomTraceWriter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\ParseJsonAny.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\SerializationEventTestList.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Issues\Issue1757.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\SubWithContractVirtualProperties.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\CollectionWrapper.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\ParseJsonArray.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\DateTimeZoneHandlingTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\NamingStrategyEquality.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ClassWithGuid.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Schema\JsonSchemaType.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Serializer\JsonObjectAttributeOptIn.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Linq\JTokenTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\GetOnlyPropertyClass.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Serialization\ImmutableCollectionsTests.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\ClientMap.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Converters\UnixDateTimeConverter.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\TimeZoneOffsetObject.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\GenericListAndDictionaryInterfaceProperties.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\Documentation\Samples\Linq\ReadJson.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\Utilities\ImmutableCollectionsUtils.cs" />
+    <Compile Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\TestObjects\StructWithAttribute.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\PoisonText.txt" />
+    <None Include="Assets\Plugins\Json130r3\Source\Doc\license.txt" />
+    <None Include="Assets\Plugins\Json130r3\Bin\netstandard1.0\Newtonsoft.Json.dll" />
+    <None Include="Assets\Plugins\Json130r3\Bin\net35\Newtonsoft.Json.xml" />
+    <None Include="Assets\Plugins\Json130r3\Bin\netstandard1.3\Newtonsoft.Json.dll" />
+    <None Include="Assets\Plugins\Json130r3\Bin\net6.0\Newtonsoft.Json.xml" />
+    <None Include="Assets\Plugins\Json130r3\Source\Doc\readme.txt" />
+    <None Include="Assets\Plugins\Json130r3\Bin\net6.0\Newtonsoft.Json.dll" />
+    <None Include="Assets\Plugins\Json130r3\Bin\netstandard2.0\Newtonsoft.Json.xml" />
+    <None Include="Assets\Plugins\Json130r3\Bin\net45\Newtonsoft.Json.xml" />
+    <None Include="Assets\Plugins\Json130r3\Bin\net20\Newtonsoft.Json.dll" />
+    <None Include="Assets\Plugins\Json130r3\Bin\netstandard1.3\Newtonsoft.Json.xml" />
+    <None Include="Assets\Plugins\Json130r3\Bin\net40\Newtonsoft.Json.dll" />
+    <None Include="Assets\Plugins\Json130r3\Bin\net40\Newtonsoft.Json.xml" />
+    <None Include="Assets\Plugins\Json130r3\Bin\net35\Newtonsoft.Json.dll" />
+    <None Include="Assets\Plugins\Json130r3\Bin\net45\Newtonsoft.Json.dll" />
+    <None Include="Assets\Plugins\Json130r3\license.txt" />
+    <None Include="Assets\Plugins\Json130r3\Bin\netstandard1.0\Newtonsoft.Json.xml" />
+    <None Include="Assets\Plugins\Json130r3\Bin\netstandard2.0\Newtonsoft.Json.dll" />
+    <None Include="Assets\Plugins\Json130r3\Bin\net20\Newtonsoft.Json.xml" />
+    <None Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json.Tests\large_sample.xml" />
+    <None Include="Assets\Plugins\Json130r3\Source\Src\Newtonsoft.Json\CompatibilitySuppressions.xml" />
+    <None Include="Assets\Plugins\Json130r3\readme.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="UnityEngine">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AIModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.AIModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ARModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.ARModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AccessibilityModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.AccessibilityModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AndroidJNIModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.AndroidJNIModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AnimationModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.AnimationModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AssetBundleModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.AssetBundleModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AudioModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.AudioModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ClothModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.ClothModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ClusterInputModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.ClusterInputModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ClusterRendererModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.ClusterRendererModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ContentLoadModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.ContentLoadModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.CoreModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CrashReportingModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.CrashReportingModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.DSPGraphModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.DSPGraphModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.DirectorModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.DirectorModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.GIModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.GIModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.GameCenterModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.GameCenterModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.GridModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.GridModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.HotReloadModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.HotReloadModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.IMGUIModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.IMGUIModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ImageConversionModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.ImageConversionModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.InputModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.InputModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.InputLegacyModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.InputLegacyModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.JSONSerializeModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.JSONSerializeModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.LocalizationModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.LocalizationModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ParticleSystemModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.ParticleSystemModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.PerformanceReportingModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.PerformanceReportingModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.PhysicsModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.PhysicsModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.Physics2DModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.Physics2DModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ProfilerModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.ProfilerModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.PropertiesModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.PropertiesModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.RuntimeInitializeOnLoadManagerInitializerModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.RuntimeInitializeOnLoadManagerInitializerModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ScreenCaptureModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.ScreenCaptureModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.SharedInternalsModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.SharedInternalsModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.SpriteMaskModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.SpriteMaskModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.SpriteShapeModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.SpriteShapeModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.StreamingModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.StreamingModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.SubstanceModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.SubstanceModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.SubsystemsModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.SubsystemsModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TLSModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.TLSModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TerrainModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.TerrainModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TerrainPhysicsModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.TerrainPhysicsModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TextCoreFontEngineModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.TextCoreFontEngineModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TextCoreTextEngineModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.TextCoreTextEngineModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TextRenderingModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.TextRenderingModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TilemapModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.TilemapModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UIModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.UIModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UIElementsModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.UIElementsModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UmbraModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.UmbraModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UnityAnalyticsModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.UnityAnalyticsModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UnityAnalyticsCommonModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.UnityAnalyticsCommonModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UnityConnectModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.UnityConnectModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UnityCurlModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.UnityCurlModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UnityTestProtocolModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.UnityTestProtocolModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UnityWebRequestModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.UnityWebRequestModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UnityWebRequestAssetBundleModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.UnityWebRequestAssetBundleModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UnityWebRequestAudioModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.UnityWebRequestAudioModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UnityWebRequestTextureModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.UnityWebRequestTextureModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UnityWebRequestWWWModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.UnityWebRequestWWWModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.VFXModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.VFXModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.VRModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.VRModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.VehiclesModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.VehiclesModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.VideoModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.VideoModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.VirtualTexturingModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.VirtualTexturingModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.WindModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.WindModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.XRModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEngine.XRModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEditor">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEditor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEditor.CoreModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEditor.CoreModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEditor.DeviceSimulatorModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEditor.DeviceSimulatorModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEditor.DiagnosticsModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEditor.DiagnosticsModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEditor.EditorToolbarModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEditor.EditorToolbarModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEditor.GraphViewModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEditor.GraphViewModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEditor.PresetsUIModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEditor.PresetsUIModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEditor.QuickSearchModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEditor.QuickSearchModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEditor.SceneTemplateModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEditor.SceneTemplateModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEditor.SceneViewModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEditor.SceneViewModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEditor.TextCoreFontEngineModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEditor.TextCoreFontEngineModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEditor.TextCoreTextEngineModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEditor.TextCoreTextEngineModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEditor.UIBuilderModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEditor.UIBuilderModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEditor.UIElementsModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEditor.UIElementsModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEditor.UIElementsSamplesModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEditor.UIElementsSamplesModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEditor.UnityConnectModule">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\Managed\UnityEngine\UnityEditor.UnityConnectModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Collections.LowLevel.ILSupport">
+      <HintPath>Library\PackageCache\com.unity.collections@1.2.4\Unity.Collections.LowLevel.ILSupport\Unity.Collections.LowLevel.ILSupport.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.VisualScripting.Antlr3.Runtime">
+      <HintPath>Library\PackageCache\com.unity.visualscripting@1.9.4\Runtime\VisualScripting.Flow\Dependencies\NCalc\Unity.VisualScripting.Antlr3.Runtime.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>Assets\Plugins\Json130r3\Bin\net45\Newtonsoft.Json.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Android.Types">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\PlaybackEngines\AndroidPlayer\Unity.Android.Types.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Android.Gradle">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\PlaybackEngines\AndroidPlayer\Unity.Android.Gradle.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Android.GradleProject">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\PlaybackEngines\AndroidPlayer\Unity.Android.GradleProject.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="netstandard">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\ref\2.1.0\netstandard.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Microsoft.Win32.Primitives">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\Microsoft.Win32.Primitives.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.AppContext">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.AppContext.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Buffers">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Buffers.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Collections.Concurrent">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Collections.Concurrent.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Collections">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Collections.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Collections.NonGeneric">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Collections.NonGeneric.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Collections.Specialized">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Collections.Specialized.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.ComponentModel">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.ComponentModel.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.ComponentModel.EventBasedAsync">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.ComponentModel.EventBasedAsync.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.ComponentModel.Primitives">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.ComponentModel.Primitives.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.ComponentModel.TypeConverter">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.ComponentModel.TypeConverter.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Console">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Console.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Data.Common">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Data.Common.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Diagnostics.Contracts">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Diagnostics.Contracts.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Diagnostics.Debug">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Diagnostics.Debug.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Diagnostics.FileVersionInfo">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Diagnostics.FileVersionInfo.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Diagnostics.Process">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Diagnostics.Process.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Diagnostics.StackTrace">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Diagnostics.StackTrace.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Diagnostics.TextWriterTraceListener">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Diagnostics.TextWriterTraceListener.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Diagnostics.Tools">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Diagnostics.Tools.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Diagnostics.TraceSource">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Diagnostics.TraceSource.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Diagnostics.Tracing">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Diagnostics.Tracing.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Drawing.Primitives">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Drawing.Primitives.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Dynamic.Runtime">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Dynamic.Runtime.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Globalization.Calendars">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Globalization.Calendars.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Globalization">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Globalization.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Globalization.Extensions">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Globalization.Extensions.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.IO.Compression">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.IO.Compression.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.IO.Compression.ZipFile">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.IO.Compression.ZipFile.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.IO">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.IO.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.IO.FileSystem">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.IO.FileSystem.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.IO.FileSystem.DriveInfo">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.IO.FileSystem.DriveInfo.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.IO.FileSystem.Primitives">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.IO.FileSystem.Primitives.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.IO.FileSystem.Watcher">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.IO.FileSystem.Watcher.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.IO.IsolatedStorage">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.IO.IsolatedStorage.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.IO.MemoryMappedFiles">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.IO.MemoryMappedFiles.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.IO.Pipes">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.IO.Pipes.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.IO.UnmanagedMemoryStream">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.IO.UnmanagedMemoryStream.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Linq">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Linq.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Linq.Expressions">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Linq.Expressions.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Linq.Parallel">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Linq.Parallel.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Linq.Queryable">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Linq.Queryable.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Memory">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Memory.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Net.Http">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Net.Http.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Net.NameResolution">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Net.NameResolution.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Net.NetworkInformation">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Net.NetworkInformation.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Net.Ping">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Net.Ping.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Net.Primitives">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Net.Primitives.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Net.Requests">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Net.Requests.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Net.Security">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Net.Security.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Net.Sockets">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Net.Sockets.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Net.WebHeaderCollection">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Net.WebHeaderCollection.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Net.WebSockets.Client">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Net.WebSockets.Client.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Net.WebSockets">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Net.WebSockets.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Numerics.Vectors">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Numerics.Vectors.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.ObjectModel">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.ObjectModel.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Reflection.DispatchProxy">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Reflection.DispatchProxy.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Reflection">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Reflection.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Reflection.Emit">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Reflection.Emit.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Reflection.Emit.ILGeneration">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Reflection.Emit.ILGeneration.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Reflection.Emit.Lightweight">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Reflection.Emit.Lightweight.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Reflection.Extensions">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Reflection.Extensions.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Reflection.Primitives">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Reflection.Primitives.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Resources.Reader">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Resources.Reader.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Resources.ResourceManager">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Resources.ResourceManager.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Resources.Writer">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Resources.Writer.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Runtime.CompilerServices.VisualC">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Runtime.CompilerServices.VisualC.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Runtime">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Runtime.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Runtime.Extensions">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Runtime.Extensions.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Runtime.Handles">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Runtime.Handles.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Runtime.InteropServices">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Runtime.InteropServices.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Runtime.InteropServices.RuntimeInformation">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Runtime.InteropServices.RuntimeInformation.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Runtime.Numerics">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Runtime.Numerics.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Runtime.Serialization.Formatters">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Runtime.Serialization.Formatters.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Runtime.Serialization.Json">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Runtime.Serialization.Json.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Runtime.Serialization.Primitives">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Runtime.Serialization.Primitives.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Runtime.Serialization.Xml">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Runtime.Serialization.Xml.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Security.Claims">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Security.Claims.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Security.Cryptography.Algorithms">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Security.Cryptography.Algorithms.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Security.Cryptography.Csp">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Security.Cryptography.Csp.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Security.Cryptography.Encoding">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Security.Cryptography.Encoding.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Security.Cryptography.Primitives">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Security.Cryptography.Primitives.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Security.Cryptography.X509Certificates">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Security.Cryptography.X509Certificates.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Security.Principal">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Security.Principal.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Security.SecureString">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Security.SecureString.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Text.Encoding">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Text.Encoding.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Text.Encoding.Extensions">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Text.Encoding.Extensions.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Text.RegularExpressions">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Text.RegularExpressions.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Threading">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Threading.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Threading.Overlapped">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Threading.Overlapped.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Threading.Tasks">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Threading.Tasks.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Threading.Tasks.Extensions">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Threading.Tasks.Extensions.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Threading.Tasks.Parallel">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Threading.Tasks.Parallel.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Threading.Thread">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Threading.Thread.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Threading.ThreadPool">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Threading.ThreadPool.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Threading.Timer">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Threading.Timer.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.ValueTuple">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.ValueTuple.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Xml.ReaderWriter">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Xml.ReaderWriter.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Xml.XDocument">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Xml.XDocument.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Xml.XmlDocument">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Xml.XmlDocument.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Xml.XmlSerializer">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Xml.XmlSerializer.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Xml.XPath">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Xml.XPath.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Xml.XPath.XDocument">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netstandard\System.Xml.XPath.XDocument.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Runtime.InteropServices.WindowsRuntime">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\Extensions\2.0.0\System.Runtime.InteropServices.WindowsRuntime.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="mscorlib">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netfx\mscorlib.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.ComponentModel.Composition">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netfx\System.ComponentModel.Composition.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Core">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netfx\System.Core.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Data">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netfx\System.Data.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netfx\System.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Drawing">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netfx\System.Drawing.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.IO.Compression.FileSystem">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netfx\System.IO.Compression.FileSystem.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Net">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netfx\System.Net.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Numerics">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netfx\System.Numerics.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Runtime.Serialization">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netfx\System.Runtime.Serialization.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.ServiceModel.Web">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netfx\System.ServiceModel.Web.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Transactions">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netfx\System.Transactions.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Web">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netfx\System.Web.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Windows">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netfx\System.Windows.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Xml">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netfx\System.Xml.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Xml.Linq">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netfx\System.Xml.Linq.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Xml.Serialization">
+      <HintPath>C:\Program Files\Unity\Hub\Editor\2022.3.50f1\Editor\Data\NetStandard\compat\2.1.0\shims\netfx\System.Xml.Serialization.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.2D.IK.Runtime">
+      <HintPath>Library\ScriptAssemblies\Unity.2D.IK.Runtime.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="PsdPlugin">
+      <HintPath>Library\ScriptAssemblies\PsdPlugin.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Burst.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.Burst.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Burst">
+      <HintPath>Library\ScriptAssemblies\Unity.Burst.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.PlasticSCM.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.PlasticSCM.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.2D.Common.Path.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.2D.Common.Path.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Timeline.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.Timeline.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.VisualScripting.Shared.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.VisualScripting.Shared.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.VisualStudio.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.VisualStudio.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEditor.UI">
+      <HintPath>Library\ScriptAssemblies\UnityEditor.UI.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.VisualScripting.Core">
+      <HintPath>Library\ScriptAssemblies\Unity.VisualScripting.Core.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.2D.Animation.Runtime">
+      <HintPath>Library\ScriptAssemblies\Unity.2D.Animation.Runtime.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.2D.Tilemap.Extras">
+      <HintPath>Library\ScriptAssemblies\Unity.2D.Tilemap.Extras.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.VisualScripting.Core.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.VisualScripting.Core.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Rider.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.Rider.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.2D.PixelPerfect.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.2D.PixelPerfect.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.2D.Aseprite.Common">
+      <HintPath>Library\ScriptAssemblies\Unity.2D.Aseprite.Common.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.2D.Sprite.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.2D.Sprite.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.VisualScripting.Flow">
+      <HintPath>Library\ScriptAssemblies\Unity.VisualScripting.Flow.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.VisualScripting.Flow.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.VisualScripting.Flow.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.InternalAPIEngineBridge.001">
+      <HintPath>Library\ScriptAssemblies\Unity.InternalAPIEngineBridge.001.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Mathematics.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.Mathematics.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.2D.Common.Runtime">
+      <HintPath>Library\ScriptAssemblies\Unity.2D.Common.Runtime.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>Library\ScriptAssemblies\UnityEngine.UI.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.2D.Tilemap.Extras.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.2D.Tilemap.Extras.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Timeline">
+      <HintPath>Library\ScriptAssemblies\Unity.Timeline.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.VisualScripting.SettingsProvider.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.VisualScripting.SettingsProvider.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Collections">
+      <HintPath>Library\ScriptAssemblies\Unity.Collections.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.2D.Psdimporter.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.2D.Psdimporter.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.InternalAPIEditorBridge.001">
+      <HintPath>Library\ScriptAssemblies\Unity.InternalAPIEditorBridge.001.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.2D.SpriteShape.Runtime">
+      <HintPath>Library\ScriptAssemblies\Unity.2D.SpriteShape.Runtime.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.VisualScripting.State.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.VisualScripting.State.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.2D.PixelPerfect">
+      <HintPath>Library\ScriptAssemblies\Unity.2D.PixelPerfect.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Mathematics">
+      <HintPath>Library\ScriptAssemblies\Unity.Mathematics.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.2D.Common.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.2D.Common.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>Library\ScriptAssemblies\Unity.TextMeshPro.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.TextMeshPro.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.2D.Aseprite.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.2D.Aseprite.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.VisualScripting.State">
+      <HintPath>Library\ScriptAssemblies\Unity.VisualScripting.State.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.2D.SpriteShape.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.2D.SpriteShape.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.2D.Tilemap.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.2D.Tilemap.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.2D.Animation.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.2D.Animation.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.2D.IK.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.2D.IK.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+  <ItemGroup>
+    <ProjectCapability Remove="LaunchProfiles" />
+    <ProjectCapability Remove="SharedProjectReferences" />
+    <ProjectCapability Remove="ReferenceManagerSharedProjects" />
+    <ProjectCapability Remove="ProjectReferences" />
+    <ProjectCapability Remove="ReferenceManagerProjects" />
+    <ProjectCapability Remove="COMReferences" />
+    <ProjectCapability Remove="ReferenceManagerCOM" />
+    <ProjectCapability Remove="AssemblyReferences" />
+    <ProjectCapability Remove="ReferenceManagerAssemblies" />
+  </ItemGroup>
+</Project>

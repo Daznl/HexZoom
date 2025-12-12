@@ -1,0 +1,162 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\danie\\OneDrive\\Desktop\\Unity\\HexZoomGrid\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{D42DB289-1E98-8C5E-1D81-C49694D5D3F9}|Assembly-CSharp.csproj|c:\\users\\danie\\onedrive\\desktop\\unity\\hexzoomgrid\\assets\\scripts\\maprebuilder.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{D42DB289-1E98-8C5E-1D81-C49694D5D3F9}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\maprebuilder.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{D42DB289-1E98-8C5E-1D81-C49694D5D3F9}|Assembly-CSharp.csproj|c:\\users\\danie\\onedrive\\desktop\\unity\\hexzoomgrid\\assets\\scripts\\hexmapdata.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{D42DB289-1E98-8C5E-1D81-C49694D5D3F9}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\hexmapdata.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{D42DB289-1E98-8C5E-1D81-C49694D5D3F9}|Assembly-CSharp.csproj|c:\\users\\danie\\onedrive\\desktop\\unity\\hexzoomgrid\\assets\\scripts\\hexmapsavefile.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{D42DB289-1E98-8C5E-1D81-C49694D5D3F9}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\hexmapsavefile.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{D42DB289-1E98-8C5E-1D81-C49694D5D3F9}|Assembly-CSharp.csproj|c:\\users\\danie\\onedrive\\desktop\\unity\\hexzoomgrid\\assets\\scripts\\hexneighbors.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{D42DB289-1E98-8C5E-1D81-C49694D5D3F9}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\hexneighbors.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{D42DB289-1E98-8C5E-1D81-C49694D5D3F9}|Assembly-CSharp.csproj|c:\\users\\danie\\onedrive\\desktop\\unity\\hexzoomgrid\\assets\\scripts\\hexmapcache.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{D42DB289-1E98-8C5E-1D81-C49694D5D3F9}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\hexmapcache.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{D42DB289-1E98-8C5E-1D81-C49694D5D3F9}|Assembly-CSharp.csproj|c:\\users\\danie\\onedrive\\desktop\\unity\\hexzoomgrid\\assets\\scripts\\gamemanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{D42DB289-1E98-8C5E-1D81-C49694D5D3F9}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\gamemanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{D42DB289-1E98-8C5E-1D81-C49694D5D3F9}|Assembly-CSharp.csproj|c:\\users\\danie\\onedrive\\desktop\\unity\\hexzoomgrid\\assets\\scripts\\inputmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{D42DB289-1E98-8C5E-1D81-C49694D5D3F9}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\inputmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{D42DB289-1E98-8C5E-1D81-C49694D5D3F9}|Assembly-CSharp.csproj|c:\\users\\danie\\onedrive\\desktop\\unity\\hexzoomgrid\\assets\\scripts\\createhexagonmap.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{D42DB289-1E98-8C5E-1D81-C49694D5D3F9}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\createhexagonmap.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "MapRebuilder.cs",
+              "DocumentMoniker": "C:\\Users\\danie\\OneDrive\\Desktop\\Unity\\HexZoomGrid\\Assets\\Scripts\\MapRebuilder.cs",
+              "RelativeDocumentMoniker": "Assets\\Scripts\\MapRebuilder.cs",
+              "ToolTip": "C:\\Users\\danie\\OneDrive\\Desktop\\Unity\\HexZoomGrid\\Assets\\Scripts\\MapRebuilder.cs",
+              "RelativeToolTip": "Assets\\Scripts\\MapRebuilder.cs",
+              "ViewState": "AgIAAAsAAAAAAAAAAAAowBsAAAAHAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-11T07:49:06.976Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "GameManager.cs",
+              "DocumentMoniker": "C:\\Users\\danie\\OneDrive\\Desktop\\Unity\\HexZoomGrid\\Assets\\Scripts\\GameManager.cs",
+              "RelativeDocumentMoniker": "Assets\\Scripts\\GameManager.cs",
+              "ToolTip": "C:\\Users\\danie\\OneDrive\\Desktop\\Unity\\HexZoomGrid\\Assets\\Scripts\\GameManager.cs",
+              "RelativeToolTip": "Assets\\Scripts\\GameManager.cs",
+              "ViewState": "AgIAAB0AAAAAAAAAAAAAAEAAAABSAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-11T07:49:04.129Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "InputManager.cs",
+              "DocumentMoniker": "C:\\Users\\danie\\OneDrive\\Desktop\\Unity\\HexZoomGrid\\Assets\\Scripts\\InputManager.cs",
+              "RelativeDocumentMoniker": "Assets\\Scripts\\InputManager.cs",
+              "ToolTip": "C:\\Users\\danie\\OneDrive\\Desktop\\Unity\\HexZoomGrid\\Assets\\Scripts\\InputManager.cs",
+              "RelativeToolTip": "Assets\\Scripts\\InputManager.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-11T07:44:40.391Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
+              "Title": "CreateHexagonMap.cs",
+              "DocumentMoniker": "C:\\Users\\danie\\OneDrive\\Desktop\\Unity\\HexZoomGrid\\Assets\\Scripts\\CreateHexagonMap.cs",
+              "RelativeDocumentMoniker": "Assets\\Scripts\\CreateHexagonMap.cs",
+              "ToolTip": "C:\\Users\\danie\\OneDrive\\Desktop\\Unity\\HexZoomGrid\\Assets\\Scripts\\CreateHexagonMap.cs",
+              "RelativeToolTip": "Assets\\Scripts\\CreateHexagonMap.cs",
+              "ViewState": "AgIAAIUBAAAAAAAAAAAmwKIBAAAaAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-11T07:36:08.114Z",
+              "EditorCaption": ""
+            }
+          ]
+        },
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "HexMapData.cs",
+              "DocumentMoniker": "C:\\Users\\danie\\OneDrive\\Desktop\\Unity\\HexZoomGrid\\Assets\\Scripts\\HexMapData.cs",
+              "RelativeDocumentMoniker": "Assets\\Scripts\\HexMapData.cs",
+              "ToolTip": "C:\\Users\\danie\\OneDrive\\Desktop\\Unity\\HexZoomGrid\\Assets\\Scripts\\HexMapData.cs",
+              "RelativeToolTip": "Assets\\Scripts\\HexMapData.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABQAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-11T08:11:56.222Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "HexMapSaveFile.cs",
+              "DocumentMoniker": "C:\\Users\\danie\\OneDrive\\Desktop\\Unity\\HexZoomGrid\\Assets\\Scripts\\HexMapSaveFile.cs",
+              "RelativeDocumentMoniker": "Assets\\Scripts\\HexMapSaveFile.cs",
+              "ToolTip": "C:\\Users\\danie\\OneDrive\\Desktop\\Unity\\HexZoomGrid\\Assets\\Scripts\\HexMapSaveFile.cs",
+              "RelativeToolTip": "Assets\\Scripts\\HexMapSaveFile.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAcAAAA4AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-11T08:11:39.72Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "HexNeighbors.cs",
+              "DocumentMoniker": "C:\\Users\\danie\\OneDrive\\Desktop\\Unity\\HexZoomGrid\\Assets\\Scripts\\HexNeighbors.cs",
+              "RelativeDocumentMoniker": "Assets\\Scripts\\HexNeighbors.cs",
+              "ToolTip": "C:\\Users\\danie\\OneDrive\\Desktop\\Unity\\HexZoomGrid\\Assets\\Scripts\\HexNeighbors.cs",
+              "RelativeToolTip": "Assets\\Scripts\\HexNeighbors.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABoAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-11T08:08:16.347Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "HexMapCache.cs",
+              "DocumentMoniker": "C:\\Users\\danie\\OneDrive\\Desktop\\Unity\\HexZoomGrid\\Assets\\Scripts\\HexMapCache.cs",
+              "RelativeDocumentMoniker": "Assets\\Scripts\\HexMapCache.cs",
+              "ToolTip": "C:\\Users\\danie\\OneDrive\\Desktop\\Unity\\HexZoomGrid\\Assets\\Scripts\\HexMapCache.cs",
+              "RelativeToolTip": "Assets\\Scripts\\HexMapCache.cs",
+              "ViewState": "AgIAAAsAAAAAAAAAAAAQwDMAAAAFAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-11T07:44:50.975Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

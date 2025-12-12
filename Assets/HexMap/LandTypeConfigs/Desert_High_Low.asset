@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1c23628966c460449e9e211fb0165c6, type: 3}
+  m_Name: Desert_High_Low
+  m_EditorClassIdentifier: 
+  biome: 2
+  altitude: 2
+  highLow: 0
+  possibleLandTypes:
+  - landType: {fileID: 11400000, guid: 78cf519aa4ac4f1458b24f2ed1e63060, type: 2}
+    weight: 60
+  - landType: {fileID: 11400000, guid: f44881206b2bd3f429099061b966c501, type: 2}
+    weight: 40
