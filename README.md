@@ -1,4 +1,4 @@
-# Hex Zoom Grid
+# Hex Zoom
 
 https://github.com/user-attachments/assets/ba83ee67-b5f7-41a8-8d03-0ff6c31c4ba9
 
