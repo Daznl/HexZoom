@@ -7,5 +7,6 @@ MemoryCaptures/
 UserSettings/
 
 .vs/
-.csprof/
+.csproj/
 .sln/
+.
