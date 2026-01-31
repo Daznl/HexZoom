@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &2570855247188566872
+--- !u!1 &2424097186636764952
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,42 +8,37 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 8380715546100058133}
-  - component: {fileID: 3393650866737207459}
-  - component: {fileID: -5955573151618018069}
-  - component: {fileID: 3574526678046893876}
-  - component: {fileID: 3357479855213019052}
-  - component: {fileID: -3871516422700310196}
-  - component: {fileID: 4587308597023527899}
+  - component: {fileID: 2770347891506265006}
+  - component: {fileID: 4044948739594809785}
   m_Layer: 0
-  m_Name: HexLevel3
-  m_TagString: Level3Hex
+  m_Name: Visuals
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &8380715546100058133
+--- !u!4 &2770347891506265006
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2570855247188566872}
+  m_GameObject: {fileID: 2424097186636764952}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 875.5512, y: 378.09705, z: 0}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 8380715546100058133}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!212 &3393650866737207459
+--- !u!212 &4044948739594809785
 SpriteRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2570855247188566872}
+  m_GameObject: {fileID: 2424097186636764952}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -78,17 +73,54 @@ SpriteRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
-  m_Sprite: {fileID: -2135585597343286014, guid: 5aa8b770bc43046bc8d993d0d5b7f4a5, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 469e84380d3e4fc4b942a9ef1e1f50c8, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 0.8828125, y: 1}
+  m_Size: {x: 2.26, y: 2.56}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!1 &2570855247188566872
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8380715546100058133}
+  - component: {fileID: -5955573151618018069}
+  - component: {fileID: 3574526678046893876}
+  - component: {fileID: 3357479855213019052}
+  - component: {fileID: -3871516422700310196}
+  - component: {fileID: 4587308597023527899}
+  m_Layer: 0
+  m_Name: HexLevel3
+  m_TagString: Level3Hex
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8380715546100058133
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2570855247188566872}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2770347891506265006}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &-5955573151618018069
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -109,15 +141,14 @@ MonoBehaviour:
     West: {fileID: 0}
     NorthWest: {fileID: 0}
   precomputedBorders: 
-  landType: {fileID: 0}
-  currentLandType: 
   hexID: 
   level4Children: []
   axialCoords: {x: 0, y: 0, z: 0}
   parentHex: {fileID: 0}
   grandparentHex: {fileID: 0}
   grandparentRegionID: 0
-  spriteRenderer: {fileID: 3393650866737207459}
+  spriteRenderer: {fileID: 0}
+  highLow: 0
 --- !u!114 &3574526678046893876
 MonoBehaviour:
   m_ObjectHideFlags: 0

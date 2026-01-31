@@ -106,29 +106,40 @@ public class Level4HexagonBorder : MonoBehaviour
 
     private void AddBorderSprite(HexDirection dir)
     {
-        GameObject borderObj = new GameObject("BorderSprite");
-        borderObj.transform.SetParent(transform, false);
+        if (hex == null)
+            return;
 
-        // Push slightly forward on Z so it always renders above the hex
+        GameObject borderObj = new GameObject("BorderSprite");
+
+        Transform parent = (hex.spriteRenderer != null)
+            ? hex.spriteRenderer.transform
+            : transform;
+
+        borderObj.transform.SetParent(parent, false);
+
+        // Slightly forward on Z relative to the sprite
         borderObj.transform.localPosition = new Vector3(0f, 0f, -0.01f);
 
         float angle = dir switch
         {
-            HexDirection.E  => 0f,
+            HexDirection.E => 0f,
             HexDirection.NE => 60f,
             HexDirection.NW => 120f,
-            HexDirection.W  => 180f,
+            HexDirection.W => 180f,
             HexDirection.SW => 240f,
             HexDirection.SE => 300f,
             _ => 0f
         };
         borderObj.transform.localRotation = Quaternion.Euler(0, 0, angle);
-        borderObj.transform.localScale = transform.localScale * borderScale;
+
+        Vector3 baseScale = (hex.spriteRenderer != null)
+            ? hex.spriteRenderer.transform.localScale
+            : Vector3.one;
+
+        borderObj.transform.localScale = baseScale * borderScale;
 
         SpriteRenderer sr = borderObj.AddComponent<SpriteRenderer>();
         sr.sprite = singleEdgeBorderSprite;
-
-        // Make sure borders are drawn above hex tiles
         sr.sortingOrder = Mathf.Max(sortingOrder, 1000);
 
         activeBorders.Add(borderObj);

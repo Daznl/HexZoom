@@ -26,6 +26,19 @@ public class Level1Hexagon : MonoBehaviour, IHex<Level1Hexagon>
     public List<Level2Hexagon> level2Children = new List<Level2Hexagon>();   // List of Level 2 children
 
     public CreateHexagonMap.BiomeType biome;
+
+    public SpriteRenderer spriteRenderer;
+
+    private void Awake()
+    {
+        // IMPORTANT: we now look in children
+        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+
+        if (spriteRenderer == null)
+        {
+            Debug.LogWarning($"{name} has no SpriteRenderer in children.");
+        }
+    }
     public void Initialize(string id, int ringValue, float angleValue)
     {
         hexID = id;
@@ -42,6 +55,14 @@ public class Level1Hexagon : MonoBehaviour, IHex<Level1Hexagon>
     public void AddLevel2Child(Level2Hexagon child)
     {
         level2Children.Add(child);
+    }
+
+    public void ApplyBiomeSprite(Sprite sprite, float scale = 1f)
+    {
+        if (spriteRenderer == null) return;
+
+        spriteRenderer.sprite = sprite;
+        spriteRenderer.transform.localScale = Vector3.one * scale;
     }
 
     // Update the total production rate when a Level 2 hexagon reports a change

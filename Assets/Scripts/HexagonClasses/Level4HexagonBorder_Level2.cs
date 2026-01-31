@@ -64,22 +64,35 @@ public class Level4HexagonBorder_Level2 : MonoBehaviour
 
     private void AddBorderSprite(HexDirection dir)
     {
+        if (hex == null)
+            return;
+
         GameObject borderObj = new GameObject("BorderSprite_Level2");
-        borderObj.transform.SetParent(transform, false);
+
+        Transform parent = (hex.spriteRenderer != null)
+            ? hex.spriteRenderer.transform
+            : transform;
+
+        borderObj.transform.SetParent(parent, false);
         borderObj.transform.localPosition = Vector3.zero;
 
         float angle = dir switch
         {
-            HexDirection.E  => 0f,
+            HexDirection.E => 0f,
             HexDirection.NE => 60f,
             HexDirection.NW => 120f,
-            HexDirection.W  => 180f,
+            HexDirection.W => 180f,
             HexDirection.SW => 240f,
             HexDirection.SE => 300f,
             _ => 0f
         };
         borderObj.transform.localRotation = Quaternion.Euler(0, 0, angle);
-        borderObj.transform.localScale = transform.localScale * borderScale;
+
+        Vector3 baseScale = (hex.spriteRenderer != null)
+            ? hex.spriteRenderer.transform.localScale
+            : Vector3.one;
+
+        borderObj.transform.localScale = baseScale * borderScale;
 
         SpriteRenderer sr = borderObj.AddComponent<SpriteRenderer>();
         sr.sortingOrder = sortingOrder;

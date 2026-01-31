@@ -26,6 +26,19 @@ public class Level2Hexagon : MonoBehaviour, IHex<Level2Hexagon>
     public List<Level3Hexagon> level3Children = new List<Level3Hexagon>();   // List of Level 3 children
 
     public LandTypeConfig.AltitudeGroup altitude;
+
+    public SpriteRenderer spriteRenderer;
+
+    private void Awake()
+    {
+        // IMPORTANT: we now look in children
+        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+
+        if (spriteRenderer == null)
+        {
+            Debug.LogWarning($"{name} has no SpriteRenderer in children.");
+        }
+    }
     public void Initialize(string id, Level1Hexagon parent)
     {
         hexID = id;
@@ -42,5 +55,11 @@ public class Level2Hexagon : MonoBehaviour, IHex<Level2Hexagon>
     {
         level3Children.Add(child);
 
+    }
+
+    public void ApplyAltitudeSprite(Sprite sprite, float scale = 1f)
+    {
+        spriteRenderer.sprite = sprite;
+        spriteRenderer.transform.localScale = Vector3.one * scale;
     }
 }

@@ -9366,6 +9366,72 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 871cc47218cb4be47a0e9feca7c555b8, type: 2}
   - {fileID: 11400000, guid: 0af05e84f639b084db5e0edea8c7d571, type: 2}
   - {fileID: 11400000, guid: 5a40e7eef56761d4f9ecddf9599b3fd0, type: 2}
+  level1BiomeSprites:
+  - biome: 1
+    sprite: {fileID: 21300000, guid: e0647d25cdae5c84e87a4ce7d88f0540, type: 3}
+    spriteScale: 0.44
+  - biome: 0
+    sprite: {fileID: 21300000, guid: ea923b066f03fa6478dcb6f984a028c9, type: 3}
+    spriteScale: 0.44
+  - biome: 2
+    sprite: {fileID: 21300000, guid: 745ee76f22b8a904da6c812e9b288d4c, type: 3}
+    spriteScale: 0.44
+  - biome: 3
+    sprite: {fileID: 21300000, guid: 68fd27461535b6c43bf094a45d85ef89, type: 3}
+    spriteScale: 0.44
+  level2BiomeAltitudeSprites:
+  - biome: 1
+    altitude: 0
+    sprite: {fileID: 21300000, guid: f097a766eacf13d47b969e3d46cae73c, type: 3}
+    spriteScale: 0.44
+  - biome: 1
+    altitude: 1
+    sprite: {fileID: 21300000, guid: e0647d25cdae5c84e87a4ce7d88f0540, type: 3}
+    spriteScale: 0.44
+  - biome: 1
+    altitude: 2
+    sprite: {fileID: 21300000, guid: 7055dde040a28c542b3ee8a89af264cd, type: 3}
+    spriteScale: 0.44
+  - biome: 0
+    altitude: 0
+    sprite: {fileID: 21300000, guid: 36069ac8193850d47a48df93fde9ea6b, type: 3}
+    spriteScale: 0.44
+  - biome: 0
+    altitude: 1
+    sprite: {fileID: 21300000, guid: ea923b066f03fa6478dcb6f984a028c9, type: 3}
+    spriteScale: 0.44
+  - biome: 0
+    altitude: 2
+    sprite: {fileID: 21300000, guid: fe45841900ee75a43a3d7839a1f7e998, type: 3}
+    spriteScale: 0.44
+  - biome: 2
+    altitude: 0
+    sprite: {fileID: 21300000, guid: 745ee76f22b8a904da6c812e9b288d4c, type: 3}
+    spriteScale: 0.44
+  - biome: 2
+    altitude: 1
+    sprite: {fileID: 21300000, guid: ecc6e390064ddfb448f3c23ebe8c0506, type: 3}
+    spriteScale: 0.44
+  - biome: 2
+    altitude: 2
+    sprite: {fileID: 21300000, guid: 107601a544e0b0e4f82baf402668753a, type: 3}
+    spriteScale: 0.44
+  - biome: 3
+    altitude: 0
+    sprite: {fileID: 21300000, guid: 6e87721d513c84f4ea4ac8c5acadbb68, type: 3}
+    spriteScale: 0.44
+  - biome: 3
+    altitude: 1
+    sprite: {fileID: 21300000, guid: 68fd27461535b6c43bf094a45d85ef89, type: 3}
+    spriteScale: 0.44
+  - biome: 3
+    altitude: 2
+    sprite: {fileID: 21300000, guid: 316b7f5ef0fb361499ea13b53577d56c, type: 3}
+    spriteScale: 0.44
+  level3HighLowSprites:
+  - highLow: 0
+    sprite: {fileID: 0}
+    spriteScale: 0
 --- !u!1 &1352220510
 GameObject:
   m_ObjectHideFlags: 0

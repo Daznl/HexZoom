@@ -31,15 +31,11 @@ public class Level4Hexagon : MonoBehaviour, IHex<Level4Hexagon>
 
     private void Awake()
     {
-        spriteRenderer = GetComponent<SpriteRenderer>();
+        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
 
         if (spriteRenderer == null)
         {
-            Debug.LogWarning($"{name} has no SpriteRenderer on the root object. Did you mean to use GetComponentInChildren<SpriteRenderer>()?");
-        }
-        else
-        {
-            //Debug.Log($"{name} successfully found SpriteRenderer: {spriteRenderer}");
+            Debug.LogWarning($"{name} has no SpriteRenderer in children.");
         }
     }
 
@@ -60,17 +56,24 @@ public class Level4Hexagon : MonoBehaviour, IHex<Level4Hexagon>
     {
         landType = chosenType;
 
-        if (spriteRenderer != null)
+        if (spriteRenderer == null)
+            return;
+
+        if (chosenType != null && chosenType.sprite != null)
         {
-            if (chosenType != null && chosenType.sprite != null)
-            {
-                spriteRenderer.sprite = chosenType.sprite;
-                transform.localScale = Vector3.one * chosenType.spriteScale;
-            }
-            else
-            {
-                spriteRenderer.sprite = null; // clear if no type
-            }
+            spriteRenderer.sprite = chosenType.sprite;
+            // ? scale only the sprite child
+            spriteRenderer.transform.localScale = Vector3.one * chosenType.spriteScale;
+
+            // (optional but nice) make sure the sprite is centered on the hex
+            spriteRenderer.transform.localPosition = Vector3.zero;
+        }
+        else
+        {
+            spriteRenderer.sprite = null;
+
+            // (optional) reset sprite scale so the next assignment starts from a clean state
+            spriteRenderer.transform.localScale = Vector3.one;
         }
     }
 
