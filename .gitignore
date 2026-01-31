@@ -5,3 +5,7 @@ Obj/
 Logs/
 MemoryCaptures/
 UserSettings/
+
+.vs/
+.csprof/
+.sln/
