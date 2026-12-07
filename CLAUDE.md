@@ -1,9 +1,11 @@
 # Hex Zoom
 
-A hex world where every hex opens into 7 smaller ones. Two versions live here:
+A hex world where every hex opens into 7 smaller ones. Three versions live here:
 
 - `Assets/` - the original Unity 2022.3 proof of concept.
 - `dotnet/` - the .NET version. Use this one to explore or edit a world from the command line.
+- `godot/` - the playable game (Godot 4.6, GDScript). Shares world files with `hexzoom`, and shows edits made
+  with `hexzoom set` within a second while it's running.
 
 ## Using the world (dotnet/)
 
@@ -24,4 +26,12 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
 - `HexZoom.Core` must stay netstandard2.1 and C# 9 with no packages, so it can be dropped into Unity.
 - A world file is only a seed plus edits. Changing the hashing in `HexWorld` or the tables in `Terrain.cs`
   changes every existing world.
-- Tests: `dotnet test dotnet/HexZoom.Net.sln`
+- The Godot game has its own copy of the hex maths and terrain. Change both, then run `python godot/tests/parity.py`.
+- Tests: `dotnet test dotnet/HexZoom.Net.sln`, and `godot/tests/drive.gd` plays the real game (give it a world copy).
+
+## Running the game
+
+```
+godot --headless --path godot --import        # once
+godot --path godot -- --world FILE
+```
