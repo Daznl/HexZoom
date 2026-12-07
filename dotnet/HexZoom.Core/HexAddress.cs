@@ -5,7 +5,7 @@ namespace HexZoom
 {
     /// <summary>
     /// A hex's "postcode": its level 1 number, then one petal digit (0-6) per level below. "9-364" is a level 4 hex.
-    /// Anything that starts with "9-36" is inside 9-36. Use Globe to turn one into a place on the sphere.
+    /// Anything that starts with "9-36" is inside 9-36. Use Planet to turn one into a place.
     /// </summary>
     public sealed class HexAddress : IEquatable<HexAddress>
     {

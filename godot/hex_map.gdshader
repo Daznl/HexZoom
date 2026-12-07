@@ -1,11 +1,11 @@
 shader_type canvas_item;
-// Works out which hex each pixel of the globe is in, so zooming is smooth and no hex ever needs its own node.
+// Works out which hex each pixel of the planet is in, so zooming is smooth and no hex ever needs its own node.
 
 uniform vec2 size = vec2(1280.0, 800.0);
-uniform float px = 300.0;      // the globe's radius in pixels
-uniform vec3 east = vec3(1.0, 0.0, 0.0); // which way is right, up and towards us
-uniform vec3 north = vec3(0.0, 1.0, 0.0);
-uniform vec3 near = vec3(0.0, 0.0, 1.0);
+uniform float px = 300.0;      // the ball's radius in pixels
+uniform float ball = 2.0;      // the ball's radius in level 1 hexes
+uniform vec2 cam;              // what's in the middle of the screen. Level 1 hexes, +y is north.
+uniform vec2 period = vec2(10.0, 0.0); // how far apart copies of the map are
 
 uniform int level = 1;
 uniform float fade = 0.0;      // how far through the change to the next level in
@@ -13,12 +13,7 @@ uniform ivec2 hover;           // hex number, level. Level 0 means none.
 uniform int hover_parent = -1;
 uniform ivec2 selected;
 
-uniform vec3 corners[60];      // three for each face
-uniform vec3 middles[20];
-uniform vec2 edges[4];         // for each level, how far its grid runs along a face's edge
-uniform ivec4 origin_q;        // for each level, how its textures are laid out
-uniform ivec4 origin_r;
-uniform ivec4 width;
+uniform ivec4 reach;           // how far each level's texture goes from its middle
 // Red is the land. Green and blue are the hex's number.
 uniform sampler2D land1 : filter_nearest, repeat_disable;
 uniform sampler2D land2 : filter_nearest, repeat_disable;
@@ -26,6 +21,8 @@ uniform sampler2D land3 : filter_nearest, repeat_disable;
 uniform sampler2D land4 : filter_nearest, repeat_disable;
 uniform sampler2DArray art : filter_linear_mipmap, repeat_disable;
 
+const float ROOT7 = 2.6457513;
+const vec2 ZOOM = vec2(2.5, 0.8660254);
 const ivec2 PETALS[7] = { ivec2(0, 0), ivec2(1, 0), ivec2(0, 1), ivec2(-1, 1), ivec2(-1, 0), ivec2(0, -1), ivec2(1, -1) };
 const int PETAL_BY_RESIDUE[7] = { 0, 1, 5, 6, 3, 2, 4 };
 // Shown where the art is see-through.
@@ -57,12 +54,10 @@ ivec2 parent_of(ivec2 h) {
 	return ivec2((3 * c.x + c.y) / 7, (2 * c.y - c.x) / 7);
 }
 
-// A hex's land and number. Number -1 means it's nowhere near this face.
-ivec2 hex_info(ivec2 h, int on, int face) {
-	int w = width[on - 1];
-	ivec2 t = h - ivec2(origin_q[on - 1], origin_r[on - 1]);
-	if (t.x < 0 || t.y < 0 || t.x >= w || t.y >= w) return ivec2(0, -1);
-	t.y += face * w;
+// A hex's land and number.
+ivec2 hex_info(ivec2 h, int on) {
+	int far = reach[on - 1];
+	ivec2 t = clamp(h + ivec2(far), ivec2(0), ivec2(2 * far));
 	vec3 texel;
 	if (on == 1) texel = texelFetch(land1, t, 0).rgb;
 	else if (on == 2) texel = texelFetch(land2, t, 0).rgb;
@@ -72,43 +67,26 @@ ivec2 hex_info(ivec2 h, int on, int face) {
 	return ivec2(bytes.r, bytes.g + bytes.b * 256);
 }
 
-int number_of_ancestor(ivec2 h, int from, int to, int face) {
+int number_of_ancestor(ivec2 h, int from, int to) {
 	for (int i = from; i > to; i--) h = parent_of(h);
-	return hex_info(h, to, face).y;
+	return hex_info(h, to).y;
 }
 
-// A direction -> where that is on a face, with the face's first edge running from 0 to 1.
-vec2 on_face(vec3 dir, int face) {
-	vec3 a = corners[face * 3];
-	vec3 b = corners[face * 3 + 1];
-	vec3 c = corners[face * 3 + 2];
-	vec3 w = vec3(dot(dir, cross(b, c)), dot(dir, cross(c, a)), dot(dir, cross(a, b)));
-	return vec2(w.y + w.z * 0.5, w.z * 0.8660254) / (w.x + w.y + w.z);
-}
-
-vec3 from_face(vec2 p, int face) {
-	float c = p.y / 0.8660254;
-	float b = p.x - c * 0.5;
-	return normalize(corners[face * 3] * (1.0 - b - c) + corners[face * 3 + 1] * b + corners[face * 3 + 2] * c);
-}
-
-vec3 draw_level(vec3 dir, int face, int on, float seconds) {
-	vec2 edge_line = edges[on - 1];
-	vec2 p = times(on_face(dir, face), edge_line);
-	// Flat faces bulge into a sphere, so hexes are biggest in the middle of a face.
-	float hex_px = px * 1.3232 / length(edge_line) * pow(dot(dir, middles[face]), 1.5);
+vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
+	vec2 turn = vec2(1.0, 0.0);
+	for (int i = 1; i < on; i++) {
+		p = times(p, ZOOM);
+		turn = times(turn, ZOOM / ROOT7);
+		hex_px /= ROOT7;
+	}
 	ivec2 h = hex_at(p);
 	vec2 off = p - centre(h);
-	ivec2 info = hex_info(h, on, face);
+	ivec2 info = hex_info(h, on);
 	int land = min(info.x, 11);
 
-	// Turn the art so mountains point north.
-	vec2 middle = over(centre(h), edge_line);
-	vec3 here = from_face(middle, face);
-	vec3 to_north = vec3(0.0, 1.0, 0.0) - here * here.y;
-	to_north = dot(to_north, to_north) < 0.0001 ? vec3(0.0, 0.0, -1.0) : normalize(to_north);
-	vec2 up = normalize(times(on_face(here + to_north * 0.01, face) - middle, edge_line));
-	vec2 uv = vec2(0.5) + vec2(dot(off, vec2(up.y, -up.x)), -dot(off, up) * 0.883) * 0.84;
+	// Each level's grid is turned, but the art is turned back so mountains point north.
+	vec2 up = times(off, vec2(turn.x, -turn.y));
+	vec2 uv = vec2(0.5) + vec2(up.x, -up.y * 0.883) * 0.84;
 	vec4 picture = textureLod(art, vec3(uv, float(land)), max(0.0, log2(215.0 / hex_px)));
 	vec3 colour = mix(BASE[land], picture.rgb, picture.a);
 	if (land == 11) colour = mix(colour, vec3(0.93, 0.96, 1.0), 0.5); // IceCap's art is the same as Peak's
@@ -135,17 +113,17 @@ vec3 draw_level(vec3 dir, int face, int on, float seconds) {
 	colour *= 1.0 - dark * (1.0 - smoothstep(thick - 0.5, thick + 0.7, edge));
 
 	if (hover.y > 0 && hover.y <= on) {
-		if (number_of_ancestor(h, on, hover.y, face) == hover.x) {
+		if (number_of_ancestor(h, on, hover.y) == hover.x) {
 			colour = colour * 1.12 + 0.05;
-			if (number_of_ancestor(next, on, hover.y, face) != hover.x) colour = mix(vec3(1.0), colour, smoothstep(1.5, 2.8, edge));
-		} else if (hover.y > 1 && number_of_ancestor(h, on, hover.y - 1, face) == hover_parent) {
+			if (number_of_ancestor(next, on, hover.y) != hover.x) colour = mix(vec3(1.0), colour, smoothstep(1.5, 2.8, edge));
+		} else if (hover.y > 1 && number_of_ancestor(h, on, hover.y - 1) == hover_parent) {
 			colour = colour * 1.05 + 0.02;
-			if (number_of_ancestor(next, on, hover.y - 1, face) != hover_parent)
+			if (number_of_ancestor(next, on, hover.y - 1) != hover_parent)
 				colour = mix(mix(colour, vec3(1.0), 0.6), colour, smoothstep(1.0, 2.0, edge));
 		}
 	}
-	if (selected.y > 0 && selected.y <= on && number_of_ancestor(h, on, selected.y, face) == selected.x
-			&& number_of_ancestor(next, on, selected.y, face) != selected.x) {
+	if (selected.y > 0 && selected.y <= on && number_of_ancestor(h, on, selected.y) == selected.x
+			&& number_of_ancestor(next, on, selected.y) != selected.x) {
 		float glow = 0.8 + 0.2 * sin(seconds * 4.0);
 		colour = mix(vec3(1.0, 0.82, 0.25) * glow, colour, smoothstep(2.5, 4.0, edge));
 	}
@@ -170,11 +148,13 @@ void fragment() {
 	float rim = smoothstep(1.0, 1.0 - 1.5 / px, from_middle);
 	if (rim > 0.0) {
 		float depth = sqrt(max(0.0, 1.0 - from_middle * from_middle));
-		vec3 dir = normalize(east * p.x + north * p.y + near * depth);
-		int face = 0;
-		for (int f = 1; f < 20; f++) if (dot(dir, middles[f]) > dot(dir, middles[face])) face = f;
-		colour = draw_level(dir, face, level, TIME);
-		if (fade > 0.0) colour = mix(colour, draw_level(dir, face, level + 1, TIME), fade);
+		// Lay the flat map over the ball: straight out from the middle of the screen, measured along the ball's surface.
+		float curve = from_middle < 0.001 ? 1.0 : asin(min(from_middle, 1.0)) / from_middle;
+		vec2 spot = cam + p * curve * ball;
+		spot -= times(centre(hex_at(over(spot, period))), period);
+		float hex_px = px / ball / curve;
+		colour = draw_level(spot, hex_px, level, TIME);
+		if (fade > 0.0) colour = mix(colour, draw_level(spot, hex_px, level + 1, TIME), fade);
 		// Sunlight from over our left shoulder, and a haze towards the horizon.
 		float sun = dot(vec3(p, depth), normalize(vec3(-0.45, 0.45, 1.0)));
 		colour *= 0.35 + 0.75 * smoothstep(-0.15, 0.85, sun);

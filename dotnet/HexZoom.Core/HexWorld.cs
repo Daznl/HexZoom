@@ -23,21 +23,21 @@ namespace HexZoom
     public sealed class HexWorld
     {
         public const int MaxLevels = 8;
-        public const int MaxSize = 10;
+        public const int MaxRadius = 20;
 
         public int Seed { get; set; }
 
-        /// <summary>How many hexes lie along each edge of the icosahedron underneath. 2 makes 42 on level 1, 3 makes 92.</summary>
-        public int Size { get; set; } = 2;
+        /// <summary>How many rings of level 1 hexes there are round hex 0. 3 makes 37 and 5 makes 91.</summary>
+        public int Radius { get; set; } = 5;
         public int Levels { get; set; } = 4;
         public Dictionary<string, HexEdit> Edits { get; set; } = new Dictionary<string, HexEdit>();
 
-        private Globe? _globe;
-        public Globe Globe => _globe?.Size == Size ? _globe : _globe = new Globe(Size);
+        private Planet? _planet;
+        public Planet Planet => _planet?.Radius == Radius ? _planet : _planet = new Planet(Radius);
 
-        public bool Contains(HexAddress address) => address.Level <= Levels && Globe.Find(address) != null;
+        public bool Contains(HexAddress address) => address.Level <= Levels && Planet.Find(address) != null;
 
-        public Terrain TerrainAt(GlobeCell cell) => TerrainAt(Globe.AddressOf(cell));
+        public Terrain TerrainAt(PlanetCell cell) => TerrainAt(Planet.AddressOf(cell));
 
         public HexEdit? EditAt(HexAddress address) => Edits.TryGetValue(address.ToString(), out HexEdit? edit) ? edit : null;
 

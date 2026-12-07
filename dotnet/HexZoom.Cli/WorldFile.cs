@@ -31,7 +31,7 @@ public static class WorldFile
         HexWorld world;
         try { world = JsonSerializer.Deserialize<HexWorld>(File.ReadAllText(path), Options) ?? throw new JsonException("file is empty"); }
         catch (JsonException e) { throw new UsageException($"{path} isn't a valid world file: {e.Message}"); }
-        if (world.Size is < 1 or > HexWorld.MaxSize) throw new UsageException($"{path}: size must be 1 to {HexWorld.MaxSize}.");
+        if (world.Radius is < 1 or > HexWorld.MaxRadius) throw new UsageException($"{path}: radius must be 1 to {HexWorld.MaxRadius}.");
         if (world.Levels is < 1 or > HexWorld.MaxLevels) throw new UsageException($"{path}: levels must be 1 to {HexWorld.MaxLevels}.");
         return world;
     }

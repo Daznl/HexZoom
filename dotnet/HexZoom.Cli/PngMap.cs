@@ -27,45 +27,50 @@ public static class PngMap
         _ => (0xe6, 0xec, 0xf0)
     };
 
-    /// <summary>The whole planet laid out flat, twice as wide as it is tall.</summary>
-    public static byte[] Unrolled(HexWorld world, int level, int width) => Draw(world, level, width, width / 2, (x, y) =>
-        Globe.Direction(Math.PI * (0.5 - y / (width / 2.0)), 2 * Math.PI * (x / width - 0.5)));
-
-    /// <summary>The globe seen from above a point. The angle is how much of it fits: 90 degrees is the whole disc.</summary>
-    public static byte[] FromSpace(HexWorld world, int level, Vector3 centre, double angle, int size)
+    /// <summary>The whole planet laid out flat. Opposite edges are really joined.</summary>
+    public static byte[] Flat(HexWorld world, int level, int size)
     {
-        Vector3 east = Vector3.Cross(Vector3.UnitY, centre);
-        east = east.Length() < 0.001f ? Vector3.UnitX : Vector3.Normalize(east);
-        Vector3 north = Vector3.Cross(centre, east);
-        double reach = Math.Sin(angle) * 1.04;
+        double scale = (2 * world.Radius + 1.6) / size;
         return Draw(world, level, size, size, (x, y) =>
         {
-            float right = (float)((x / size * 2 - 1) * reach), up = (float)((1 - y / size * 2) * reach);
-            float depth = 1 - right * right - up * up;
-            return depth < 0 ? null : east * right + north * up + centre * MathF.Sqrt(depth);
+            var spot = new Complex((x - size / 2.0) * scale, (size / 2.0 - y) * scale);
+            Hex hex = Hex.At(spot * Complex.Pow(new Hex(2, 1).Position, level - 1));
+            return world.Planet.Wrap(level, hex).Hex == hex ? spot : null;
         });
     }
 
-    private sealed record Look((byte R, byte G, byte B) Colour, GlobeCell[] Chain);
-
-    private static byte[] Draw(HexWorld world, int level, int width, int height, Func<double, double, Vector3?> spotAt)
+    /// <summary>The planet on a ball, showing this far from a spot.</summary>
+    public static byte[] Ball(HexWorld world, int level, Complex centre, double reach, int size)
     {
-        var looks = new Dictionary<GlobeCell, Look>();
-        Look LookOf(GlobeCell cell)
+        double ball = world.Planet.BallRadius, half = ball * Math.Sin(reach / ball) * 1.04;
+        return Draw(world, level, size, size, (x, y) =>
+        {
+            var seen = new Complex((x / size * 2 - 1) * half, (1 - y / size * 2) * half);
+            double across = seen.Magnitude / ball;
+            return across >= 1 ? null : across < 1e-6 ? centre : centre + seen * (Math.Asin(across) / across);
+        });
+    }
+
+    private sealed record Look((byte R, byte G, byte B) Colour, PlanetCell[] Chain);
+
+    private static byte[] Draw(HexWorld world, int level, int width, int height, Func<double, double, Complex?> spotAt)
+    {
+        var looks = new Dictionary<PlanetCell, Look>();
+        Look LookOf(PlanetCell cell)
         {
             if (looks.TryGetValue(cell, out Look? known)) return known;
-            var chain = new GlobeCell[level]; // the hex and everything it's inside, level 1 first
+            var chain = new PlanetCell[level]; // the hex and everything it's inside, level 1 first
             chain[level - 1] = cell;
-            for (int i = level - 2; i >= 0; i--) chain[i] = world.Globe.Parent(chain[i + 1]);
+            for (int i = level - 2; i >= 0; i--) chain[i] = world.Planet.Parent(chain[i + 1]);
             return looks[cell] = new Look(Colour(world.TerrainAt(cell).Land), chain);
         }
 
-        var spots = new Vector3?[width * height];
+        var spots = new Complex?[width * height];
         var grid = new Look?[width * height];
         for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
                 if ((spots[y * width + x] = spotAt(x + 0.5, y + 0.5)) is { } spot)
-                    grid[y * width + x] = LookOf(world.Globe.At(level, spot));
+                    grid[y * width + x] = LookOf(world.Planet.At(level, spot));
 
         var pixels = new byte[width * height * 3];
         void Put(int x, int y, (byte R, byte G, byte B) c)
@@ -88,12 +93,12 @@ public static class PngMap
 
         foreach (var (key, edit) in world.Edits)
         {
-            if (edit.Name == null || !HexAddress.TryParse(key, out HexAddress? address) || world.Globe.Find(address!) is not { } cell) continue;
-            Vector3 place = world.Globe.Position(cell);
+            if (edit.Name == null || !HexAddress.TryParse(key, out HexAddress? address) || world.Planet.Find(address!) is not { } cell) continue;
+            Complex place = world.Planet.Position(cell);
             int best = -1;
-            double nearest = world.Globe.WidestStep(level);
+            double nearest = 1 / Math.Pow(7, (level - 1) / 2.0);
             for (int i = 0; i < spots.Length; i++)
-                if (spots[i] is { } spot && Pathfinder.Angle(spot, place) is var away && away < nearest) { nearest = away; best = i; }
+                if (spots[i] is { } spot && world.Planet.Way(spot, place).Magnitude is var away && away < nearest) { nearest = away; best = i; }
             if (best < 0) continue;
             for (int y = -8; y <= 8; y++)
                 for (int x = -8; x <= 8; x++)

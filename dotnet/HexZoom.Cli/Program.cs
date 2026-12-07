@@ -9,25 +9,26 @@ public static class Program
         hexzoom - a hex planet you can zoom into. Every hex opens into 7 smaller ones.
 
         ADDRESSES
-          9        hex number 9 on level 1 (0 is the north pole)
+          9        hex number 9 on level 1 (0 is the middle, and numbers spiral outwards)
           9-364    inside hex 9, petal 3, then petal 6, then petal 4: a level 4 hex
-          Petal 0 is the middle. 12 hexes per level have five sides and no petal for the missing one.
+          Petal 0 is the middle one.
 
         COMMANDS
-          new   [--size 2] [--levels 4] [--seed N] [--force]   make a planet
+          new   [--radius 5] [--levels 4] [--seed N] [--force]   make a planet
           info                                  its size, and every edit made to it
           look  <address>                       terrain, neighbours, parent and what's inside
-          at    <latitude> <longitude> [--level 4]   look at whatever is there (south and west are negative)
-          map   [--level 2] [--show land|region]          text map of the planet
+          at    <east> <north> [--level 4]      look at whatever is that many level 1 hexes from the middle
+          map   [--level 2] [--show land|id|region]       text map of the planet
           map   <address> [--radius 5] [--show land|id|region]   text map around a hex
-          list  [--level 1]                     every hex with its latitude, longitude and land
+          list  [--level 1]                     every hex with how far east and north it is, and its land
           find  <land|biome|name> [--near address] [--level N] [--limit 5]
           path  <from> <to> [--by walk|sail|fly]
           set   <address> key=value ...         keys: biome altitude highlow land name note ("key=" clears one)
           clear <address>                       remove every edit on that hex
-          render --out map.png [--level N] [--size 1400]             the whole planet, unrolled
-          render <address> --out map.png [--level N] [--radius N]    the globe, or N hexes around an address
+          render --out map.png [--level N] [--size 1200]             the whole planet, laid out flat
+          render <address> --out map.png [--level N] [--radius N]    the ball, or N hexes around an address
 
+        Opposite edges of the map are joined, so going far enough any way brings you back.
         The planet is --world FILE, or $HEXZOOM_WORLD, or world.json in this folder.
         Terrain edits apply to everything inside the hex, and the deepest edit wins.
         """;
@@ -36,7 +37,7 @@ public static class Program
 
     private static readonly Dictionary<string, (string[] Options, int Min, int Max)> Commands = new()
     {
-        ["new"] = (["size", "levels", "seed", "force"], 0, 0),
+        ["new"] = (["radius", "levels", "seed", "force"], 0, 0),
         ["info"] = ([], 0, 0),
         ["look"] = ([], 1, 1),
         ["at"] = (["level"], 2, 2),
@@ -107,7 +108,7 @@ public static class Program
             throw new UsageException($"{file} already exists. Add --force to replace it.");
         var world = new HexWorld
         {
-            Size = Number(options, "size", 2, 1, HexWorld.MaxSize),
+            Radius = Number(options, "radius", 5, 1, HexWorld.MaxRadius),
             Levels = Number(options, "levels", 4, 1, HexWorld.MaxLevels),
             Seed = Number(options, "seed", Random.Shared.Next(1_000_000), 0, int.MaxValue),
         };
@@ -117,47 +118,47 @@ public static class Program
 
     private static string Info(HexWorld world)
     {
-        var text = new StringBuilder($"Seed {world.Seed}, size {world.Size}, {world.Levels} levels\n");
-        for (int level = 1; level <= world.Levels; level++) text.AppendLine($"  Level {level}: {world.Globe.CountAt(level):N0} hexes");
+        var text = new StringBuilder($"Seed {world.Seed}, radius {world.Radius}, {world.Levels} levels\n");
+        for (int level = 1; level <= world.Levels; level++) text.AppendLine($"  Level {level}: {world.Planet.CountAt(level):N0} hexes");
         foreach (var (address, edit) in world.Edits) text.AppendLine($"  {address}  {Describe(edit)}");
         return text.ToString();
     }
 
     private static string Look(HexWorld world, HexAddress at)
     {
-        Globe globe = world.Globe;
-        GlobeCell cell = globe.Find(at)!.Value;
+        Planet planet = world.Planet;
+        PlanetCell cell = planet.Find(at)!.Value;
         Terrain terrain = world.TerrainAt(at);
-        var text = new StringBuilder($"{at}{Name(world, at)}  level {at.Level}, {LatLong(globe.Position(cell))}\n");
+        var text = new StringBuilder($"{at}{Name(world, at)}  level {at.Level}, {Where(planet.Position(cell))}\n");
         text.Append($"Terrain: {terrain.Land} ({terrain.Biome} biome");
         if (terrain.Altitude != null) text.Append($", {terrain.Altitude} altitude");
         if (terrain.HighLow != null) text.Append($", {terrain.HighLow} ground");
         text.AppendLine(")");
-        if (globe.IsPentagon(cell)) text.AppendLine("This is one of the 12 five-sided hexes.");
         if (world.EditAt(at) is { } edit) text.AppendLine($"Edit: {Describe(edit)}");
 
         for (HexAddress? up = at.Parent; up != null; up = up.Parent)
             text.AppendLine($"Inside: {up}{Name(world, up)}  {world.TerrainAt(up).Land}");
 
         text.AppendLine("Neighbours:");
-        foreach (GlobeCell next in globe.Neighbors(cell).OrderBy(n => Heading(globe.Position(cell), globe.Position(n))))
+        foreach (PlanetCell next in planet.Neighbors(cell).OrderBy(n => Heading(world, cell, n)))
         {
-            HexAddress address = globe.AddressOf(next);
+            HexAddress address = planet.AddressOf(next);
             string border = address.Parent is { } p && !p.Equals(at.Parent) ? $"  (in {p})" : "";
-            text.AppendLine($"  {Compass(globe.Position(cell), globe.Position(next)),-10}  {address}{Name(world, address)}  {world.TerrainAt(address).Land}{border}");
+            text.AppendLine($"  {Compass(world, cell, next),-10}  {address}{Name(world, address)}  {world.TerrainAt(address).Land}{border}");
         }
 
         if (at.Level < world.Levels)
         {
             text.AppendLine("Contains:");
-            foreach (var (petal, child) in globe.Children(cell))
+            for (int petal = 0; petal < 7; petal++)
             {
+                PlanetCell child = planet.Child(cell, petal);
                 HexAddress address = at.Child(petal);
-                string side = petal == 0 ? "middle" : Compass(globe.Position(cell), globe.Position(child));
+                string side = petal == 0 ? "middle" : Compass(world, planet.Child(cell, 0), child);
                 text.AppendLine($"  {side,-10}  {address}{Name(world, address)}  {world.TerrainAt(address).Land}");
             }
             int detail = Math.Min(world.Levels, Math.Max(4, at.Level + 1));
-            var mix = globe.Descendants(at, cell, detail - at.Level).GroupBy(d => world.TerrainAt(d.Address).Land).OrderByDescending(g => g.Count());
+            var mix = planet.Descendants(at, detail - at.Level).GroupBy(d => world.TerrainAt(d.Address).Land).OrderByDescending(g => g.Count());
             text.AppendLine($"Up close (level {detail}): {string.Join(", ", mix.Select(g => $"{g.Key} {g.Count()}"))}");
         }
         return text.ToString();
@@ -167,57 +168,36 @@ public static class Program
     {
         if (options.ContainsKey("radius")) throw new UsageException("--radius needs an address.");
         int level = Number(options, "level", Math.Min(2, world.Levels), 1, world.Levels);
-        string show = options.GetValueOrDefault("show", "land");
-        if (show is not ("land" or "region")) throw new UsageException("--show must be land or region for the whole planet.");
-
-        const int columns = 108, rows = 27;
-        var regions = new Dictionary<HexAddress, char>();
-        var lands = new SortedSet<Land>();
-        var text = new StringBuilder($"The planet, level {level}. North is up, longitude runs from -180 to 180. Shapes stretch sideways near the poles.\n\n");
-        for (int row = 0; row < rows; row++)
-        {
-            double latitude = 90 - (row + 0.5) * 180 / rows;
-            text.Append($"{latitude,4:0} ");
-            for (int column = 0; column < columns; column++)
-            {
-                Vector3 spot = Globe.Direction(Radians(latitude), Radians((column + 0.5) * 360 / columns - 180));
-                HexAddress address = world.Globe.AddressOf(world.Globe.At(level, spot));
-                if (show == "region") text.Append(Letter(regions, address.AncestorAt(1)));
-                else
-                {
-                    Land land = world.TerrainAt(address).Land;
-                    lands.Add(land);
-                    text.Append(TextMap.Glyphs[land]);
-                }
-            }
-            text.AppendLine();
-        }
-        text.AppendLine().AppendLine(show == "land" ? Key(lands) : Key(regions));
-        return text.ToString();
+        if (world.Planet.CountAt(level) > 5000) throw new UsageException($"Level {level} has {world.Planet.CountAt(level):N0} hexes, too many to read as text. Use a lower --level, or render.");
+        return DrawText(world, level, null, world.Planet.AllAt(level).Select(h => (h.Cell.Hex, h.Cell)), options);
     }
 
     private static string MapAround(HexWorld world, HexAddress at, Dictionary<string, string> options)
     {
         if (options.ContainsKey("level")) throw new UsageException("--level is for the whole planet. A map around an address uses that address's level.");
+        PlanetCell middle = world.Planet.Find(at)!.Value;
+        int radius = Number(options, "radius", 5, 0, 30);
+        return DrawText(world, at.Level, middle, middle.Hex.Within(radius).Select(h => (h, world.Planet.Wrap(at.Level, h))), options);
+    }
+
+    private static string DrawText(HexWorld world, int level, PlanetCell? middle, IEnumerable<(Hex Spot, PlanetCell Cell)> cells, Dictionary<string, string> options)
+    {
         string show = options.GetValueOrDefault("show", "land");
         if (show is not ("land" or "id" or "region")) throw new UsageException("--show must be land, id or region.");
-        int radius = Number(options, "radius", 5, 0, 30);
 
-        // The grid looks the same turned by 60 degrees, so turn it until north is as near to up as it can be.
-        GlobeCell middle = world.Globe.Find(at)!.Value;
-        double north = world.Globe.NorthOnGrid(middle) * 180 / Math.PI;
-        int turns = (((int)Math.Round((90 - north) / 60) % 6) + 6) % 6;
-        double tilt = Math.IEEERemainder(90 - north - turns * 60, 360);
+        // Each level's grid is turned from the last, but looks the same turned by 60 degrees.
+        // So turn it until north is as near to up as it can be.
+        double turn = (level - 1) * new Hex(2, 1).Position.Phase * 180 / Math.PI;
+        int turns = (int)Math.Round(turn / 60);
+        double tilt = turn - turns * 60; // how far anticlockwise north is from up
 
         var labels = new Dictionary<Hex, string>();
         var regions = new Dictionary<HexAddress, char>();
         var lands = new SortedSet<Land>();
         var places = new HashSet<HexAddress>();
-        var seen = new HashSet<GlobeCell>();
-        foreach (var (offset, cell) in world.Globe.Around(middle, radius))
+        foreach (var (at, cell) in cells)
         {
-            HexAddress address = world.Globe.AddressOf(cell);
-            seen.Add(cell);
+            HexAddress address = world.Planet.AddressOf(cell);
             string label;
             if (show == "id") label = address.ToString();
             else if (show == "region") label = Letter(regions, address.Parent ?? address).ToString();
@@ -229,16 +209,15 @@ public static class Program
             }
             bool named = world.EditAt(address)?.Name != null;
             if (named) places.Add(address);
-            Hex spot = offset;
-            for (int i = 0; i < turns; i++) spot = new Hex(-spot.R, spot.Q + spot.R);
+            Hex spot = at;
+            for (int i = 0; i < turns; i++) spot = new Hex(spot.Q + spot.R, -spot.Q); // 60 degrees clockwise
             labels[spot] = cell == middle ? $"[{label}]" : named ? $"({label})" : label;
         }
 
-        var text = new StringBuilder($"Level {at.Level}. North is {Math.Abs(tilt):0} degrees {(tilt >= 0 ? "right" : "left")} of up. [x] is the hex asked for, (x) is a named place.\n");
-        if (seen.Count < labels.Count) text.AppendLine("There's a five-sided hex nearby, so some hexes beyond it are drawn twice.");
-        text.AppendLine().AppendLine(TextMap.Draw(labels));
-        if (show == "land") text.AppendLine(Key(lands));
-        if (show == "region") text.AppendLine(Key(regions));
+        var text = new StringBuilder($"Level {level}. North is {(Math.Abs(tilt) < 0.5 ? "up" : $"{Math.Abs(tilt):0} degrees {(tilt > 0 ? "left" : "right")} of up")}. [x] is the hex asked for, (x) is a named place.\n\n");
+        text.AppendLine(TextMap.Draw(labels));
+        if (show == "land") text.AppendLine(string.Join("  ", lands.Select(l => $"{TextMap.Glyphs[l]} {l}")));
+        if (show == "region") text.AppendLine(string.Join("  ", regions.Take(Letters.Length).Select(r => $"{r.Value}={r.Key}")));
         foreach (HexAddress place in places) text.AppendLine($"{place}{Name(world, place)}");
         return text.ToString();
     }
@@ -248,10 +227,10 @@ public static class Program
         int level = Number(options, "level", 1, 1, world.Levels);
         CheckSearchable(world, level);
         var text = new StringBuilder();
-        foreach (var (address, cell) in world.Globe.AllAt(level))
+        foreach (var (address, cell) in world.Planet.AllAt(level))
         {
-            var (latitude, longitude) = Angles(world.Globe.Position(cell));
-            text.AppendLine($"{address}\t{latitude:0.00}\t{longitude:0.00}\t{world.TerrainAt(address).Land}{Name(world, address)}");
+            Complex spot = world.Planet.Position(cell);
+            text.AppendLine($"{address}\t{spot.Real:0.000}\t{spot.Imaginary:0.000}\t{world.TerrainAt(address).Land}{Name(world, address)}");
         }
         return text.ToString();
     }
@@ -274,16 +253,15 @@ public static class Program
         HexAddress centre = near;
         while (centre.Level < level) centre = centre.Child(0);
         centre = centre.AncestorAt(level);
-        Vector3 from = world.Globe.Position(world.Globe.Find(centre)!.Value);
+        PlanetCell from = world.Planet.Find(centre)!.Value;
 
         // "Water" and "Mountain" are both a land and a biome. The land is the more exact answer.
-        var found = world.Globe.AllAt(level)
+        var found = world.Planet.AllAt(level)
             .Where(h => world.TerrainAt(h.Address) is var t && (isLand ? t.Land == land : t.Biome == biome))
-            .Select(h => (h.Address, Spot: world.Globe.Position(h.Cell)))
-            .OrderBy(h => Pathfinder.Angle(from, h.Spot)).ToList();
+            .OrderBy(h => world.Planet.Distance(from, h.Cell)).ToList();
         if (found.Count == 0) return $"No {what} on level {level}.";
         return $"{found.Count:N0} on level {level}. Nearest to {centre}:\n" + string.Join('\n', found.Take(limit)
-            .Select(h => $"  {h.Address}{Name(world, h.Address)}  {world.TerrainAt(h.Address).Land}, {Away(world, level, from, h.Spot)}"));
+            .Select(h => $"  {h.Address}{Name(world, h.Address)}  {world.TerrainAt(h.Address).Land}, {Away(world, from, h.Cell)}"));
     }
 
     private static string FindPath(HexWorld world, HexAddress from, HexAddress to, Dictionary<string, string> options)
@@ -293,9 +271,9 @@ public static class Program
         HexPath? path = Pathfinder.Find(world, from, to, travel);
         if (path == null) return $"There's no way to {travel.ToString().ToLowerInvariant()} from {from} to {to}.";
 
-        var spots = path.Steps.Select(s => world.Globe.Position(world.Globe.Find(s)!.Value)).ToList();
-        var text = new StringBuilder($"{path.Steps.Count - 1} steps, cost {path.Cost}. {to} is {Away(world, to.Level, spots[0], spots[^1])} in a straight line.\n");
-        var moves = spots.Zip(spots.Skip(1), Compass).ToList();
+        var cells = path.Steps.Select(s => world.Planet.Find(s)!.Value).ToList();
+        var text = new StringBuilder($"{path.Steps.Count - 1} steps, cost {path.Cost}. {to} is {Away(world, cells[0], cells[^1])} in a straight line.\n");
+        var moves = cells.Zip(cells.Skip(1), (a, b) => Compass(world, a, b)).ToList();
         var runs = new List<string>();
         for (int i = 0, n; i < moves.Count; i += n)
         {
@@ -345,14 +323,13 @@ public static class Program
         if (!path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) throw new UsageException("--out must end in .png");
         if (at == null && options.ContainsKey("radius")) throw new UsageException("--radius needs an address.");
         int level = Number(options, "level", Math.Max(at?.Level ?? 1, Math.Min(4, world.Levels)), at?.Level ?? 1, world.Levels);
-        int size = Number(options, "size", at == null ? 1400 : 900, 64, 4000);
-        if (at == null) File.WriteAllBytes(path, PngMap.Unrolled(world, level, size));
+        int size = Number(options, "size", at == null ? 1200 : 900, 64, 4000);
+        if (at == null) File.WriteAllBytes(path, PngMap.Flat(world, level, size));
         else
         {
-            double angle = Math.PI / 2;
-            if (options.ContainsKey("radius"))
-                angle = Math.Min(angle, (Number(options, "radius", 1, 0, 200) + 0.6) * world.Globe.WidestStep(at.Level));
-            File.WriteAllBytes(path, PngMap.FromSpace(world, level, world.Globe.Position(world.Globe.Find(at)!.Value), angle, size));
+            double reach = Math.PI / 2 * world.Planet.BallRadius;
+            if (options.ContainsKey("radius")) reach = Math.Min(reach, (Number(options, "radius", 1, 0, 200) + 0.6) / Math.Pow(7, (at.Level - 1) / 2.0));
+            File.WriteAllBytes(path, PngMap.Ball(world, level, world.Planet.Position(world.Planet.Find(at)!.Value), reach, size));
         }
         return $"Drew level {level} to {Path.GetFullPath(path)}";
     }
@@ -362,7 +339,7 @@ public static class Program
     private static HexAddress Address(HexWorld world, string text)
     {
         if (!HexAddress.TryParse(text, out HexAddress? address)) throw new UsageException($"'{text}' isn't an address. They look like 9 or 9-364 (petals are 0 to 6).");
-        if (!world.Contains(address!)) throw new UsageException($"there's no hex {address}. Level 1 hexes are 0 to {world.Globe.CountAt(1) - 1}, there are {world.Levels} levels, and five-sided hexes have no petal for the missing side.");
+        if (!world.Contains(address!)) throw new UsageException($"there's no hex {address}. Level 1 hexes are 0 to {world.Planet.CountAt(1) - 1} and there are {world.Levels} levels.");
         return address!;
     }
 
@@ -395,15 +372,15 @@ public static class Program
 
     private static void CheckSearchable(HexWorld world, int level)
     {
-        if (world.Globe.CountAt(level) > MaxSearched) throw new UsageException($"Level {level} has {world.Globe.CountAt(level):N0} hexes, too many to go through. Try a lower --level.");
+        if (world.Planet.CountAt(level) > MaxSearched) throw new UsageException($"Level {level} has {world.Planet.CountAt(level):N0} hexes, too many to go through. Try a lower --level.");
     }
 
-    private static HexAddress At(HexWorld world, string latitude, string longitude, Dictionary<string, string> options)
+    private static HexAddress At(HexWorld world, string east, string north, Dictionary<string, string> options)
     {
-        if (!double.TryParse(latitude, out double north) || !double.TryParse(longitude, out double east) || Math.Abs(north) > 90 || Math.Abs(east) > 360)
-            throw new UsageException("Latitude must be -90 to 90 and longitude -180 to 180.");
+        if (!double.TryParse(east, out double x) || !double.TryParse(north, out double y) || !(Math.Abs(x) < 1000 && Math.Abs(y) < 1000))
+            throw new UsageException("Give how far east and north, such as: at 2.5 -1");
         int level = Number(options, "level", Math.Min(4, world.Levels), 1, world.Levels);
-        return world.Globe.AddressOf(world.Globe.At(level, Globe.Direction(Radians(north), Radians(east))));
+        return world.Planet.AddressOf(world.Planet.At(level, new Complex(x, y)));
     }
 
     private const string Letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -414,41 +391,28 @@ public static class Program
         return letter;
     }
 
-    private static string Key(IEnumerable<Land> lands) => string.Join("  ", lands.Select(l => $"{TextMap.Glyphs[l]} {l}"));
-    private static string Key(Dictionary<HexAddress, char> regions) => string.Join("  ", regions.Take(Letters.Length).Select(r => $"{r.Value}={r.Key}"));
-
     // ---- Where things are ----
 
-    private static double Radians(double degrees) => degrees * Math.PI / 180;
-
-    private static (double Latitude, double Longitude) Angles(Vector3 spot) =>
-        (Math.Asin(Math.Clamp(spot.Y, -1, 1)) * 180 / Math.PI, Math.Atan2(spot.X, spot.Z) * 180 / Math.PI);
-
-    private static string LatLong(Vector3 spot)
-    {
-        var (latitude, longitude) = Angles(spot);
-        return $"{Math.Abs(latitude):0}{(latitude < 0 ? "S" : "N")} {Math.Abs(longitude):0}{(longitude < 0 ? "W" : "E")}";
-    }
+    private static string Where(Complex spot) =>
+        $"{Math.Abs(spot.Real):0.0} {(spot.Real < 0 ? "west" : "east")} {Math.Abs(spot.Imaginary):0.0} {(spot.Imaginary < 0 ? "south" : "north")}";
 
     /// <summary>Radians clockwise from north.</summary>
-    private static double Heading(Vector3 from, Vector3 to)
+    private static double Heading(HexWorld world, PlanetCell from, PlanetCell to)
     {
-        Vector3 east = Vector3.Cross(Vector3.UnitY, from);
-        double heading = Math.Atan2(Vector3.Dot(to, east), Vector3.Dot(to, Vector3.Cross(from, east)));
+        Complex way = world.Planet.Way(world.Planet.Position(from), world.Planet.Position(to));
+        double heading = Math.PI / 2 - way.Phase;
         return heading < 0 ? heading + 2 * Math.PI : heading;
     }
 
-    private static string Compass(Vector3 from, Vector3 to)
+    private static string Compass(HexWorld world, PlanetCell from, PlanetCell to)
     {
-        if (Math.Abs(from.Y) > 0.99999) return from.Y > 0 ? "south" : "north"; // every way off a pole
         string[] points = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
-        return points[(int)Math.Round(Heading(from, to) / (Math.PI / 4)) % 8];
+        return points[(int)Math.Round(Heading(world, from, to) / (Math.PI / 4)) % 8];
     }
 
-    private static string Away(HexWorld world, int level, Vector3 from, Vector3 to)
+    private static string Away(HexWorld world, PlanetCell from, PlanetCell to)
     {
-        // Hexes are a little smaller towards the pentagons, so this can only be a good guess.
-        double hexes = Pathfinder.Angle(from, to) / (world.Globe.WidestStep(level) * 0.85);
-        return hexes < 0.5 ? "right here" : $"about {hexes:0} hexes {Compass(from, to)}";
+        int hexes = world.Planet.Distance(from, to);
+        return hexes == 0 ? "right here" : $"{hexes} hex{(hexes == 1 ? "" : "es")} {Compass(world, from, to)}";
     }
 }

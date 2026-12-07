@@ -3,14 +3,14 @@ using HexZoom.Cli;
 
 namespace HexZoom.Tests;
 
-public class GlobeTests
+public class PlanetTests
 {
-    public static TheoryData<int> Sizes => [1, 2, 3];
+    public static TheoryData<int> Radii => [1, 2, 3, 5];
 
     private static HexAddress At(string text) => HexAddress.TryParse(text, out var a) ? a! : throw new ArgumentException(text);
 
     [Fact]
-    public void Every_flat_hex_belongs_to_exactly_one_flower()
+    public void Every_hex_belongs_to_exactly_one_flower()
     {
         foreach (Hex hex in default(Hex).Within(60))
         {
@@ -19,70 +19,66 @@ public class GlobeTests
         }
     }
 
-    [Theory, MemberData(nameof(Sizes))]
-    public void The_sphere_is_covered_exactly_once(int size)
+    [Theory, MemberData(nameof(Radii))]
+    public void Every_hex_is_the_same_size_with_six_neighbours(int radius)
     {
-        var globe = new Globe(size);
+        var planet = new Planet(radius);
         for (int level = 1; level <= 3; level++)
         {
-            var all = globe.AllAt(level).Select(h => h.Cell).ToHashSet();
-            Assert.Equal(globe.CountAt(level), all.Count);
-            Assert.Equal(globe.CountAt(level), globe.AllAt(level).LongCount());
-            Assert.Equal(12, all.Count(globe.IsPentagon));
-            foreach (GlobeCell cell in all)
+            var all = planet.AllAt(level).Select(h => h.Cell).ToHashSet();
+            Assert.Equal(planet.CountAt(level), all.Count);
+            double step = Math.Pow(7, -(level - 1) / 2.0);
+            foreach (PlanetCell cell in all)
             {
-                var around = globe.Neighbors(cell).ToList();
-                Assert.Equal(globe.IsPentagon(cell) ? 5 : 6, around.Count);
-                Assert.All(around, n => Assert.True(all.Contains(n) && n != cell && globe.Neighbors(n).Contains(cell)));
-                // Neighbours are really next door, including across the joins between faces.
-                Assert.All(around, n => Assert.True(Pathfinder.Angle(globe.Position(cell), globe.Position(n)) <= globe.WidestStep(level)));
+                var around = planet.Neighbors(cell).ToList();
+                Assert.Equal(6, around.Distinct().Count());
+                Assert.All(around, n => Assert.True(all.Contains(n) && n != cell && planet.Neighbors(n).Contains(cell)));
+                // Really identical: every neighbour is exactly one step away, even across the joined edges.
+                Assert.All(around, n => Assert.Equal(step, planet.Way(planet.Position(cell), planet.Position(n)).Magnitude, 9));
+                Assert.All(around, n => Assert.Equal(1, planet.Distance(cell, n)));
             }
         }
     }
 
-    [Theory, MemberData(nameof(Sizes))]
-    public void Parents_children_addresses_and_positions_agree(int size)
+    [Theory, MemberData(nameof(Radii))]
+    public void Parents_children_addresses_and_positions_agree(int radius)
     {
-        var globe = new Globe(size);
-        foreach (var (address, cell) in globe.AllAt(3))
+        var planet = new Planet(radius);
+        foreach (var (address, cell) in planet.AllAt(3))
         {
-            Assert.Equal(cell, globe.Find(address));
-            Assert.Equal(address, globe.AddressOf(cell));
-            Assert.Equal(cell, globe.At(3, globe.Position(cell)));
-            Assert.Equal(globe.IsPentagon(cell) ? 6 : 7, globe.Children(cell).Count);
-            Assert.All(globe.Children(cell), c => Assert.Equal(cell, globe.Parent(c.Cell)));
+            Assert.Equal(cell, planet.Find(address));
+            Assert.Equal(address, planet.AddressOf(cell));
+            Assert.Equal(cell, planet.At(3, planet.Position(cell)));
+            Assert.Equal(cell, planet.Wrap(3, cell.Hex));
+            for (int petal = 0; petal < 7; petal++) Assert.Equal(cell, planet.Parent(planet.Child(cell, petal)));
         }
     }
 
     [Fact]
-    public void The_hex_at_a_spot_is_the_nearest_one()
+    public void Going_straight_on_brings_you_back()
     {
-        // Faces are flat, so a spot very close to a border can go either way. It must never be further off than that.
-        var globe = new Globe(2);
-        var random = new Random(1);
-        var all = globe.AllAt(2).Select(h => globe.Position(h.Cell)).ToList();
-        for (int i = 0; i < 2000; i++)
-        {
-            var spot = Vector3.Normalize(new Vector3((float)random.NextDouble() - 0.5f, (float)random.NextDouble() - 0.5f, (float)random.NextDouble() - 0.5f));
-            double chosen = Pathfinder.Angle(spot, globe.Position(globe.At(2, spot)));
-            Assert.True(chosen < all.Min(p => Pathfinder.Angle(spot, p)) + globe.WidestStep(2) * 0.2);
-        }
+        var planet = new Planet(5);
+        foreach (int level in new[] { 1, 2, 3, 4 })
+            foreach (HexDirection direction in Enum.GetValues<HexDirection>())
+            {
+                PlanetCell start = planet.At(level, new Complex(1.3, 2.1)), here = start;
+                int steps = 0;
+                do here = planet.Wrap(level, here.Hex.Neighbor(direction)); while (++steps < 100_000 && here != start);
+                Assert.Equal(start, here);
+            }
     }
 
     [Fact]
-    public void The_poles_are_where_they_should_be()
+    public void Distance_is_the_fewest_steps()
     {
-        var globe = new Globe(2);
-        Assert.Equal(1, globe.Position(globe.Find(At("0"))!.Value).Y, 5);
-        Assert.Equal(At("0"), globe.AddressOf(globe.At(1, Vector3.UnitY)));
-    }
-
-    [Fact]
-    public void Pentagons_have_one_missing_petal()
-    {
-        var globe = new Globe(2);
-        Assert.Single(Enumerable.Range(0, 7), petal => globe.Find(At($"0-{petal}")) == null);
-        Assert.Null(globe.Find(At("42")));
+        var planet = new Planet(2);
+        PlanetCell start = planet.Find(At("18-3"))!.Value;
+        var steps = new Dictionary<PlanetCell, int> { [start] = 0 };
+        var queue = new Queue<PlanetCell>([start]);
+        while (queue.TryDequeue(out PlanetCell here))
+            foreach (PlanetCell next in planet.Neighbors(here))
+                if (steps.TryAdd(next, steps[here] + 1)) queue.Enqueue(next);
+        Assert.All(steps, s => Assert.Equal(s.Value, planet.Distance(start, s.Key)));
     }
 
     [Theory]
@@ -100,7 +96,7 @@ public class WorldTests
 {
     private static HexAddress At(string text) => HexAddress.TryParse(text, out var a) ? a! : throw new ArgumentException(text);
     private static IEnumerable<HexAddress> Inside(HexWorld world, string address, int depth) =>
-        world.Globe.Descendants(At(address), world.Globe.Find(At(address))!.Value, depth).Select(d => d.Address);
+        world.Planet.Descendants(At(address), depth).Select(d => d.Address);
 
     [Fact]
     public void Same_seed_same_world_and_different_seed_different_world()
@@ -108,7 +104,7 @@ public class WorldTests
         static List<Land> Lands(int seed)
         {
             var world = new HexWorld { Seed = seed };
-            return world.Globe.AllAt(4).Select(h => world.TerrainAt(h.Address).Land).ToList();
+            return world.Planet.AllAt(4).Select(h => world.TerrainAt(h.Address).Land).ToList();
         }
         Assert.Equal(Lands(1), Lands(1));
         Assert.NotEqual(Lands(1), Lands(2));
@@ -118,9 +114,9 @@ public class WorldTests
     public void Land_follows_the_Unity_weights()
     {
         var world = new HexWorld();
-        for (int root = 0; root < world.Globe.CountAt(1); root++)
+        for (int root = 0; root < world.Planet.CountAt(1); root++)
             world.Edits[root.ToString()] = new HexEdit { Biome = Biome.Mountain, Altitude = Altitude.High, HighLow = HighLow.High };
-        var all = world.Globe.AllAt(4).Select(h => world.TerrainAt(h.Address).Land).ToList();
+        var all = world.Planet.AllAt(4).Select(h => world.TerrainAt(h.Address).Land).ToList();
         Assert.InRange(all.Count(l => l == Land.Peak) / (double)all.Count, 0.09, 0.11);
         Assert.InRange(all.Count(l => l == Land.Mountain) / (double)all.Count, 0.28, 0.32);
     }
@@ -128,8 +124,8 @@ public class WorldTests
     [Fact]
     public void Biomes_and_altitudes_are_rolled_about_equally_often()
     {
-        var world = new HexWorld { Size = 10, Seed = 5 };
-        var all = world.Globe.AllAt(2).Select(h => world.TerrainAt(h.Address)).ToList();
+        var world = new HexWorld { Radius = 20, Seed = 5 };
+        var all = world.Planet.AllAt(2).Select(h => world.TerrainAt(h.Address)).ToList();
         Assert.All(Enum.GetValues<Biome>(), b => Assert.InRange(all.Count(t => t.Biome == b) / (double)all.Count, 0.2, 0.3));
         Assert.All(Enum.GetValues<Altitude>(), h => Assert.InRange(all.Count(t => t.Altitude == h) / (double)all.Count, 0.31, 0.36));
     }
@@ -148,22 +144,25 @@ public class WorldTests
     }
 
     [Fact]
-    public void Paths_are_connected_stay_dry_and_can_go_right_round()
+    public void Paths_are_connected_stay_dry_and_take_the_short_way_round()
     {
         var world = new HexWorld();
-        Globe globe = world.Globe;
-        for (int root = 0; root < 42; root++) world.Edits[root.ToString()] = new HexEdit { Land = Land.Land };
-        HexAddress north = At("0-00"), south = globe.AddressOf(globe.At(3, -Vector3.UnitY));
-        HexPath direct = Pathfinder.Find(world, north, south, Travel.Walk)!;
+        Planet planet = world.Planet;
+        for (int root = 0; root < 91; root++) world.Edits[root.ToString()] = new HexEdit { Land = Land.Land };
+        // Far east to far west: straight over the joined edge, rather than all the way back across.
+        HexAddress east = planet.AddressOf(planet.At(3, new Complex(4.5, 0))), west = planet.AddressOf(planet.At(3, new Complex(-4.5, 0)));
+        HexPath direct = Pathfinder.Find(world, east, west, Travel.Walk)!;
         Assert.Equal(direct.Cost, direct.Steps.Count - 1);
+        Assert.Equal(direct.Cost, planet.Distance(planet.Find(east)!.Value, planet.Find(west)!.Value));
+        Assert.True(direct.Cost < 9 * 7 * 0.75);
 
         // Flood something on the way and it has to go round.
         int flooded = direct.Steps[direct.Steps.Count / 2].Root;
         world.Edits[flooded.ToString()] = new HexEdit { Land = Land.DeepWater };
-        HexPath dry = Pathfinder.Find(world, north, south, Travel.Walk)!;
+        HexPath dry = Pathfinder.Find(world, east, west, Travel.Walk)!;
         Assert.DoesNotContain(dry.Steps, s => s.Root == flooded);
         Assert.True(dry.Cost >= direct.Cost);
-        Assert.All(dry.Steps.Zip(dry.Steps.Skip(1)), p => Assert.Contains(globe.Find(p.Second)!.Value, globe.Neighbors(globe.Find(p.First)!.Value)));
+        Assert.All(dry.Steps.Zip(dry.Steps.Skip(1)), p => Assert.Contains(planet.Find(p.Second)!.Value, planet.Neighbors(planet.Find(p.First)!.Value)));
     }
 
     [Fact]
@@ -171,21 +170,21 @@ public class WorldTests
     {
         // Compare against a search with no shortcuts.
         var world = new HexWorld { Seed = 3 };
-        Globe globe = world.Globe;
-        GlobeCell start = globe.Find(At("8-00"))!.Value;
-        var cost = new Dictionary<GlobeCell, int> { [start] = 0 };
-        var queue = new PriorityQueue<GlobeCell, int>();
+        Planet planet = world.Planet;
+        PlanetCell start = planet.Find(At("8-00"))!.Value;
+        var cost = new Dictionary<PlanetCell, int> { [start] = 0 };
+        var queue = new PriorityQueue<PlanetCell, int>();
         queue.Enqueue(start, 0);
-        while (queue.TryDequeue(out GlobeCell here, out int spent))
+        while (queue.TryDequeue(out PlanetCell here, out int spent))
         {
             if (spent > cost[here]) continue;
-            foreach (GlobeCell next in globe.Neighbors(here))
+            foreach (PlanetCell next in planet.Neighbors(here))
                 if (Pathfinder.CostToEnter(world.TerrainAt(next).Land, Travel.Walk) is { } step && spent + step < cost.GetValueOrDefault(next, int.MaxValue))
                     queue.Enqueue(next, cost[next] = spent + step);
         }
         foreach (string end in new[] { "20-00", "41-00", "15-33", "30-15", "3-21" })
         {
-            GlobeCell goal = globe.Find(At(end))!.Value;
+            PlanetCell goal = planet.Find(At(end))!.Value;
             Assert.Equal(cost.TryGetValue(goal, out int c) ? c : null, Pathfinder.Find(world, At("8-00"), At(end), Travel.Walk)?.Cost);
         }
     }
@@ -194,10 +193,10 @@ public class WorldTests
     public void An_island_cannot_be_walked_off()
     {
         var world = new HexWorld();
-        for (int root = 0; root < 42; root++) world.Edits[root.ToString()] = new HexEdit { Land = Land.Land };
-        foreach (GlobeCell next in world.Globe.Neighbors(world.Globe.Find(At("0"))!.Value))
-            world.Edits[world.Globe.AddressOf(next).ToString()] = new HexEdit { Land = Land.DeepWater };
-        Assert.Null(Pathfinder.Find(world, At("0-00"), world.Globe.AddressOf(world.Globe.At(3, -Vector3.UnitY)), Travel.Walk));
+        for (int root = 0; root < 91; root++) world.Edits[root.ToString()] = new HexEdit { Land = Land.Land };
+        foreach (PlanetCell next in world.Planet.Neighbors(world.Planet.Find(At("0"))!.Value))
+            world.Edits[world.Planet.AddressOf(next).ToString()] = new HexEdit { Land = Land.DeepWater };
+        Assert.Null(Pathfinder.Find(world, At("0-00"), At("60-00"), Travel.Walk));
     }
 }
 
@@ -228,13 +227,13 @@ public class CommandTests : IDisposable
     {
         Run("new", "--seed", "7");
         Run("info");
-        foreach (string a in new[] { "0", "0-1", "41-00", "16-666" }) Run("look", a);
-        Assert.StartsWith("0  level 1", Run("at", "90", "0", "--level", "1"));
-        Run("at", "-30", "-120");
+        foreach (string a in new[] { "0", "0-1", "41-00", "90-666" }) Run("look", a);
+        Assert.StartsWith("0  level 1", Run("at", "0.1", "-0.2", "--level", "1"));
+        Run("at", "-30", "-12");
         Run("map");
-        Run("map", "--level", "1", "--show", "region");
+        Run("map", "--level", "1", "--show", "id");
         foreach (string show in new[] { "land", "id", "region" }) Run("map", "0-00", "--radius", "4", "--show", show);
-        Assert.Equal(42, Run("list").Trim().Split('\n').Length);
+        Assert.Equal(91, Run("list").Trim().Split('\n').Length);
         Run("find", "Water");
         Run("find", "Water", "--near", "0");
         Run("path", "0-000", "0-000");
@@ -247,9 +246,11 @@ public class CommandTests : IDisposable
     }
 
     [Fact]
-    public void Flat_worlds_from_before_open_as_planets()
+    public void Older_worlds_still_open()
     {
         File.WriteAllText(World, """{ "Seed": 42, "Radius": 3, "Levels": 4, "Edits": { "4-000": { "Name": "Greenhollow" } } }""");
+        Assert.Contains("Greenhollow", Run("look", "4-000"));
+        File.WriteAllText(World, """{ "Seed": 42, "Size": 3, "Levels": 4, "Edits": { "4-000": { "Name": "Greenhollow" } } }""");
         Assert.Contains("Greenhollow", Run("look", "4-000"));
     }
 
@@ -262,7 +263,7 @@ public class CommandTests : IDisposable
         Assert.Throws<UsageException>(() => Run("new"));
         Assert.Throws<UsageException>(() => Run("look", "999"));
         Assert.Throws<UsageException>(() => Run("look", "0-0000"));
-        Assert.Throws<UsageException>(() => Run("at", "95", "0"));
+        Assert.Throws<UsageException>(() => Run("at", "x", "0"));
         Assert.Throws<UsageException>(() => Run("set", "0", "land=Lava"));
         Assert.Throws<UsageException>(() => Run("set", "0", "land=3"));
         Assert.Throws<UsageException>(() => Run("map", "0", "--wat", "1"));

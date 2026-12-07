@@ -1,6 +1,6 @@
 extends Control
-## Hex Zoom: scroll to zoom through the levels, drag to spin the globe, click to inspect, pick a land to paint.
-## Hexes are Vector2i(number, level), as in Globe.
+## Hex Zoom: scroll to zoom through the levels, drag to roll the planet, click to inspect, pick a land to paint.
+## Hexes are Vector2i(number, level), as in Planet.
 
 const ROOT7 := 2.6457513
 const HEX_PX := 150.0 # how big a level's hexes are on screen when that level is fully in view
@@ -9,9 +9,8 @@ const ERASE := -2
 const GOLD := Color(1.0, 0.82, 0.25)
 
 var world := HexWorld.new()
-var latitude := 0.35 # where we're looking from, in radians
-var longitude := 0.0
-var px := 300.0 # the globe's radius in pixels
+var cam := Vector2.ZERO # what's in the middle of the screen: level 1 hexes east and north of hex 0
+var px := 300.0 # the ball's radius in pixels
 var brush := LOOK
 var hover := Vector2i.ZERO
 var selected := Vector2i.ZERO
@@ -19,8 +18,8 @@ var selected := Vector2i.ZERO
 var _target_px := 300.0
 var _spinning := true # until something is pressed
 var _anchor := Vector2.ZERO # the screen position that stays still while zooming
-var _anchor_at := Vector3.ZERO # which way that is from the middle of the globe. Zero means off the edge.
-var _grabbed := Vector3.ZERO # the part of the globe being dragged
+var _anchor_at := Vector2.INF # what's there. INF means nothing but space.
+var _grabbed := Vector2.INF # the spot being dragged
 var _mouse := Vector2.ZERO
 var _mouse_over := false
 var _pressed := false
@@ -79,25 +78,13 @@ func _check_for_changes() -> void:
 
 
 func _upload() -> void:
-	var globe := world.globe
-	var corners := PackedVector3Array()
-	for face: Array in Globe.FACES:
-		for corner: int in face: corners.append(globe.corners[corner])
-	_material.set_shader_parameter("corners", corners)
-	_material.set_shader_parameter("middles", globe.middles)
-
-	var edges := PackedVector2Array()
-	edges.resize(4)
-	var origin_q := Vector4i.ZERO
-	var origin_r := Vector4i.ZERO
-	var width := Vector4i.ZERO
-	for i in globe.levels:
-		edges[i] = Hex.position(globe.edges[i])
-		origin_q[i] = globe.origins[i].x
-		origin_r[i] = globe.origins[i].y
-		width[i] = globe.widths[i]
+	var planet := world.planet
+	var reach := Vector4i.ZERO
+	for i in planet.levels:
+		reach[i] = planet.reach[i]
+		var width := 2 * reach[i] + 1
 		var lands := world.lands[i]
-		var slots := globe.slots[i]
+		var slots := planet.slots[i]
 		var bytes := PackedByteArray()
 		bytes.resize(slots.size() * 3)
 		for slot in slots.size():
@@ -106,71 +93,55 @@ func _upload() -> void:
 			bytes[slot * 3] = lands[number]
 			bytes[slot * 3 + 1] = number & 255
 			bytes[slot * 3 + 2] = number >> 8
-		var image := Image.create_from_data(width[i], width[i] * 20, false, Image.FORMAT_RGB8, bytes)
+		var image := Image.create_from_data(width, width, false, Image.FORMAT_RGB8, bytes)
 		_material.set_shader_parameter("land%d" % (i + 1), ImageTexture.create_from_image(image))
-	_material.set_shader_parameter("edges", edges)
-	_material.set_shader_parameter("origin_q", origin_q)
-	_material.set_shader_parameter("origin_r", origin_r)
-	_material.set_shader_parameter("width", width)
+	_material.set_shader_parameter("reach", reach)
+	_material.set_shader_parameter("period", planet.period)
+	_material.set_shader_parameter("ball", planet.ball)
 
 
 # ---- View ----
 
 func level_shown() -> float:
-	return clampf(1.0 + log(px * 1.06 / world.globe.size / HEX_PX) / log(ROOT7), 1.0, world.globe.levels)
+	return clampf(1.0 + log(px / world.planet.ball / HEX_PX) / log(ROOT7), 1.0, world.planet.levels)
 
 
-func _toward_us() -> Vector3: return Globe.direction(latitude, longitude)
-func _east() -> Vector3: return Vector3(cos(longitude), 0, -sin(longitude))
-func _north() -> Vector3: return _toward_us().cross(_east())
-
-
-## Which way a point on the screen is from the middle of the globe, or zero if it's off the edge.
-func to_globe(screen: Vector2) -> Vector3:
+## What's at a point on the screen, or INF if it's space.
+func to_map(screen: Vector2) -> Vector2:
 	var p := (screen - size / 2.0) / px
-	var depth := 1.0 - p.length_squared()
-	return (_east() * p.x - _north() * p.y + _toward_us() * sqrt(depth)).normalized() if depth > 0.0 else Vector3.ZERO
+	var out := p.length()
+	if out >= 1.0: return Vector2.INF
+	var curve := asin(out) / out if out > 0.001 else 1.0
+	return cam + Vector2(p.x, -p.y) * curve * world.planet.ball
 
 
-## Where a direction is on the screen. z is above 0 if it's on our side of the globe.
-func to_screen(spot: Vector3) -> Vector3:
-	var flat := size / 2.0 + Vector2(spot.dot(_east()), -spot.dot(_north())) * px
-	return Vector3(flat.x, flat.y, spot.dot(_toward_us()))
+## Where a spot is on the screen. z is above 0 if it's on our side of the planet.
+func to_screen(spot: Vector2) -> Vector3:
+	var away := world.planet.way(cam, spot) / world.planet.ball
+	var angle := away.length()
+	if angle > PI / 2: return Vector3(0, 0, -1)
+	var flat := size / 2.0 + Vector2(away.x, -away.y) * (sin(angle) / angle if angle > 0.001 else 1.0) * px
+	return Vector3(flat.x, flat.y, cos(angle))
 
 
-## Turns the globe so a spot on it is at a point on the screen, keeping north up.
-## Returns false, and does nothing, if that can't be done without a lurch. That happens by the poles and the rim.
-func bring(spot: Vector3, screen: Vector2) -> bool:
-	var p := (screen - size / 2.0) / px
-	var right := p.x
-	var up := -p.y
-	var depth := 1.0 - right * right - up * up
-	if spot == Vector3.ZERO or depth < 0.05: return false
-	depth = sqrt(depth)
-	var lean := atan2(up, depth)
-	var climb := spot.y / sqrt(up * up + depth * depth)
-	if absf(climb) > 1.0: return false
-	climb = asin(climb)
-	var one := wrapf(climb - lean, -PI, PI)
-	var other := wrapf(PI - climb - lean, -PI, PI)
-	var tilt := one if absf(one - latitude) <= absf(other - latitude) else other
-	var turned := atan2(spot.x, spot.z) - atan2(right, depth * cos(tilt) - up * sin(tilt))
-	if absf(tilt) > PI / 2 or absf(angle_difference(longitude, turned)) > 0.3: return false
-	latitude = tilt
-	longitude = wrapf(turned, -PI, PI)
+## Rolls the planet so a spot on it is at a point on the screen. Returns false if it can't.
+func bring(spot: Vector2, screen: Vector2) -> bool:
+	var now := to_map(screen)
+	if not spot.is_finite() or not now.is_finite(): return false
+	cam = world.planet.way(Vector2.ZERO, cam + spot - now)
 	return true
 
 
 func hex_under(screen: Vector2) -> Vector2i:
-	var spot := to_globe(screen)
-	return world.globe.at(roundi(level_shown()), spot) if spot != Vector3.ZERO else Vector2i.ZERO
+	var spot := to_map(screen)
+	return world.planet.at(roundi(level_shown()), spot) if spot.is_finite() else Vector2i.ZERO
 
 
 func zoom_by(factor: float, around: Vector2) -> void:
-	var largest := 320.0 * pow(ROOT7, world.globe.levels - 1) * world.globe.size / 1.06
+	var largest := 320.0 * pow(ROOT7, world.planet.levels - 1) * world.planet.ball
 	_target_px = clampf(_target_px * factor, minf(size.x, size.y) * 0.25, largest)
 	_anchor = around
-	_anchor_at = to_globe(around)
+	_anchor_at = to_map(around)
 	_spinning = false
 
 
@@ -178,7 +149,7 @@ func _process(delta: float) -> void:
 	if not is_equal_approx(px, _target_px):
 		px = exp(lerpf(log(px), log(_target_px), 1.0 - exp(-12.0 * delta)))
 		bring(_anchor_at, _anchor)
-	if _spinning: longitude = wrapf(longitude - delta * 0.12, -PI, PI)
+	if _spinning: cam = world.planet.way(Vector2.ZERO, cam + Vector2(-delta * 0.25, 0))
 
 	if not _name.has_focus():
 		var push := Vector2(
@@ -189,25 +160,24 @@ func _process(delta: float) -> void:
 	hover = hex_under(_mouse) if _mouse_over else Vector2i.ZERO
 
 	var shown := level_shown()
-	var level := mini(int(shown), world.globe.levels)
+	var level := mini(int(shown), world.planet.levels)
 	var settings := {
-		"size": size, "px": px, "east": _east(), "north": _north(), "near": _toward_us(), "level": level,
-		"fade": smoothstep(0.3, 0.7, shown - level) if level < world.globe.levels else 0.0,
-		"hover": hover, "hover_parent": world.globe.parent_of(hover).x if hover.y > 1 else -1, "selected": selected}
+		"size": size, "px": px, "cam": cam, "level": level,
+		"fade": smoothstep(0.3, 0.7, shown - level) if level < world.planet.levels else 0.0,
+		"hover": hover, "hover_parent": world.planet.parent_of(hover).x if hover.y > 1 else -1, "selected": selected}
 	for key: String in settings: _material.set_shader_parameter(key, settings[key])
 	_overlay.queue_redraw()
 
-	_status.text = "Level %d of %d" % [roundi(shown), world.globe.levels]
+	_status.text = "Level %d of %d" % [roundi(shown), world.planet.levels]
 	if hover.y > 0:
-		_status.text += "     %s  %s" % [world.globe.address_of(hover), _spaced(HexWorld.LANDS[world.lands[hover.y - 1][hover.x]])]
+		_status.text += "     %s  %s" % [world.planet.address_of(hover), _spaced(HexWorld.LANDS[world.lands[hover.y - 1][hover.x]])]
 
 
-## Spins the globe as if its surface had been pushed by some pixels.
+## Rolls the planet as if its surface had been pushed by some pixels.
 func _turn(by: Vector2) -> void:
 	_spinning = false
-	latitude = clampf(latitude + by.y / px, -PI / 2, PI / 2)
-	longitude = wrapf(longitude - by.x / px / maxf(0.5, cos(latitude)), -PI, PI)
-	_anchor_at = to_globe(_anchor)
+	cam = world.planet.way(Vector2.ZERO, cam - Vector2(by.x, -by.y) / px * world.planet.ball)
+	_anchor_at = to_map(_anchor)
 
 
 # ---- Input ----
@@ -229,13 +199,15 @@ func _gui_input(event: InputEvent) -> void:
 				_show_selected()
 			_pressed = event.pressed
 			_dragging = false
-		if event.pressed: _grabbed = to_globe(event.position)
+		if event.pressed: _grabbed = to_map(event.position)
 	elif event is InputEventMouseMotion:
 		var right: bool = event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE)
 		if _pressed and event.position.distance_to(_press_at) > 5.0: _dragging = true
 		if right or (_dragging and brush == LOOK):
-			_turn(event.relative)
-			if not bring(_grabbed, event.position): _grabbed = to_globe(event.position)
+			_spinning = false
+			if not bring(_grabbed, event.position):
+				_turn(event.relative)
+				_grabbed = to_map(event.position)
 		elif _pressed and brush != LOOK: _paint(hex_under(event.position))
 
 
@@ -256,7 +228,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _paint(hex: Vector2i) -> void:
 	if hex.y == 0 or hex == _last_painted: return
 	_last_painted = hex
-	var address := world.globe.address_of(hex)
+	var address := world.planet.address_of(hex)
 	var edit := world.edit_at(address).duplicate()
 	if brush == ERASE:
 		for key in ["Land", "Biome", "Altitude", "HighLow"]: edit.erase(key)
@@ -281,7 +253,7 @@ func _undo_last() -> void:
 
 func _rename() -> void:
 	if selected.y == 0: return
-	var address := world.globe.address_of(selected)
+	var address := world.planet.address_of(selected)
 	var edit := world.edit_at(address).duplicate()
 	var text := _name.text.strip_edges()
 	if text == "": edit.erase("Name")
@@ -297,7 +269,7 @@ func _pick_brush(which: int) -> void:
 func _show_selected() -> void:
 	_panel.visible = selected.y > 0
 	if selected.y == 0: return
-	var address := world.globe.address_of(selected)
+	var address := world.planet.address_of(selected)
 	var state := world.terrain(address)
 	var edit := world.edit_at(address)
 	_title.text = "Hex %s" % address
@@ -305,13 +277,10 @@ func _show_selected() -> void:
 	var lines: Array[String] = [_spaced(HexWorld.LANDS[state[6]]), "%s biome" % HexWorld.BIOMES[state[1]]]
 	if state[2] >= 0: lines.append("%s altitude" % HexWorld.ALTITUDES[state[2]])
 	if state[3] >= 0: lines.append("%s ground" % HexWorld.HIGH_LOW[state[3]])
-	var spot := world.globe.position_of(selected)
-	lines.append("%d%s  %d%s" % [roundi(absf(rad_to_deg(asin(clampf(spot.y, -1, 1))))), "N" if spot.y >= 0 else "S",
-		roundi(absf(rad_to_deg(atan2(spot.x, spot.z)))), "E" if spot.x >= 0 else "W"])
-	var outer := world.globe.parent_of(selected)
+	var outer := world.planet.parent_of(selected)
 	while outer.y > 0:
-		var inside := world.globe.address_of(outer)
-		outer = world.globe.parent_of(outer)
+		var inside := world.planet.address_of(outer)
+		outer = world.planet.parent_of(outer)
 		var called: String = world.edit_at(inside).get("Name", "")
 		lines.append("Inside %s%s" % [inside, " (%s)" % called if called != "" else ""])
 	if edit.has("Note"): lines.append("\n%s" % edit["Note"])
@@ -325,9 +294,9 @@ func _draw_places() -> void:
 	var font := get_theme_default_font()
 	for address: String in world.data.get("Edits", {}):
 		var called: String = world.edit_at(address).get("Name", "")
-		var hex := world.globe.find(address)
+		var hex := world.planet.find(address)
 		if called == "" or hex.y == 0: continue
-		var on_screen := to_screen(world.globe.position_of(hex))
+		var on_screen := to_screen(world.planet.position_of(hex))
 		var clear := smoothstep(0.0, 0.2, on_screen.z) # fade out as it goes over the horizon
 		if clear <= 0.0: continue
 		var spot := Vector2(on_screen.x, on_screen.y)
@@ -366,7 +335,7 @@ func _build_ui() -> void:
 	_status.add_theme_font_size_override("font_size", 20)
 	var help := Label.new()
 	help.position = Vector2(16, 42)
-	help.text = "Scroll or E / Q to zoom   Drag or WASD to spin   Click to inspect   Ctrl+Z to undo"
+	help.text = "Scroll or E / Q to zoom   Drag or WASD to roll the planet   Click to inspect   Ctrl+Z to undo"
 	help.add_theme_font_size_override("font_size", 14)
 	for label: Label in [_status, help]:
 		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))

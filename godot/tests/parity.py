@@ -19,14 +19,9 @@ def run(*command):
     return subprocess.run([str(c) for c in command], capture_output=True, text=True, encoding="utf-8", check=True).stdout
 
 
-def spot(latitude, longitude):
-    a, b = math.radians(float(latitude)), math.radians(float(longitude))
-    return math.cos(a) * math.sin(b), math.sin(a), math.cos(a) * math.cos(b)
-
-
 def from_hexzoom(world):
     rows = [line.split("\t") for level in "1234" for line in run(HEXZOOM, "list", "--level", level, "--world", world).splitlines()]
-    return {address: (spot(lat, lon), land) for address, lat, lon, land in rows}
+    return {address: ((float(x), float(y)), land) for address, x, y, land in rows}
 
 
 def from_godot(world):
@@ -34,18 +29,18 @@ def from_godot(world):
     assert "WRONG" not in text and "ERROR" not in text, text[:2000]
     print("   ", next(line for line in text.splitlines() if line.startswith("LOADED")))
     rows = [line.split()[1:] for line in text.splitlines() if line.startswith("HEX")]
-    return {address: (spot(lat, lon), land) for address, lat, lon, land in rows}
+    return {address: ((float(x), float(y)), land) for address, x, y, land in rows}
 
 
 with tempfile.TemporaryDirectory() as folder:
-    for size, seed, edits in ((1, 0, []), (2, 42, []), (2, 999999, EDITS), (3, 2147483647, EDITS)):
+    for radius, seed, edits in ((1, 0, []), (3, 42, []), (3, 999999, EDITS), (5, 2147483647, EDITS)):
         world = pathlib.Path(folder) / f"{seed}.json"
-        run(HEXZOOM, "new", "--size", size, "--seed", seed, "--world", world)
+        run(HEXZOOM, "new", "--radius", radius, "--seed", seed, "--world", world)
         for edit in edits:
             run(HEXZOOM, "set", *edit, "--world", world)
         a, b = from_hexzoom(world), from_godot(world)
         assert a.keys() == b.keys(), f"different hexes: {sorted(a.keys() ^ b.keys())[:10]}"
         for address in a:
             assert a[address][1] == b[address][1], f"{address} is {a[address][1]} in hexzoom but {b[address][1]} in Godot"
-            assert math.dist(a[address][0], b[address][0]) < 0.001, f"{address} is in different places"
-        print(f"size {size}, seed {seed}: all {len(a)} hexes match")
+            assert math.dist(a[address][0], b[address][0]) < 0.003, f"{address} is in different places"
+        print(f"radius {radius}, seed {seed}: all {len(a)} hexes match")

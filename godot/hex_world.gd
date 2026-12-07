@@ -22,7 +22,7 @@ const OVERVIEW := [[10, 9, 10, 11], [6, 5, 6, 7], [3, 3, 4, 8], [1, 0, 1, 2]]
 
 var path: String
 var data: Dictionary
-var globe: Globe
+var planet: Planet
 var lands: Array[PackedByteArray] = [] # for each level, the land of every hex by number
 var _digest := ""
 
@@ -37,20 +37,20 @@ func reload() -> bool:
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not parsed is Dictionary: return false
 	data = parsed
-	var defaults := {"Seed": 0, "Size": 2, "Levels": 4}
+	var defaults := {"Seed": 0, "Radius": 5, "Levels": 4}
 	for key in defaults: data[key] = int(data.get(key, defaults[key])) # JSON numbers arrive as decimals
 	if not data.get("Edits") is Dictionary: data["Edits"] = {}
 	_digest = digest
-	var size := clampi(data["Size"], 1, 10)
+	var radius := clampi(data["Radius"], 1, 20)
 	var levels := clampi(data["Levels"], 1, MAX_LEVELS)
-	while levels > 1 and Globe.count_at(size, levels) > MAX_HEXES: levels -= 1
-	if globe == null or globe.size != size or globe.levels != levels: globe = Globe.new(size, levels)
+	while levels > 1 and Planet.count_at(radius, levels) > MAX_HEXES: levels -= 1
+	if planet == null or planet.radius != radius or planet.levels != levels: planet = Planet.new(radius, levels)
 	_fill_all()
 	return true
 
 
 func create(random_seed: int) -> bool:
-	data = {"Seed": random_seed, "Size": 2, "Levels": 4, "Edits": {}}
+	data = {"Seed": random_seed, "Radius": 5, "Levels": 4, "Edits": {}}
 	return save() and reload()
 
 
@@ -136,23 +136,23 @@ func _roll(s: Array) -> int:
 
 func _fill_all() -> void:
 	lands.clear()
-	for level in globe.levels:
+	for level in planet.levels:
 		var bytes := PackedByteArray()
-		bytes.resize(globe.addresses[level].size())
+		bytes.resize(planet.addresses[level].size())
 		lands.append(bytes)
-	for root in globe.addresses[0].size(): _fill(root, 1, _start(root))
+	for root in planet.addresses[0].size(): _fill(root, 1, _start(root))
 
 
 func _fill_inside(address: String) -> void:
-	var hex := globe.find(address)
+	var hex := planet.find(address)
 	if hex.y > 0: _fill(hex.x, hex.y, terrain(address))
 
 
 func _fill(number: int, level: int, state: Array) -> void:
 	lands[level - 1][number] = state[6]
-	if level == globe.levels: return
-	for inner in globe.children[level - 1][number]:
-		var address := globe.addresses[level][inner]
+	if level == planet.levels: return
+	for inner in planet.children[level - 1][number]:
+		var address := planet.addresses[level][inner]
 		_fill(inner, level + 1, _step(state, int(address[-1]), address, level + 1))
 
 

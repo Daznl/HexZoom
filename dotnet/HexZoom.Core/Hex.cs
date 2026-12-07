@@ -67,6 +67,37 @@ namespace HexZoom
             return new Hex((int)rq, (int)rr);
         }
 
+        /// <summary>Multiplies as if both were complex numbers: turns and stretches this by the other.</summary>
+        public Hex Times(Hex other) => new Hex(Q * other.Q - R * other.R, Q * other.R + R * other.Q + R * other.R);
+
+        // ---- Spiral numbering: 0 is the middle, 1-6 the first ring, 7-18 the second. Matches Unity's (ring, position). ----
+
+        public int SpiralIndex
+        {
+            get
+            {
+                int ring = Length;
+                for (int side = 0; side < 6; side++)
+                {
+                    Hex corner = Petals[side + 1] * ring;
+                    int along = DistanceTo(corner);
+                    if (along < ring && corner + Petals[(side + 2) % 6 + 1] * along == this)
+                        return 3 * ring * (ring - 1) + 1 + side * ring + along;
+                }
+                return 0;
+            }
+        }
+
+        public static Hex FromSpiralIndex(int index)
+        {
+            if (index == 0) return default;
+            int ring = 1;
+            while (3 * ring * (ring + 1) < index) ring++;
+            int position = index - 1 - 3 * ring * (ring - 1);
+            int side = position / ring;
+            return Petals[side + 1] * ring + Petals[(side + 2) % 6 + 1] * (position % ring);
+        }
+
         public IEnumerable<Hex> Within(int radius)
         {
             for (int q = -radius; q <= radius; q++)

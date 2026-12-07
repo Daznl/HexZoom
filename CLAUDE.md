@@ -15,18 +15,19 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
 ```
 
 - Always pass `--world FILE` (or set `HEXZOOM_WORLD`), because the default is `world.json` in the current folder.
-- Start with `info`, then `map --level 1 --show region` for where the level 1 hexes are, then `look <address>`.
-  `at <latitude> <longitude>` finds the hex somewhere, which is the easy way to act on "in the north".
-- To see the planet, `render --out something.png` and open the image. Add an address to see the globe from there.
+- Start with `info`, then `map --level 1 --show id` for where the level 1 hexes are, then `look <address>`.
+  `at <east> <north>` finds the hex that many level 1 hexes from the middle of hex 0.
+- To see the planet, `render --out something.png` and open the image. Add an address to see the ball from there.
 - Addresses: `9-364` is level 1 hex 9, then petals 3, 6, 4. A shared prefix means "inside the same hex".
-- Each level has 12 five-sided hexes with one petal digit missing, so not every address exists.
+- Every hex is an identical hexagon with 6 neighbours, which the user insists on. A true sphere can't do that (it needs
+  12 pentagons), so it's a flat map with opposite edges joined, only drawn as a ball. Don't reintroduce pentagons.
 
 ## Changing the code
 
 - `HexZoom.Core` must stay netstandard2.1 and C# 9 with no packages, so it can be dropped into Unity.
-- A world file is only a seed, a size and edits. Changing the hashing in `HexWorld`, the tables in `Terrain.cs` or
-  the numbering in `Globe` changes every existing world.
-- The Godot game has its own copy of the globe and terrain. Change both, then run `python godot/tests/parity.py`.
+- A world file is only a seed, a radius and edits. Changing the hashing in `HexWorld`, the tables in `Terrain.cs` or
+  the numbering in `Planet` changes every existing world.
+- The Godot game has its own copy of the planet and terrain. Change both, then run `python godot/tests/parity.py`.
 - Tests: `dotnet test dotnet/HexZoom.Net.sln`, and `godot/tests/drive.gd` plays the real game (give it a world copy).
 
 ## Running the game

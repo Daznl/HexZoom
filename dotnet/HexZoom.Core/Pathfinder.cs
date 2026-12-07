@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
 
 namespace HexZoom
 {
@@ -40,20 +39,17 @@ namespace HexZoom
         public static HexPath? Find(HexWorld world, HexAddress from, HexAddress to, Travel travel)
         {
             if (from.Level != to.Level) throw new ArgumentException("Both ends of a path must be on the same level.");
-            Globe globe = world.Globe;
-            GlobeCell start = globe.Find(from)!.Value, goal = globe.Find(to)!.Value;
-            Vector3 target = globe.Position(goal);
-            double widest = globe.WidestStep(from.Level);
-            // Never more steps than it really takes, which is what makes the route the best one.
-            int Remaining(GlobeCell cell) => (int)(Angle(globe.Position(cell), target) / widest);
+            Planet planet = world.Planet;
+            PlanetCell start = planet.Find(from)!.Value, goal = planet.Find(to)!.Value;
+            int Remaining(PlanetCell cell) => planet.Distance(cell, goal);
 
-            var best = new Dictionary<GlobeCell, int> { [start] = 0 };
-            var cameFrom = new Dictionary<GlobeCell, GlobeCell>();
-            var open = new SortedDictionary<int, Stack<GlobeCell>>();
-            var done = new HashSet<GlobeCell>();
-            void Add(GlobeCell cell, int estimate)
+            var best = new Dictionary<PlanetCell, int> { [start] = 0 };
+            var cameFrom = new Dictionary<PlanetCell, PlanetCell>();
+            var open = new SortedDictionary<int, Stack<PlanetCell>>();
+            var done = new HashSet<PlanetCell>();
+            void Add(PlanetCell cell, int estimate)
             {
-                if (!open.TryGetValue(estimate, out var stack)) open[estimate] = stack = new Stack<GlobeCell>();
+                if (!open.TryGetValue(estimate, out var stack)) open[estimate] = stack = new Stack<PlanetCell>();
                 stack.Push(cell);
             }
 
@@ -61,14 +57,12 @@ namespace HexZoom
             while (open.Count > 0)
             {
                 var nearest = open.First();
-                GlobeCell here = nearest.Value.Pop();
+                PlanetCell here = nearest.Value.Pop();
                 if (nearest.Value.Count == 0) open.Remove(nearest.Key);
-                if (here == goal) return Build(globe, here, cameFrom, best[here]);
-                // Rounding can make a better way to a finished hex turn up late, so only skip exact repeats.
-                if (done.Contains(here)) continue;
-                done.Add(here);
+                if (here == goal) return Build(planet, here, cameFrom, best[here]);
+                if (!done.Add(here)) continue;
 
-                foreach (GlobeCell there in globe.Neighbors(here))
+                foreach (PlanetCell there in planet.Neighbors(here))
                 {
                     int? step = CostToEnter(world.TerrainAt(there).Land, travel);
                     if (step == null) continue;
@@ -76,22 +70,19 @@ namespace HexZoom
                     if (best.TryGetValue(there, out int old) && old <= cost) continue;
                     best[there] = cost;
                     cameFrom[there] = here;
-                    done.Remove(there);
                     Add(there, cost + Remaining(there));
                 }
             }
             return null;
         }
 
-        public static double Angle(Vector3 a, Vector3 b) => Math.Atan2(Vector3.Cross(a, b).Length(), Vector3.Dot(a, b));
-
-        private static HexPath Build(Globe globe, GlobeCell end, Dictionary<GlobeCell, GlobeCell> cameFrom, int cost)
+        private static HexPath Build(Planet planet, PlanetCell end, Dictionary<PlanetCell, PlanetCell> cameFrom, int cost)
         {
-            var steps = new List<HexAddress> { globe.AddressOf(end) };
-            while (cameFrom.TryGetValue(end, out GlobeCell previous))
+            var steps = new List<HexAddress> { planet.AddressOf(end) };
+            while (cameFrom.TryGetValue(end, out PlanetCell previous))
             {
                 end = previous;
-                steps.Add(globe.AddressOf(end));
+                steps.Add(planet.AddressOf(end));
             }
             steps.Reverse();
             return new HexPath(steps, cost);
