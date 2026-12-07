@@ -24,7 +24,6 @@ namespace HexZoom
         private static readonly int[] PetalByResidue = { 0, 1, 5, 6, 3, 2, 4 };
 
         private static readonly Complex NorthEast = new Complex(0.5, Math.Sqrt(3) / 2);
-        private static readonly Complex ZoomFactor = 2 + NorthEast;
 
         public int Q { get; }
         public int R { get; }
@@ -55,9 +54,6 @@ namespace HexZoom
         /// <summary>Position on this hex's own level, where neighbouring centres are 1 apart and north is +Y.</summary>
         public Complex Position => Q + R * NorthEast;
 
-        /// <summary>Position measured on the level 1 map, which gives true compass bearings from any level.</summary>
-        public Complex TruePosition(int level) => Position / Complex.Pow(ZoomFactor, level - 1);
-
         /// <summary>The hex under a position on that level's own grid.</summary>
         public static Hex At(Complex position)
         {
@@ -69,37 +65,6 @@ namespace HexZoom
             if (dq > dr && dq > ds) rq = -rr - rs;
             else if (dr > ds) rr = -rq - rs;
             return new Hex((int)rq, (int)rr);
-        }
-
-        /// <summary>How far a level's grid is turned anticlockwise from level 1, in radians.</summary>
-        public static double Turn(int level) => (level - 1) * ZoomFactor.Phase;
-
-        // ---- Spiral numbering: 0 is the middle, 1-6 the first ring, 7-18 the second. Matches Unity's (ring, position). ----
-
-        public int SpiralIndex
-        {
-            get
-            {
-                int ring = Length;
-                for (int side = 0; side < 6; side++)
-                {
-                    Hex corner = Petals[side + 1] * ring;
-                    int along = DistanceTo(corner);
-                    if (along < ring && corner + Petals[(side + 2) % 6 + 1] * along == this)
-                        return 3 * ring * (ring - 1) + 1 + side * ring + along;
-                }
-                return 0;
-            }
-        }
-
-        public static Hex FromSpiralIndex(int index)
-        {
-            if (index == 0) return default;
-            int ring = 1;
-            while (3 * ring * (ring + 1) < index) ring++;
-            int position = index - 1 - 3 * ring * (ring - 1);
-            int side = position / ring;
-            return Petals[side + 1] * ring + Petals[(side + 2) % 6 + 1] * (position % ring);
         }
 
         public IEnumerable<Hex> Within(int radius)

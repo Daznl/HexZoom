@@ -7,9 +7,8 @@ const ALTITUDES: Array[String] = ["Low", "Middle", "High"]
 const HIGH_LOW: Array[String] = ["Low", "High"]
 const LANDS: Array[String] = ["DeepWater", "Water", "ShallowWater", "Sand", "Dunes", "LowLand", "Land", "Hill",
 	"HighLand", "Mountain", "Peak", "IceCap"]
-const NOTHING := 255
 const MAX_LEVELS := 4
-const MAX_HEXES := 60000
+const MAX_HEXES := 60000 # hex numbers have to fit in two bytes of a texture
 
 # [land, weight] choices, indexed by biome * 6 + altitude * 2 + high/low.
 const ROLLS := [
@@ -23,20 +22,9 @@ const OVERVIEW := [[10, 9, 10, 11], [6, 5, 6, 7], [3, 3, 4, 8], [1, 0, 1, 2]]
 
 var path: String
 var data: Dictionary
-var radius := 3
-var levels := 4
-var half: Array[int] = []
-var lands: Array[PackedByteArray] = []
+var globe: Globe
+var lands: Array[PackedByteArray] = [] # for each level, the land of every hex by number
 var _digest := ""
-
-
-func count_at(level: int) -> int:
-	return (3 * radius * (radius + 1) + 1) * int(pow(7, level - 1))
-
-
-func contains(h: Vector2i, level: int) -> bool:
-	for i in level - 1: h = Hex.parent(h)
-	return Hex.length(h) <= radius
 
 
 # ---- Loading and saving ----
@@ -49,18 +37,20 @@ func reload() -> bool:
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not parsed is Dictionary: return false
 	data = parsed
-	for key in ["Seed", "Radius", "Levels"]: data[key] = int(data.get(key, 0)) # JSON numbers arrive as decimals
+	var defaults := {"Seed": 0, "Size": 2, "Levels": 4}
+	for key in defaults: data[key] = int(data.get(key, defaults[key])) # JSON numbers arrive as decimals
 	if not data.get("Edits") is Dictionary: data["Edits"] = {}
 	_digest = digest
-	radius = data["Radius"]
-	levels = clampi(data["Levels"], 1, MAX_LEVELS)
-	while levels > 1 and count_at(levels) > MAX_HEXES: levels -= 1
+	var size := clampi(data["Size"], 1, 10)
+	var levels := clampi(data["Levels"], 1, MAX_LEVELS)
+	while levels > 1 and Globe.count_at(size, levels) > MAX_HEXES: levels -= 1
+	if globe == null or globe.size != size or globe.levels != levels: globe = Globe.new(size, levels)
 	_fill_all()
 	return true
 
 
 func create(random_seed: int) -> bool:
-	data = {"Seed": random_seed, "Radius": 3, "Levels": 4, "Edits": {}}
+	data = {"Seed": random_seed, "Size": 2, "Levels": 4, "Edits": {}}
 	return save() and reload()
 
 
@@ -145,32 +135,25 @@ func _roll(s: Array) -> int:
 
 
 func _fill_all() -> void:
-	half.clear()
 	lands.clear()
-	var reach := radius
-	for level in levels:
-		half.append(reach)
+	for level in globe.levels:
 		var bytes := PackedByteArray()
-		bytes.resize((2 * reach + 1) * (2 * reach + 1))
-		bytes.fill(NOTHING)
+		bytes.resize(globe.addresses[level].size())
 		lands.append(bytes)
-		reach = reach * 3 + 1
-	for root in count_at(1):
-		_fill(Hex.from_spiral_index(root), str(root), 1, _start(root))
+	for root in globe.addresses[0].size(): _fill(root, 1, _start(root))
 
 
 func _fill_inside(address: String) -> void:
-	var at := Hex.parse(address)
-	if at.z > 0 and at.z <= levels: _fill(Vector2i(at.x, at.y), address, at.z, terrain(address))
+	var hex := globe.find(address)
+	if hex.y > 0: _fill(hex.x, hex.y, terrain(address))
 
 
-func _fill(h: Vector2i, address: String, level: int, state: Array) -> void:
-	var reach := half[level - 1]
-	lands[level - 1][(h.y + reach) * (2 * reach + 1) + h.x + reach] = state[6]
-	if level == levels: return
-	for which in 7:
-		var inner := address + ("-" if level == 1 else "") + str(which)
-		_fill(Hex.child(h, which), inner, level + 1, _step(state, which, inner, level + 1))
+func _fill(number: int, level: int, state: Array) -> void:
+	lands[level - 1][number] = state[6]
+	if level == globe.levels: return
+	for inner in globe.children[level - 1][number]:
+		var address := globe.addresses[level][inner]
+		_fill(inner, level + 1, _step(state, int(address[-1]), address, level + 1))
 
 
 # ---- SplitMix64. GDScript has no unsigned numbers, so shifts and remainders need help with negatives. ----

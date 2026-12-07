@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace HexZoom
 {
@@ -24,20 +23,21 @@ namespace HexZoom
     public sealed class HexWorld
     {
         public const int MaxLevels = 8;
-        public const int MaxRadius = 50;
+        public const int MaxSize = 10;
 
         public int Seed { get; set; }
-        public int Radius { get; set; } = 3;
+
+        /// <summary>How many hexes lie along each edge of the icosahedron underneath. 2 makes 42 on level 1, 3 makes 92.</summary>
+        public int Size { get; set; } = 2;
         public int Levels { get; set; } = 4;
         public Dictionary<string, HexEdit> Edits { get; set; } = new Dictionary<string, HexEdit>();
 
-        public long CountAt(int level) => (3L * Radius * (Radius + 1) + 1) * (long)Math.Pow(7, level - 1);
+        private Globe? _globe;
+        public Globe Globe => _globe?.Size == Size ? _globe : _globe = new Globe(Size);
 
-        public bool Contains(HexAddress address) =>
-            address.Level <= Levels && Hex.FromSpiralIndex(address.Root).Length <= Radius;
+        public bool Contains(HexAddress address) => address.Level <= Levels && Globe.Find(address) != null;
 
-        public IEnumerable<HexAddress> AllAt(int level) =>
-            Enumerable.Range(0, (int)CountAt(1)).SelectMany(root => new HexAddress(root).Descendants(level - 1));
+        public Terrain TerrainAt(GlobeCell cell) => TerrainAt(Globe.AddressOf(cell));
 
         public HexEdit? EditAt(HexAddress address) => Edits.TryGetValue(address.ToString(), out HexEdit? edit) ? edit : null;
 

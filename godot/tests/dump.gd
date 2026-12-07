@@ -1,16 +1,18 @@
 extends SceneTree
-## Prints every level 4 hex as "q r land" for tests/parity.py.
+## Prints every hex as "HEX address latitude longitude land" for tests/parity.py.
 ##   godot --headless --path godot -s tests/dump.gd -- world.json
 
 func _init() -> void:
 	var world := HexWorld.new()
 	world.path = OS.get_cmdline_user_args()[0]
+	var started := Time.get_ticks_msec()
 	world.reload()
-	var level := world.levels
-	var reach := world.half[level - 1]
-	var width := 2 * reach + 1
-	for i in world.lands[level - 1].size():
-		var land := world.lands[level - 1][i]
-		@warning_ignore("integer_division")
-		if land != HexWorld.NOTHING: print("HEX %d %d %s" % [i % width - reach, i / width - reach, HexWorld.LANDS[land]])
+	print("LOADED in %d ms" % (Time.get_ticks_msec() - started))
+	for i in world.globe.levels:
+		var expected := Globe.count_at(world.globe.size, i + 1)
+		if world.globe.addresses[i].size() != expected: print("WRONG: %d hexes, not %d" % [world.globe.addresses[i].size(), expected])
+		for number in world.globe.addresses[i].size():
+			var spot := world.globe.positions[i][number]
+			if world.globe.at(i + 1, spot) != Vector2i(number, i + 1): print("WRONG: hex %s isn't at its own position" % world.globe.addresses[i][number])
+			print("HEX %s %.3f %.3f %s" % [world.globe.addresses[i][number], rad_to_deg(asin(clampf(spot.y, -1, 1))), rad_to_deg(atan2(spot.x, spot.z)), HexWorld.LANDS[world.lands[i][number]]])
 	quit()

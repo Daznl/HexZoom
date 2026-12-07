@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
 
 namespace HexZoom
 {
@@ -38,47 +40,58 @@ namespace HexZoom
         public static HexPath? Find(HexWorld world, HexAddress from, HexAddress to, Travel travel)
         {
             if (from.Level != to.Level) throw new ArgumentException("Both ends of a path must be on the same level.");
-            int level = from.Level;
-            Hex goal = to.Hex;
-            var best = new Dictionary<Hex, int> { [from.Hex] = 0 };
-            var cameFrom = new Dictionary<Hex, Hex>();
-            var open = new SortedSet<(int Estimate, int Q, int R)> { (from.Hex.DistanceTo(goal), from.Hex.Q, from.Hex.R) };
+            Globe globe = world.Globe;
+            GlobeCell start = globe.Find(from)!.Value, goal = globe.Find(to)!.Value;
+            Vector3 target = globe.Position(goal);
+            double widest = globe.WidestStep(from.Level);
+            // Never more steps than it really takes, which is what makes the route the best one.
+            int Remaining(GlobeCell cell) => (int)(Angle(globe.Position(cell), target) / widest);
 
+            var best = new Dictionary<GlobeCell, int> { [start] = 0 };
+            var cameFrom = new Dictionary<GlobeCell, GlobeCell>();
+            var open = new SortedDictionary<int, Stack<GlobeCell>>();
+            var done = new HashSet<GlobeCell>();
+            void Add(GlobeCell cell, int estimate)
+            {
+                if (!open.TryGetValue(estimate, out var stack)) open[estimate] = stack = new Stack<GlobeCell>();
+                stack.Push(cell);
+            }
+
+            Add(start, Remaining(start));
             while (open.Count > 0)
             {
-                var next = open.Min;
-                open.Remove(next);
-                var here = new Hex(next.Q, next.R);
-                if (here == goal) return Build(here, cameFrom, level, best[here]);
+                var nearest = open.First();
+                GlobeCell here = nearest.Value.Pop();
+                if (nearest.Value.Count == 0) open.Remove(nearest.Key);
+                if (here == goal) return Build(globe, here, cameFrom, best[here]);
+                // Rounding can make a better way to a finished hex turn up late, so only skip exact repeats.
+                if (done.Contains(here)) continue;
+                done.Add(here);
 
-                for (int d = 0; d < 6; d++)
+                foreach (GlobeCell there in globe.Neighbors(here))
                 {
-                    Hex there = here.Neighbor((HexDirection)d);
-                    HexAddress address = HexAddress.Of(there, level);
-                    if (!world.Contains(address)) continue;
-                    int? step = CostToEnter(world.TerrainAt(address).Land, travel);
+                    int? step = CostToEnter(world.TerrainAt(there).Land, travel);
                     if (step == null) continue;
-
                     int cost = best[here] + step.Value;
-                    bool seen = best.TryGetValue(there, out int old);
-                    if (seen && old <= cost) continue;
-                    int remaining = there.DistanceTo(goal);
-                    if (seen) open.Remove((old + remaining, there.Q, there.R));
+                    if (best.TryGetValue(there, out int old) && old <= cost) continue;
                     best[there] = cost;
                     cameFrom[there] = here;
-                    open.Add((cost + remaining, there.Q, there.R));
+                    done.Remove(there);
+                    Add(there, cost + Remaining(there));
                 }
             }
             return null;
         }
 
-        private static HexPath Build(Hex end, Dictionary<Hex, Hex> cameFrom, int level, int cost)
+        public static double Angle(Vector3 a, Vector3 b) => Math.Atan2(Vector3.Cross(a, b).Length(), Vector3.Dot(a, b));
+
+        private static HexPath Build(Globe globe, GlobeCell end, Dictionary<GlobeCell, GlobeCell> cameFrom, int cost)
         {
-            var steps = new List<HexAddress> { HexAddress.Of(end, level) };
-            while (cameFrom.TryGetValue(end, out Hex previous))
+            var steps = new List<HexAddress> { globe.AddressOf(end) };
+            while (cameFrom.TryGetValue(end, out GlobeCell previous))
             {
                 end = previous;
-                steps.Add(HexAddress.Of(end, level));
+                steps.Add(globe.AddressOf(end));
             }
             steps.Reverse();
             return new HexPath(steps, cost);

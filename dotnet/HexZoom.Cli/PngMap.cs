@@ -5,7 +5,7 @@ using System.Text;
 
 namespace HexZoom.Cli;
 
-/// <summary>Draws part of a level, turned like the Unity camera so every level shows the world the same way up.</summary>
+/// <summary>Draws the planet as a picture, north up.</summary>
 public static class PngMap
 {
     private static readonly (byte R, byte G, byte B) Outside = (24, 26, 32);
@@ -27,77 +27,105 @@ public static class PngMap
         _ => (0xe6, 0xec, 0xf0)
     };
 
-    public static byte[] Render(HexWorld world, int level, Complex centre, double hexesAcross, int size)
+    /// <summary>The whole planet laid out flat, twice as wide as it is tall.</summary>
+    public static byte[] Unrolled(HexWorld world, int level, int width) => Draw(world, level, width, width / 2, (x, y) =>
+        Globe.Direction(Math.PI * (0.5 - y / (width / 2.0)), 2 * Math.PI * (x / width - 0.5)));
+
+    /// <summary>The globe seen from above a point. The angle is how much of it fits: 90 degrees is the whole disc.</summary>
+    public static byte[] FromSpace(HexWorld world, int level, Vector3 centre, double angle, int size)
     {
-        double scale = size / hexesAcross;
-        Complex turn = Complex.FromPolarCoordinates(1 / scale, Hex.Turn(level));
-        var seen = new Dictionary<Hex, (byte R, byte G, byte B)?>();
-        var named = new List<Complex>();
-        foreach (var (key, edit) in world.Edits)
+        Vector3 east = Vector3.Cross(Vector3.UnitY, centre);
+        east = east.Length() < 0.001f ? Vector3.UnitX : Vector3.Normalize(east);
+        Vector3 north = Vector3.Cross(centre, east);
+        double reach = Math.Sin(angle) * 1.04;
+        return Draw(world, level, size, size, (x, y) =>
         {
-            if (edit.Name == null || !HexAddress.TryParse(key, out HexAddress? place) || place!.Level > level) continue;
-            while (place.Level < level) place = place.Child(0);
-            named.Add(place.Hex.Position);
-        }
-
-        (byte R, byte G, byte B)? ColourAt(Hex hex)
-        {
-            if (seen.TryGetValue(hex, out var known)) return known;
-            HexAddress address = HexAddress.Of(hex, level);
-            return seen[hex] = world.Contains(address) ? Colour(world.TerrainAt(address).Land) : null;
-        }
-
-        var pixels = new byte[size * size * 3];
-        for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                Complex point = centre + new Complex(x - size / 2.0 + 0.5, size / 2.0 - y - 0.5) * turn;
-                Hex hex = Hex.At(point);
-                var colour = Outside;
-                if (ColourAt(hex) is { } land) colour = Darken(land, EdgeStrength(hex, point - hex.Position, level, scale));
-                foreach (Complex place in named)
-                {
-                    double distance = Complex.Abs(point - place) * scale;
-                    if (distance < 8) colour = distance < 5.5 ? ((byte)220, (byte)40, (byte)50) : ((byte)255, (byte)255, (byte)255);
-                }
-                int i = (y * size + x) * 3;
-                (pixels[i], pixels[i + 1], pixels[i + 2]) = colour;
-            }
-        return Encode(pixels, size);
+            float right = (float)((x / size * 2 - 1) * reach), up = (float)((1 - y / size * 2) * reach);
+            float depth = 1 - right * right - up * up;
+            return depth < 0 ? null : east * right + north * up + centre * MathF.Sqrt(depth);
+        });
     }
 
-    /// <summary>How dark the line here is: nothing inside a hex, faint between hexes, heavy between level 1 regions.</summary>
-    private static double EdgeStrength(Hex hex, Complex offset, int level, double scale)
-    {
-        int direction = (int)Math.Round(offset.Phase / (Math.PI / 3) + 6) % 6;
-        double toEdge = (0.5 - (offset * Complex.FromPolarCoordinates(1, -direction * Math.PI / 3)).Real) * scale;
-        if (toEdge > 2) return 0;
+    private sealed record Look((byte R, byte G, byte B) Colour, GlobeCell[] Chain);
 
-        Hex a = hex, b = hex.Neighbor((HexDirection)direction);
-        int levelsOut = 0; // how far out before the two sides are the same hex
-        while (a != b && levelsOut < level) { a = a.Parent; b = b.Parent; levelsOut++; }
-        if (a != b || levelsOut == level) return 0.9;
-        if (levelsOut == 1) return scale >= 8 && toEdge < 0.6 ? 0.22 : 0;
-        if (levelsOut == 2) return scale >= 5 && toEdge < 0.8 ? 0.4 : 0;
-        return toEdge < 1.1 ? 0.6 : 0;
+    private static byte[] Draw(HexWorld world, int level, int width, int height, Func<double, double, Vector3?> spotAt)
+    {
+        var looks = new Dictionary<GlobeCell, Look>();
+        Look LookOf(GlobeCell cell)
+        {
+            if (looks.TryGetValue(cell, out Look? known)) return known;
+            var chain = new GlobeCell[level]; // the hex and everything it's inside, level 1 first
+            chain[level - 1] = cell;
+            for (int i = level - 2; i >= 0; i--) chain[i] = world.Globe.Parent(chain[i + 1]);
+            return looks[cell] = new Look(Colour(world.TerrainAt(cell).Land), chain);
+        }
+
+        var spots = new Vector3?[width * height];
+        var grid = new Look?[width * height];
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+                if ((spots[y * width + x] = spotAt(x + 0.5, y + 0.5)) is { } spot)
+                    grid[y * width + x] = LookOf(world.Globe.At(level, spot));
+
+        var pixels = new byte[width * height * 3];
+        void Put(int x, int y, (byte R, byte G, byte B) c)
+        {
+            if (x < 0 || y < 0 || x >= width || y >= height) return;
+            int i = (y * width + x) * 3;
+            (pixels[i], pixels[i + 1], pixels[i + 2]) = c;
+        }
+
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                Look? here = grid[y * width + x];
+                double dark = 0;
+                foreach (int other in new[] { x + 1 < width ? y * width + x + 1 : -1, y + 1 < height ? (y + 1) * width + x : -1 })
+                    if (here != null && other >= 0 && grid[other] is { } there && there != here)
+                        dark = Math.Max(dark, EdgeStrength(here, there));
+                Put(x, y, here == null ? Outside : Darken(here.Colour, dark));
+            }
+
+        foreach (var (key, edit) in world.Edits)
+        {
+            if (edit.Name == null || !HexAddress.TryParse(key, out HexAddress? address) || world.Globe.Find(address!) is not { } cell) continue;
+            Vector3 place = world.Globe.Position(cell);
+            int best = -1;
+            double nearest = world.Globe.WidestStep(level);
+            for (int i = 0; i < spots.Length; i++)
+                if (spots[i] is { } spot && Pathfinder.Angle(spot, place) is var away && away < nearest) { nearest = away; best = i; }
+            if (best < 0) continue;
+            for (int y = -8; y <= 8; y++)
+                for (int x = -8; x <= 8; x++)
+                    if (x * x + y * y <= 64) Put(best % width + x, best / width + y, x * x + y * y <= 30 ? ((byte)220, (byte)40, (byte)50) : ((byte)255, (byte)255, (byte)255));
+        }
+        return Encode(pixels, width, height);
+    }
+
+    /// <summary>The bigger the hexes that meet here, the darker the line between them.</summary>
+    private static double EdgeStrength(Look a, Look b)
+    {
+        int shared = 0;
+        while (shared < a.Chain.Length && a.Chain[shared] == b.Chain[shared]) shared++;
+        return shared == 0 ? 0.9 : shared == a.Chain.Length - 1 ? 0.2 : 0.45;
     }
 
     private static (byte R, byte G, byte B) Darken((byte R, byte G, byte B) c, double strength) =>
         ((byte)(c.R * (1 - strength)), (byte)(c.G * (1 - strength)), (byte)(c.B * (1 - strength)));
 
-    private static byte[] Encode(byte[] rgb, int size)
+    private static byte[] Encode(byte[] rgb, int width, int height)
     {
         using var body = new MemoryStream();
         using (var zip = new ZLibStream(body, CompressionLevel.Optimal, leaveOpen: true))
-            for (int y = 0; y < size; y++)
+            for (int y = 0; y < height; y++)
             {
                 zip.WriteByte(0); // no row filter
-                zip.Write(rgb, y * size * 3, size * 3);
+                zip.Write(rgb, y * width * 3, width * 3);
             }
 
         var header = new byte[13];
-        BinaryPrimitives.WriteInt32BigEndian(header, size);
-        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), size);
+        BinaryPrimitives.WriteInt32BigEndian(header, width);
+        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), height);
         header[8] = 8; // bits per channel
         header[9] = 2; // RGB
 

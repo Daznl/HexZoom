@@ -1,7 +1,7 @@
 extends SceneTree
 ## Plays the real game with simulated input, checks the results and saves screenshots.
 ##   godot --path godot -s tests/drive.gd -- --world COPY.json --shots FOLDER
-## It paints and renames, so give it a copy of a world (seed 42, radius 3).
+## It paints and renames, so give it a copy of a world (size 2).
 
 var main: Control
 var shots: String
@@ -19,17 +19,35 @@ func _initialize() -> void:
 func _play() -> void:
 	await wait(0.5)
 	check(main.size == Vector2(1280, 800), "window size is %s" % main.size)
+	var facing: float = main.longitude
+	await wait(0.3)
+	check(main.longitude != facing, "the globe spins until it's touched")
 	await shot("1-start")
+
+	# Every pixel the screen maths thinks is a hex must be that hex, all over the globe.
+	click(Vector2(20, 400))
+	await wait(0.1)
+	if "--facing" in OS.get_cmdline_user_args(): # start somewhere particular, instead of wherever it had spun to
+		main.longitude = deg_to_rad(float(OS.get_cmdline_user_args()[OS.get_cmdline_user_args().find("--facing") + 1]))
+	check(main.selected == Vector2i.ZERO and not main._spinning, "clicking space selects nothing and stops the spin")
+	var wrong := 0
+	for x in range(380, 900, 13):
+		for y in range(140, 660, 13):
+			var there: Vector3 = main.to_globe(Vector2(x, y))
+			if there == Vector3.ZERO: continue
+			var back: Vector3 = main.to_screen(there)
+			if Vector2(back.x, back.y).distance_to(Vector2(x, y)) > 0.05 or back.z <= 0: wrong += 1
+	check(wrong == 0, "screen positions round trip, %d wrong" % wrong)
 
 	# Scroll in on a spot: what's under the mouse must stay under the mouse.
 	var spot := main.size / 2.0 + Vector2(150, -90)
-	var before: Vector2 = main.to_map(spot)
-	for i in 6:
+	var before: Vector3 = main.to_globe(spot)
+	for i in 5:
 		wheel(spot, MOUSE_BUTTON_WHEEL_UP)
 		await wait(0.1)
 	await wait(0.8)
-	check(main.to_map(spot).distance_to(before) < 0.01, "zooming kept its place")
-	check(roundi(main.level_shown()) == 2, "six scrolls reach level 2, got %s" % main.level_shown())
+	check(main.to_globe(spot).distance_to(before) < 0.005, "zooming kept its place")
+	check(roundi(main.level_shown()) == 2, "five scrolls reach level 2, got %s" % main.level_shown())
 	await shot("2-level2")
 
 	# Halfway between levels.
@@ -43,19 +61,26 @@ func _play() -> void:
 	key(KEY_E)
 	await wait(0.8)
 	check(roundi(main.level_shown()) == 4, "E reaches level 4, got %s" % main.level_shown())
+	for i in 3: wheel(spot, MOUSE_BUTTON_WHEEL_DOWN) # back off a little, so there's more than one hex to work with
+	await wait(1.0)
+	check(roundi(main.level_shown()) == 4, "still on level 4")
+	var hex: Vector2i = main.hex_under(spot)
+	spot = middle_of(hex)
 	move(spot)
-	await wait(0.2)
-	check(main.hover.z == 4, "hovering a level 4 hex")
+	await wait(0.1)
+	check(main.hover == hex, "hovering a hex")
 
-	# Select, name, then click away to finish.
+	# Select, name, then click another to finish.
 	click(spot)
-	await wait(0.2)
-	check(main.selected == main.hover and main._panel.visible, "clicking selects")
-	var address := Hex.address(Vector2i(main.selected.x, main.selected.y), 4)
+	await wait(0.1)
+	check(main.selected == hex and main._panel.visible, "clicking selects")
+	var address: String = main.world.globe.address_of(hex)
 	main._name.grab_focus()
 	main._name.text = "Testville"
-	click(spot + Vector2(0, 150))
-	await wait(0.2)
+	var below: Vector2i = main.hex_under(spot + Vector2(0, 170))
+	click(middle_of(below))
+	await wait(0.1)
+	check(main.selected == below and below != hex, "clicking another selects that instead")
 	check(saved().get(address, {}).get("Name") == "Testville", "the name was saved on the right hex")
 	check(main._name.text == "", "the name box moved on to the new hex")
 
@@ -63,28 +88,31 @@ func _play() -> void:
 	var original := saved()
 	var history: int = main._undo.size()
 	main._pick_brush(HexWorld.LANDS.find("Peak"))
-	press(spot + Vector2(-200, 0), true)
-	for x in range(-200, 1, 20):
+	press(spot + Vector2(-300, 0), true)
+	for x in range(-300, 1, 20):
 		move(spot + Vector2(x, 60), MOUSE_BUTTON_MASK_LEFT)
 		await wait(0.03)
 	press(spot + Vector2(0, 60), false)
 	await wait(0.2)
 	var painted: int = main._undo.size() - history
-	check(painted >= 3 and saved() != original, "painting made %d edits" % painted)
+	check(painted >= 2 and saved() != original, "painting made %d edits" % painted)
 	await shot("4-painted")
+	var started := Time.get_ticks_usec()
+	main._upload()
+	print("      redrawing after a paint takes %.1f ms" % ((Time.get_ticks_usec() - started) / 1000.0))
 	for i in painted: key(KEY_Z, true)
 	await wait(0.2)
 	check(saved() == original, "undo put everything back")
 	main._pick_brush(main.LOOK)
 
 	# Dragging moves the map and must not select.
-	var chosen: Vector3i = main.selected
-	var cam: Vector2 = main.cam
+	var chosen: Vector2i = main.selected
+	var held: Vector3 = main.to_globe(spot)
 	press(spot, true)
 	for x in range(0, 100, 10): move(spot + Vector2(x, 0), MOUSE_BUTTON_MASK_LEFT, Vector2(10, 0))
 	press(spot + Vector2(90, 0), false)
 	await wait(0.1)
-	check(main.cam.x < cam.x and main.selected == chosen, "dragging moves and doesn't select")
+	check(main.to_globe(spot + Vector2(90, 0)).distance_to(held) < 0.001 and main.selected == chosen, "dragging holds its spot and doesn't select")
 
 	# An outside change appears by itself.
 	var file := FileAccess.get_file_as_string(main.world.path)
@@ -101,6 +129,21 @@ func _play() -> void:
 	await wait(1.2)
 	check(main.level_shown() == 1.0, "zooms back out to level 1")
 	await shot("5-out")
+
+	# Over each pole, and right round.
+	for drag: Vector2 in [Vector2(0, 250), Vector2(0, -250), Vector2(0, -250), Vector2(0, -250), Vector2(220, 0), Vector2(220, 0), Vector2(220, 0)]:
+		var from := main.size / 2.0 - drag / 2.0
+		press(from, true)
+		var lurch := 0.0
+		for i in range(1, 26):
+			var was := Vector2(main.longitude, main.latitude)
+			move(from + drag * i / 25.0, MOUSE_BUTTON_MASK_LEFT, drag / 25.0)
+			lurch = maxf(lurch, maxf(absf(angle_difference(was.x, main.longitude)), absf(was.y - main.latitude)))
+		press(from + drag, false)
+		await wait(0.05)
+		check(absf(main.latitude) <= PI / 2 and lurch < 0.4, "smooth at %d, %d, biggest jump %d degrees" % [rad_to_deg(main.latitude), rad_to_deg(main.longitude), rad_to_deg(lurch)])
+		if main.latitude == PI / 2 or drag == Vector2(0, 250): await shot("6-north")
+	await shot("7-south")
 	print("ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	quit(failures)
 
@@ -112,6 +155,11 @@ func saved() -> Dictionary:
 func check(ok: bool, what: String) -> void:
 	print("%s  %s" % ["ok  " if ok else "FAIL", what])
 	if not ok: failures += 1
+
+
+func middle_of(hex: Vector2i) -> Vector2:
+	var on_screen: Vector3 = main.to_screen(main.world.globe.position_of(hex))
+	return Vector2(on_screen.x, on_screen.y)
 
 
 func wait(seconds: float) -> void:
