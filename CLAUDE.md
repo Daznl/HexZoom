@@ -1,0 +1,27 @@
+# Hex Zoom
+
+A hex world where every hex opens into 7 smaller ones. Two versions live here:
+
+- `Assets/` - the original Unity 2022.3 proof of concept.
+- `dotnet/` - the .NET version. Use this one to explore or edit a world from the command line.
+
+## Using the world (dotnet/)
+
+```
+dotnet build dotnet/HexZoom.Net.sln -c Release      # once
+dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
+```
+
+- Always pass `--world FILE` (or set `HEXZOOM_WORLD`), because the default is `world.json` in the current folder.
+- Start with `info`, then `map --show id` for the level 1 numbers, then `look <address>`.
+- To see the world, `render --out something.png` and open the image. Text `map` is better for exact neighbours.
+- Addresses: `8-364` is level 1 hex 8, then petals 3, 6, 4. A shared prefix means "inside the same hex".
+- Directions are per level: each level is turned 19.1 degrees from the one above. Compare places across levels
+  with the "true" bearings from `find` and `path`, not with E/NE/NW.
+
+## Changing the code
+
+- `HexZoom.Core` must stay netstandard2.1 and C# 9 with no packages, so it can be dropped into Unity.
+- A world file is only a seed plus edits. Changing the hashing in `HexWorld` or the tables in `Terrain.cs`
+  changes every existing world.
+- Tests: `dotnet test dotnet/HexZoom.Net.sln`

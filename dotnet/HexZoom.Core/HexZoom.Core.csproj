@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- netstandard2.1 and C# 9 so the same source also compiles inside Unity 2022.3. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <RootNamespace>HexZoom</RootNamespace>
+  </PropertyGroup>
+
+</Project>
