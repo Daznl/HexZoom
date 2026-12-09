@@ -2,7 +2,7 @@
 
 **Written:** 2026-12-09, by Claude (Opus 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
-**Branch:** `keys-zoom`, 6 commits ahead of `main`, **not merged or pushed**. The owner was asked whether to
+**Branch:** `keys-zoom`, ahead of `main` by the 6 commits below plus this handoff, **not merged or pushed**. The owner was asked whether to
 fast-forward `main` to it and push, and hasn't answered yet. Per the owner's rules, `main` only gets finished stages.
 **Engines:** Godot 4.6.3 standard build at `C:\Tools\Godot`, .NET 9 SDK. Python is `py` on this PC (`python` is the
 Microsoft Store stub).
