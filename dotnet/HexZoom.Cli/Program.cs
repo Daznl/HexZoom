@@ -20,13 +20,13 @@ public static class Program
           at    <east> <north> [--level 4]      look at whatever is that many level 1 hexes from the middle
           map   [--level 2] [--show land|id|region]       text map of the planet
           map   <address> [--radius 5] [--show land|id|region]   text map around a hex
-          list  [--level 1]                     every hex with how far east and north it is, and its land
-          find  <land|biome|name> [--near address] [--level N] [--limit 5]
+          list  [--level 1]                     every hex: how far east and north, land, height, river sides, resource
+          find  <land|biome|resource|name> [--near address] [--level N] [--limit 5]
           path  <from> <to> [--by walk|sail|fly]
           set   <address> key=value ...         keys: biome altitude highlow land name note ("key=" clears one)
           clear <address>                       remove every edit on that hex
-          render --out map.png [--level N] [--size 1200]             the whole planet, laid out flat
-          render <address> --out map.png [--level N] [--radius N]    the ball, or N hexes around an address
+          render --out map.png [--level N] [--size 1200] [--show land|height]    the whole planet, laid out flat
+          render <address> --out map.png [--level N] [--radius N]               the ball, or N hexes around an address
 
         Opposite edges of the map are joined, so going far enough any way brings you back.
         The planet is --world FILE, or $HEXZOOM_WORLD, or world.json in this folder.
@@ -47,7 +47,7 @@ public static class Program
         ["path"] = (["by"], 2, 2),
         ["set"] = ([], 2, 20),
         ["clear"] = ([], 1, 1),
-        ["render"] = (["out", "level", "radius", "size"], 0, 1),
+        ["render"] = (["out", "level", "radius", "size", "show"], 0, 1),
     };
 
     public static int Main(string[] args)
@@ -120,11 +120,25 @@ public static class Program
     {
         var text = new StringBuilder($"Seed {world.Seed}, radius {world.Radius}, {world.Levels} levels\n");
         for (int level = 1; level <= world.Levels; level++) text.AppendLine($"  Level {level}: {world.Planet.CountAt(level):N0} hexes");
-        var lands = world.Map.Territories.Where(t => !t.IsIsland).ToList();
-        var islands = world.Map.Territories.Where(t => t.IsIsland).ToList();
-        text.AppendLine($"  {lands.Count} territories on the continents, {islands.Count} islands, {world.Map.Lakes.Count(l => l):N0} level 2 hexes of lake");
-        foreach (var t in world.Map.Territories)
-            text.AppendLine($"    {(t.IsIsland ? "Island" : "Territory")} {t.Id}: {t.Biome}, {t.Size} level 2 hexes{(t.Peaks > 0 ? $", {t.Peaks} peak{(t.Peaks == 1 ? "" : "s")}" : "")}");
+        WorldMap map = world.Map;
+        int sim = WorldMap.SimLevel, count = map.Lands[sim].Length;
+        string[] winds = ["east", "north-east", "north-west", "west", "south-west", "south-east"];
+        int land = map.Waters[sim].Count(w => w is WaterKind.None or WaterKind.DryLake);
+        text.AppendLine($"  Sea filled to cover {map.WaterShare}% of the rock: {land * 100 / count}% of level {sim} is land. The wind blows mostly {winds[map.Wind]}wards (on level 2's grid).");
+        int[] heights = map.Heights[sim].Where((h, c) => map.Waters[sim][c] == WaterKind.None).OrderBy(h => h).ToArray();
+        if (heights.Length > 0)
+            text.AppendLine($"  Land heights: half below {heights[heights.Length / 2]:N0} m, a tenth above {heights[heights.Length * 9 / 10]:N0} m, highest {heights[^1]:N0} m. Deepest sea {map.Heights[sim].Min():N0} m.");
+        int[] warm = map.Temperatures[sim].Where((t, c) => map.Waters[sim][c] == WaterKind.Ocean).OrderBy(t => t).ToArray();
+        int[] landWarm = map.Temperatures[sim].Where((t, c) => map.Waters[sim][c] == WaterKind.None).OrderBy(t => t).ToArray();
+        if (warm.Length > 0 && landWarm.Length > 0)
+            text.AppendLine($"  Sea surface from {warm[0] / 10.0:0.0} C to {warm[^1] / 10.0:0.0} C. On land, a tenth is below {landWarm[landWarm.Length / 10] / 10.0:0.0} C, half below {landWarm[landWarm.Length / 2] / 10.0:0.0} C.");
+        int rivers = Enumerable.Range(0, count).Count(c => map.Rivers[sim][c] != 0 && map.Waters[sim][c] != WaterKind.Ocean);
+        text.AppendLine($"  {map.OpenLakes} lakes that overflow, {map.SaltLakes} salt lakes or dry basins, {rivers:N0} level {sim} hexes with a river");
+        text.AppendLine($"  Land on level {sim}: {string.Join(", ", map.Lands[sim].GroupBy(l => l).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"))}");
+        text.AppendLine($"  Resources: {string.Join(", ", map.Resources[sim].Where(r => r != Resource.None).GroupBy(r => r).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"))}");
+        text.AppendLine($"  {map.Plates.Count} plates (drifting toward, in 30 degree steps anticlockwise from east, and speed):");
+        foreach (Plate plate in map.Plates)
+            text.AppendLine($"    Plate {plate.Id}: {plate.Size:N0} level {sim} hexes, {plate.Continental * 100 / Math.Max(1, plate.Size)}% continent, heading {plate.Heading * 30} at {plate.Speed}");
         foreach (var (address, edit) in world.Edits) text.AppendLine($"  {address}  {Describe(edit)}");
         return text.ToString();
     }
@@ -139,6 +153,8 @@ public static class Program
         if (terrain.Altitude != null) text.Append($", {terrain.Altitude} altitude");
         if (terrain.HighLow != null) text.Append($", {terrain.HighLow} ground");
         text.AppendLine(")");
+        Ground ground = world.GroundAt(at);
+        text.AppendLine(Describe(ground, at.Level, cell, planet));
         if (world.EditAt(at) is { } edit) text.AppendLine($"Edit: {Describe(edit)}");
 
         for (HexAddress? up = at.Parent; up != null; up = up.Parent)
@@ -236,7 +252,9 @@ public static class Program
         foreach (var (address, cell) in world.Planet.AllAt(level))
         {
             Complex spot = world.Planet.Position(cell);
-            text.AppendLine($"{address}\t{spot.Real:0.000}\t{spot.Imaginary:0.000}\t{lands[world.Planet.NumberOf(cell)]}{Name(world, address)}");
+            Ground ground = world.Map.GroundAt(level, world.Planet.NumberOf(cell));
+            int river = ground.RiverSides == 0 ? 0 : ground.RiverSides | ground.RiverSize << 6;
+            text.AppendLine($"{address}\t{spot.Real:0.000}\t{spot.Imaginary:0.000}\t{lands[world.Planet.NumberOf(cell)]}\t{ground.Surface}\t{river}\t{ground.Resource}{Name(world, address)}");
         }
         return text.ToString();
     }
@@ -246,11 +264,12 @@ public static class Program
         HexAddress near = Address(world, options.GetValueOrDefault("near", "0"));
         int limit = Number(options, "limit", 5, 1, 1000);
         bool isLand = Word<Land>(what, out var land), isBiome = Word<Biome>(what, out var biome);
+        bool isResource = Word<Resource>(what, out var resource) && resource != Resource.None;
 
-        if (!isLand && !isBiome)
+        if (!isLand && !isBiome && !isResource)
         {
             var places = world.Edits.Where(e => e.Value.Name?.Contains(what, StringComparison.OrdinalIgnoreCase) == true).ToList();
-            if (places.Count == 0) throw new UsageException($"'{what}' isn't a land type, a biome or a named place.");
+            if (places.Count == 0) throw new UsageException($"'{what}' isn't a land type, a biome, a resource or a named place.");
             return string.Join('\n', places.Select(p => $"{p.Key}  {Describe(p.Value)}"));
         }
 
@@ -265,7 +284,9 @@ public static class Program
         Land[] lands = world.LandsOn(level);
         Land LandOf(PlanetCell cell) => lands[world.Planet.NumberOf(cell)];
         var found = world.Planet.AllAt(level)
-            .Where(h => isLand ? LandOf(h.Cell) == land : world.BiomeAt(h.Address) == biome)
+            .Where(h => isLand ? LandOf(h.Cell) == land
+                : isResource ? world.Map.GroundAt(level, world.Planet.NumberOf(h.Cell)).Resource == resource
+                : world.BiomeAt(h.Address) == biome)
             .OrderBy(h => world.Planet.Distance(from, h.Cell)).ToList();
         if (found.Count == 0) return $"No {what} on level {level}.";
         return $"{found.Count:N0} on level {level}. Nearest to {centre}:\n" + string.Join('\n', found.Take(limit)
@@ -332,12 +353,15 @@ public static class Program
         if (at == null && options.ContainsKey("radius")) throw new UsageException("--radius needs an address.");
         int level = Number(options, "level", Math.Max(at?.Level ?? 1, Math.Min(4, world.Levels)), at?.Level ?? 1, world.Levels);
         int size = Number(options, "size", at == null ? 1200 : 900, 64, 4000);
-        if (at == null) File.WriteAllBytes(path, PngMap.Flat(world, level, size));
+        string show = options.GetValueOrDefault("show", "land");
+        if (show is not ("land" or "height")) throw new UsageException("--show must be land or height.");
+        bool height = show == "height";
+        if (at == null) File.WriteAllBytes(path, PngMap.Flat(world, level, size, height));
         else
         {
             double reach = Math.PI / 2 * world.Planet.BallRadius;
             if (options.ContainsKey("radius")) reach = Math.Min(reach, (Number(options, "radius", 1, 0, 200) + 0.6) / Math.Pow(7, (at.Level - 1) / 2.0));
-            File.WriteAllBytes(path, PngMap.Ball(world, level, world.Planet.Position(world.Planet.Find(at)!.Value), reach, size));
+            File.WriteAllBytes(path, PngMap.Ball(world, level, world.Planet.Position(world.Planet.Find(at)!.Value), reach, size, height));
         }
         return $"Drew level {level} to {Path.GetFullPath(path)}";
     }
@@ -365,6 +389,28 @@ public static class Program
         text == null ? null
         : Word<T>(text, out var value) ? value
         : throw new UsageException($"'{text}' isn't one of: {string.Join(", ", Enum.GetNames<T>())}");
+
+    private static string Describe(Ground ground, int level, PlanetCell cell, Planet planet)
+    {
+        var text = new StringBuilder();
+        text.Append(ground.Water switch
+        {
+            WaterKind.Ocean => $"Sea, {-ground.Height:N0} m deep",
+            WaterKind.Lake => $"Lake, {ground.Surface - ground.Height:N0} m deep, its surface {ground.Surface:N0} m above the sea",
+            WaterKind.DryLake => $"Dry lake bed, {ground.Height:N0} m above the sea",
+            _ => $"Height {ground.Height:N0} m",
+        });
+        text.Append($". Average {ground.Temperature / 10.0:0.0} C, {ground.Rain:N0} mm of rain{(ground.Temperature < 0 ? " and snow" : "")} a year.");
+        if (ground.RiverSides != 0)
+        {
+            string[] sizes = ["A stream", "A river", "A big river", "A great river"];
+            var sides = Enumerable.Range(0, 6).Where(d => (ground.RiverSides & 1 << d) != 0)
+                .Select(d => Compass(planet, cell, new PlanetCell(level, cell.Hex.Neighbor((HexDirection)d))));
+            text.Append($" {sizes[ground.RiverSize]} runs through it, out of its {string.Join(" and ", sides)} side{(ground.RiverSides is 1 or 2 or 4 or 8 or 16 or 32 ? "" : "s")}.");
+        }
+        if (ground.Resource != Resource.None) text.Append(level < WorldMap.SimLevel ? $" Best resource inside: {ground.Resource}." : level == WorldMap.SimLevel ? $" Resource somewhere inside: {ground.Resource}." : $" Resource: {ground.Resource}.");
+        return text.ToString();
+    }
 
     private static string Name(HexWorld world, HexAddress at) => world.EditAt(at)?.Name is { } name ? $" \"{name}\"" : "";
 
@@ -412,10 +458,15 @@ public static class Program
         return heading < 0 ? heading + 2 * Math.PI : heading;
     }
 
-    private static string Compass(HexWorld world, PlanetCell from, PlanetCell to)
+    private static string Compass(HexWorld world, PlanetCell from, PlanetCell to) => Compass(world.Planet, from, to);
+
+    private static string Compass(Planet planet, PlanetCell from, PlanetCell to)
     {
         string[] points = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
-        return points[(int)Math.Round(Heading(world, from, to) / (Math.PI / 4)) % 8];
+        Complex way = planet.Way(planet.Position(from), planet.Position(to));
+        double heading = Math.PI / 2 - way.Phase;
+        if (heading < 0) heading += 2 * Math.PI;
+        return points[(int)Math.Round(heading / (Math.PI / 4)) % 8];
     }
 
     private static string Away(HexWorld world, PlanetCell from, PlanetCell to)

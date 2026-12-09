@@ -62,6 +62,53 @@ namespace HexZoom
         public IEnumerable<PlanetCell> Neighbors(PlanetCell cell) =>
             Enumerable.Range(0, 6).Select(d => Wrap(cell.Level, cell.Hex.Neighbor((HexDirection)d)));
 
+        /// <summary>
+        /// Every hex's 6 neighbours on levels 1 to deepest, by number: on level L, hex n's neighbour in direction d is
+        /// tables[L][6n + d] (tables[0] is empty). A hex's neighbour is either one of its siblings or a child of its parent's
+        /// neighbour, so only level 1 needs the map's wrapping. The same as Planet.neighbours_on in the Godot game.
+        /// </summary>
+        public int[][] NeighbourTables(int deepest)
+        {
+            var tables = new int[deepest + 1][];
+            tables[0] = Array.Empty<int>();
+            int count = (int)CountAt(1);
+            tables[1] = new int[count * 6];
+            for (int n = 0; n < count; n++)
+            {
+                Hex hex = Hex.FromSpiralIndex(n);
+                for (int d = 0; d < 6; d++) tables[1][n * 6 + d] = (int)NumberOf(Wrap(1, hex.Neighbor((HexDirection)d)));
+            }
+            // Stepping from petal p in direction d lands on petal stepPetal, in the parent's neighbour in direction stepUp
+            // (or in the same parent, if stepUp is -1).
+            var stepUp = new int[42];
+            var stepPetal = new int[42];
+            var petals = Enumerable.Range(0, 7).Select(p => new Hex(0, 0).Child(p) - new Hex(0, 0).Child(0)).ToList();
+            for (int p = 0; p < 7; p++)
+                for (int d = 0; d < 6; d++)
+                {
+                    Hex there = petals[p].Neighbor((HexDirection)d);
+                    stepUp[p * 6 + d] = petals.IndexOf(there.Parent) - 1;
+                    stepPetal[p * 6 + d] = there.Petal;
+                }
+            for (int level = 2; level <= deepest; level++)
+            {
+                int[] up = tables[level - 1];
+                int size = checked((int)CountAt(level));
+                var table = new int[size * 6];
+                for (int n = 0; n < size; n++)
+                {
+                    int parent = n / 7, from = n % 7 * 6;
+                    for (int d = 0; d < 6; d++)
+                    {
+                        int step = stepUp[from + d];
+                        table[n * 6 + d] = (step < 0 ? parent : up[parent * 6 + step]) * 7 + stepPetal[from + d];
+                    }
+                }
+                tables[level] = table;
+            }
+            return tables;
+        }
+
         public PlanetCell Parent(PlanetCell cell) => new PlanetCell(cell.Level - 1, cell.Hex.Parent);
 
         public PlanetCell Child(PlanetCell cell, int petal) => new PlanetCell(cell.Level + 1, cell.Hex.Child(petal));

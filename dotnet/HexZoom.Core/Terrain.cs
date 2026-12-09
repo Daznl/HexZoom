@@ -11,7 +11,45 @@ namespace HexZoom
 
     public enum Land
     {
-        DeepWater, Water, ShallowWater, Sand, Dunes, LowLand, Land, Hill, HighLand, Mountain, Peak, IceCap, Forest, Swamp
+        DeepWater, Water, ShallowWater, Sand, Dunes, LowLand, Land, Hill, HighLand, Mountain, Peak, IceCap, Forest, Swamp,
+        Jungle, Tundra
+    }
+
+    /// <summary>What lies under a hex, from the rocks it's made of (see WorldMap). Better ones come later in the list.</summary>
+    public enum Resource { None, Marble, Salt, Coal, Iron, Tin, Copper, Oil, Silver, Gold, Gems }
+
+    /// <summary>What water covers a hex. A dry lake is the floor of a basin the rain can't fill: land, often salty.</summary>
+    public enum WaterKind { None, Ocean, Lake, DryLake }
+
+    /// <summary>Everything the generator worked out about one hex, besides its land.</summary>
+    public readonly struct Ground
+    {
+        /// <summary>Metres above sea level of the ground, or of the bottom of the sea or lake.</summary>
+        public int Height { get; }
+        /// <summary>Metres above sea level of the water's surface: 0 for the sea, a lake's own level, or the ground.</summary>
+        public int Surface { get; }
+        public WaterKind Water { get; }
+        /// <summary>Average over the year, in tenths of a degree Celsius.</summary>
+        public int Temperature { get; }
+        /// <summary>Rain and snow in a year, in millimetres.</summary>
+        public int Rain { get; }
+        /// <summary>Which of the 6 sides a river runs through (bit d for direction d), 0 if none.</summary>
+        public int RiverSides { get; }
+        /// <summary>0 a stream, 1 a river, 2 a big river, 3 a great river. Only means something if RiverSides isn't 0.</summary>
+        public int RiverSize { get; }
+        public Resource Resource { get; }
+
+        public Ground(int height, int surface, WaterKind water, int temperature, int rain, int river, Resource resource)
+        {
+            Height = height;
+            Surface = surface;
+            Water = water;
+            Temperature = temperature;
+            Rain = rain;
+            RiverSides = river & 63;
+            RiverSize = river >> 6;
+            Resource = resource;
+        }
     }
 
     public readonly struct Terrain
@@ -99,6 +137,26 @@ namespace HexZoom
                 [(Biome.Swamp, Altitude.High, HighLow.Low)] = new[] { (Land.LowLand, 60), (Land.Swamp, 40) },
                 [(Biome.Swamp, Altitude.High, HighLow.High)] = new[] { (Land.LowLand, 50), (Land.Forest, 30), (Land.Land, 20) },
             };
+
+        /// <summary>The biome a generated land belongs to, for edits that start from it.</summary>
+        public static Biome BiomeOf(Land land) => land switch
+        {
+            Land.DeepWater or Land.Water or Land.ShallowWater => Biome.Water,
+            Land.Sand or Land.Dunes => Biome.Desert,
+            Land.Hill or Land.HighLand or Land.Mountain or Land.Peak or Land.IceCap => Biome.Mountain,
+            Land.Forest or Land.Jungle => Biome.Forest,
+            Land.Swamp => Biome.Swamp,
+            _ => Biome.Plains,
+        };
+
+        /// <summary>A generated land's altitude: for water how deep (Low is deep), for land how high the ground is.</summary>
+        public static Altitude AltitudeOf(Land land, int height) => land switch
+        {
+            Land.DeepWater => Altitude.Low,
+            Land.Water => Altitude.Middle,
+            Land.ShallowWater => Altitude.High,
+            _ => height < 300 ? Altitude.Low : height < 1500 ? Altitude.Middle : Altitude.High,
+        };
 
         public static IReadOnlyList<(Land Land, int Weight)> Options(Biome biome, Altitude altitude, HighLow highLow) =>
             Weights[(biome, altitude, highLow)];

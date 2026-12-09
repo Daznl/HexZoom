@@ -26,14 +26,43 @@ public static class PngMap
         Land.Peak => (0x6d, 0x77, 0x83),
         Land.IceCap => (0xd3, 0xf3, 0xfb),
         Land.Forest => (0x40, 0x69, 0x37),
-        _ => (0x55, 0x57, 0x2d)
+        Land.Swamp => (0x55, 0x57, 0x2d),
+        Land.Jungle => (0x2a, 0x6b, 0x2a),
+        _ => (0x9a, 0xa5, 0x8c) // Tundra
     };
 
+    private static readonly (int Height, (byte R, byte G, byte B) Colour)[] Tints =
+    {
+        (0, (70, 130, 60)), (300, (130, 165, 85)), (900, (190, 180, 110)), (1800, (165, 120, 75)), (3000, (125, 95, 80)),
+        (4200, (200, 200, 200)), (5500, (250, 250, 250)),
+    };
+
+    /// <summary>For the height map: green lowland through brown hills to white peaks; the sea darker the deeper.</summary>
+    private static (byte R, byte G, byte B) Tint(Ground ground, Land land)
+    {
+        if (ground.Water == WaterKind.Lake) return (70, 150, 200);
+        if (ground.Water == WaterKind.Ocean || land <= Land.ShallowWater)
+        {
+            double deep = Math.Clamp(-ground.Height / 5000.0, 0, 1);
+            return ((byte)(60 - 45 * deep), (byte)(130 - 95 * deep), (byte)(190 - 110 * deep));
+        }
+        if (ground.Water == WaterKind.DryLake) return (225, 215, 190);
+        int h = ground.Height;
+        for (int i = 1; i < Tints.Length; i++)
+        {
+            if (h > Tints[i].Height) continue;
+            double t = Math.Clamp((h - Tints[i - 1].Height) / (double)(Tints[i].Height - Tints[i - 1].Height), 0, 1);
+            var (a, b) = (Tints[i - 1].Colour, Tints[i].Colour);
+            return ((byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
+        }
+        return Tints[^1].Colour;
+    }
+
     /// <summary>The whole planet laid out flat. Opposite edges are really joined.</summary>
-    public static byte[] Flat(HexWorld world, int level, int size)
+    public static byte[] Flat(HexWorld world, int level, int size, bool height)
     {
         double scale = (2 * world.Radius + 1.6) / size;
-        return Draw(world, level, size, size, (x, y) =>
+        return Draw(world, level, size, size, height, 1 / scale, (x, y) =>
         {
             var spot = new Complex((x - size / 2.0) * scale, (size / 2.0 - y) * scale);
             Hex hex = Hex.At(spot * Complex.Pow(new Hex(2, 1).Position, level - 1));
@@ -42,10 +71,10 @@ public static class PngMap
     }
 
     /// <summary>The planet on a ball, showing this far from a spot.</summary>
-    public static byte[] Ball(HexWorld world, int level, Complex centre, double reach, int size)
+    public static byte[] Ball(HexWorld world, int level, Complex centre, double reach, int size, bool height)
     {
         double ball = world.Planet.BallRadius, half = ball * Math.Sin(reach / ball) * 1.04;
-        return Draw(world, level, size, size, (x, y) =>
+        return Draw(world, level, size, size, height, size / 2.0 / half, (x, y) =>
         {
             var seen = new Complex((x / size * 2 - 1) * half, (1 - y / size * 2) * half);
             double across = seen.Magnitude / ball;
@@ -53,10 +82,15 @@ public static class PngMap
         });
     }
 
-    private sealed record Look((byte R, byte G, byte B) Colour, PlanetCell[] Chain);
+    private sealed record Look((byte R, byte G, byte B) Colour, PlanetCell[] Chain, int River);
 
-    private static byte[] Draw(HexWorld world, int level, int width, int height, Func<double, double, Complex?> spotAt)
+    /// <summary>scale is how many pixels a level 1 hex is across, near the middle.</summary>
+    private static byte[] Draw(HexWorld world, int level, int width, int height, bool heights, double scale,
+        Func<double, double, Complex?> spotAt)
     {
+        WorldMap map = world.Map;
+        int[] nb = level <= WorldMap.Deepest ? map.Neighbours[level] : Array.Empty<int>();
+        int[]? surfaces = level <= WorldMap.Deepest ? map.Surfaces[level] : null;
         var looks = new Dictionary<PlanetCell, Look>();
         Land[]? lands = null; // the whole level at once, once a picture needs more than a few hexes
         Look LookOf(PlanetCell cell)
@@ -66,8 +100,26 @@ public static class PngMap
             chain[level - 1] = cell;
             for (int i = level - 2; i >= 0; i--) chain[i] = world.Planet.Parent(chain[i + 1]);
             if (lands == null && looks.Count > 2000 && world.Planet.CountAt(level) <= 1_000_000) lands = world.LandsOn(level);
-            Land land = lands != null ? lands[world.Planet.NumberOf(cell)] : world.TerrainAt(cell).Land;
-            return looks[cell] = new Look(Colour(land), chain);
+            long number = world.Planet.NumberOf(cell);
+            Land land = lands != null ? lands[number] : world.TerrainAt(cell).Land;
+            var colour = Colour(land);
+            int river = 0;
+            if (surfaces != null)
+            {
+                Ground ground = map.GroundAt(level, number);
+                river = ground.RiverSides == 0 || land <= Land.ShallowWater ? 0 : map.Rivers[level][number];
+                if (heights)
+                {
+                    // Lit from the upper left of the level's own grid: darker where the ground rises that way.
+                    int n = (int)number;
+                    int rise = surfaces[nb[n * 6 + 2]] + surfaces[nb[n * 6 + 3]] - surfaces[nb[n * 6]] - surfaces[nb[n * 6 + 5]];
+                    double light = ground.Water is WaterKind.Ocean or WaterKind.Lake ? 1
+                        : Math.Clamp(1 - rise / 2500.0 * Math.Pow(7, (level - 3) / 2.0), 0.55, 1.3);
+                    var tint = Tint(ground, land);
+                    colour = ((byte)Math.Min(255, tint.R * light), (byte)Math.Min(255, tint.G * light), (byte)Math.Min(255, tint.B * light));
+                }
+            }
+            return looks[cell] = new Look(colour, chain, river);
         }
 
         var spots = new Complex?[width * height];
@@ -93,7 +145,10 @@ public static class PngMap
                 foreach (int other in new[] { x + 1 < width ? y * width + x + 1 : -1, y + 1 < height ? (y + 1) * width + x : -1 })
                     if (here != null && other >= 0 && grid[other] is { } there && there != here)
                         dark = Math.Max(dark, EdgeStrength(here, there));
-                Put(x, y, here == null ? Outside : Darken(here.Colour, dark));
+                var colour = here == null ? Outside : Darken(here.Colour, dark);
+                if (here != null && here.River != 0 && spots[y * width + x] is { } spot && RiverAt(spot, level, here.River, scale))
+                    colour = (40, 90, 210);
+                Put(x, y, colour);
             }
 
         foreach (var (key, edit) in world.Edits)
@@ -110,6 +165,26 @@ public static class PngMap
                     if (x * x + y * y <= 64) Put(best % width + x, best / width + y, x * x + y * y <= 30 ? ((byte)220, (byte)40, (byte)50) : ((byte)255, (byte)255, (byte)255));
         }
         return Encode(pixels, width, height);
+    }
+
+    /// <summary>
+    /// Whether a spot is on a river: rivers run from the middle of a hex to the middle of each side in its river's bits,
+    /// wider for bigger rivers, and never thinner than a pixel.
+    /// </summary>
+    private static bool RiverAt(Complex spot, int level, int river, double pixels)
+    {
+        Complex p = spot * Complex.Pow(new Hex(2, 1).Position, level - 1);
+        Complex off = p - Hex.At(p).Position;
+        double hexPixels = pixels / Math.Pow(7, (level - 1) / 2.0);
+        double width = Math.Max(new[] { 0.05, 0.08, 0.12, 0.17 }[river >> 6], 0.6 / hexPixels);
+        for (int d = 0; d < 6; d++)
+        {
+            if ((river & 1 << d) == 0) continue;
+            Complex end = new Hex(0, 0).Neighbor((HexDirection)d).Position * 0.5;
+            double t = Math.Clamp((off.Real * end.Real + off.Imaginary * end.Imaginary) / 0.25, 0, 1);
+            if ((off - end * t).Magnitude < width) return true;
+        }
+        return false;
     }
 
     /// <summary>The bigger the hexes that meet here, the darker the line between them.</summary>

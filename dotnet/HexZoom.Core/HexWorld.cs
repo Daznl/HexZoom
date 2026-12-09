@@ -50,11 +50,8 @@ namespace HexZoom
         public const int SmoothLevel = 4;
 
         /// <summary>
-        /// Level 1 and 2 come from the map: biome and altitude. Level 3 rolls high or low ground, and level 4 the land
-        /// type. Near the edge of a level 2 hex, levels 3 and 4 sometimes take after the neighbour across that edge,
-        /// so borders and coasts get ragged as you zoom in, and level 4 puts beaches and shallows along the shore.
-        /// Then level 4 is smoothed: a hex almost alone among its neighbours joins them, twice over.
-        /// Deeper levels inherit. Edits override all of that, and the deepest edit wins.
+        /// The land comes from the generated world (see <see cref="WorldMap"/>), and edits override it: the deepest edit wins.
+        /// Inside a biome, altitude or high/low edit, land is rolled from those the old way instead, and smoothed.
         /// </summary>
         public Terrain TerrainAt(HexAddress address)
         {
@@ -63,6 +60,9 @@ namespace HexZoom
                 return terrain;
             return new Terrain(terrain.Biome, terrain.Altitude, terrain.HighLow, SmoothedLand(cell));
         }
+
+        /// <summary>The height, water, weather, river and resource the generator worked out for a hex. Edits don't change them.</summary>
+        public Ground GroundAt(HexAddress address) => Map.GroundAt(address.Level, Planet.NumberOf(Planet.Find(address)!.Value));
 
         /// <summary>
         /// A level 4 hex's land after both smoothing passes. The second pass looks at the first pass's answers for the
@@ -144,8 +144,8 @@ namespace HexZoom
         }
 
         /// <summary>
-        /// Everything but the smoothing. fixedLand says the land isn't smoothed: it was painted, its biome, altitude or
-        /// high/low was edited, or it's a beach or shallows made by the shore.
+        /// Everything but the smoothing. fixedLand says the land isn't smoothed: it's generated or painted. Only land rolled
+        /// inside a biome, altitude or high/low edit is.
         /// </summary>
         private Terrain RawTerrainAt(HexAddress address, out bool fixedLand)
         {
@@ -154,91 +154,49 @@ namespace HexZoom
             Altitude? altitude = null;
             HighLow? highLow = null;
             Land? rolled = null, painted = null;
-            bool edited = false; // the biome, altitude or high/low was edited, so the map is left alone
-            bool borrowed = false;
-            bool shored = false; // the shore made it a beach or shallows
-            int region = 0; // the level 2 hex it's in
+            bool edited = false; // a biome, altitude or high/low edit applies, so the land is rolled from those
 
             for (int level = 1; level <= address.Level; level++)
             {
                 HexAddress at = address.AncestorAt(level);
                 ulong random = Random(at);
-                int facing = -1;
-                if (level == 1)
-                {
-                    biome = map.SummaryBiomes[at.Root];
-                    altitude = map.SummaryAltitudes[at.Root];
-                }
-                else if (level == 2)
-                {
-                    region = at.Root * 7 + (at.Petals[0] - '0');
-                    if (!edited) (biome, altitude) = (map.Biomes[region], map.Altitudes[region]);
-                }
-                else if (level == 3)
-                {
-                    facing = WorldMap.FacingAt3[at.Petals[1] - '0'];
-                    if (!edited && facing >= 0 && Percent(random, 32) < 30)
-                    {
-                        int across = map.Neighbours[region * 6 + facing];
-                        (biome, altitude, borrowed) = (map.Biomes[across], map.Altitudes[across], true);
-                    }
-                    highLow ??= (HighLow)((random >> 20) % 2);
-                }
-                else if (level == 4)
-                {
-                    facing = WorldMap.FacingAt4[(at.Petals[1] - '0') * 7 + (at.Petals[2] - '0')];
-                    if (!edited && !borrowed && facing >= 0 && Percent(random, 32) < 25)
-                    {
-                        int across = map.Neighbours[region * 6 + facing];
-                        (biome, altitude) = (map.Biomes[across], map.Altitudes[across]);
-                    }
-                }
-
-                bool changed = level == 4;
+                if (level == 3) highLow ??= (HighLow)((random >> 20) % 2);
+                bool here = false;
                 HexEdit? edit = EditAt(at);
                 if (edit != null)
                 {
                     if (edit.Biome != null || edit.Altitude != null || edit.HighLow != null)
                     {
+                        if (!edited)
+                        {
+                            long number = Planet.NumberOf(Planet.Find(at)!.Value);
+                            Land made = map.LandAt(level, number);
+                            biome = TerrainRules.BiomeOf(made);
+                            altitude = TerrainRules.AltitudeOf(made, map.GroundAt(level, number).Height);
+                        }
                         biome = edit.Biome ?? biome;
                         altitude = edit.Altitude ?? altitude;
                         highLow = edit.HighLow ?? highLow;
                         painted = null;
-                        edited = true;
-                        changed = changed || level > 4;
+                        edited = here = true;
                     }
                     painted = edit.Land ?? painted;
                 }
-                if (changed)
-                {
-                    rolled = TerrainRules.Roll(biome, altitude!.Value, highLow!.Value, random);
-                    if (level == 4 && !edited && facing >= 0)
-                    {
-                        Land shore = Shore(rolled.Value, biome, map, map.Neighbours[region * 6 + facing], random);
-                        shored = shore != rolled;
-                        rolled = shore;
-                    }
-                }
+                if (edited && (level == SmoothLevel || (here && level > SmoothLevel)))
+                    rolled = TerrainRules.Roll(biome, altitude!.Value, highLow ?? HighLow.Low, random);
             }
-            fixedLand = painted != null || edited || shored;
-            return new Terrain(biome, altitude, highLow, painted ?? rolled ?? TerrainRules.Overview(biome, altitude));
-        }
+            fixedLand = painted != null || !edited;
+            if (edited) return new Terrain(biome, altitude, highLow, painted ?? rolled ?? TerrainRules.Overview(biome, altitude));
 
-        /// <summary>Beaches on land that faces the sea, and shallows on water that faces land.</summary>
-        private static Land Shore(Land land, Biome biome, WorldMap map, int across, ulong random)
-        {
-            bool water = land <= Land.ShallowWater, acrossIsWater = map.Biomes[across] == Biome.Water;
-            if (water && !acrossIsWater) return Land.ShallowWater;
-            if (!water && acrossIsWater && !map.Lakes[across] && biome is Biome.Plains or Biome.Forest or Biome.Desert && Percent(random, 40) < 70)
-                return Land.Sand;
-            return land;
+            long n = Planet.NumberOf(Planet.Find(address)!.Value);
+            Land land = map.LandAt(address.Level, n);
+            return new Terrain(TerrainRules.BiomeOf(land), TerrainRules.AltitudeOf(land, map.GroundAt(address.Level, n).Height), null,
+                painted ?? land);
         }
-
-        private static int Percent(ulong random, int shift) => (int)((random >> shift) % 100);
 
         private WorldMap? _map;
 
-        /// <summary>The generated continents, seas and mountains. Made when first needed.</summary>
+        /// <summary>The generated world: rock, water, weather and land. Made when first needed.</summary>
         public WorldMap Map => _map != null && _map.Seed == Seed && _map.Radius == Radius ? _map : _map = new WorldMap(Seed, Planet);
 
         private ulong Random(HexAddress address)

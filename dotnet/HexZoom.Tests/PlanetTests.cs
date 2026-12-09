@@ -122,27 +122,81 @@ public class WorldTests
     }
 
     [Fact]
-    public void The_map_has_continents_seas_islands_lakes_and_mountains()
+    public void The_world_has_seas_mountains_rivers_lakes_and_resources()
     {
         var world = new HexWorld { Radius = 20, Seed = 5 };
         WorldMap map = world.Map;
-        var level2 = world.Planet.AllAt(2).Select(h => world.TerrainAt(h.Address)).ToList();
-        Assert.InRange(level2.Count(t => t.IsWater) / (double)level2.Count, 0.55, 0.72);
-        Assert.Contains(map.Territories, t => t.IsIsland);
-        Assert.Contains(map.Territories, t => t.Biome == Biome.Mountain);
-        Assert.Contains(level2, t => t.Land == Land.Peak);
-        Assert.Contains(map.Lakes, lake => lake);
-        Assert.Equal(map.Count, level2.Count);
-        for (int c = 0; c < map.Count; c++)
+        int sim = WorldMap.SimLevel;
+        WaterKind[] waters = map.Waters[sim];
+        Assert.InRange(waters.Count(w => w == WaterKind.Ocean) / (double)waters.Length, 0.55, 0.75);
+        Assert.Contains(WaterKind.Lake, waters);
+        Assert.Contains(Land.Peak, map.Lands[sim]);
+        Assert.Contains(Land.Mountain, map.Lands[sim]);
+        Assert.Contains(Land.Forest, map.Lands[sim]);
+        Assert.True(map.Resources[sim].Distinct().Count() >= 8);
+        Assert.True(map.Heights[sim].Max() > 4000 && map.Heights[sim].Min() < -4000);
+        // The land on every level matches what TerrainAt says, with no edits.
+        for (int level = 1; level <= 3; level++)
         {
-            bool water = map.Biomes[c] == Biome.Water;
-            var around = Enumerable.Range(0, 6).Select(d => map.Neighbours[c * 6 + d]).ToList();
-            // Sea goes shallow, then deeper, away from the shore.
-            if (water && !map.Lakes[c] && around.Any(n => map.Biomes[n] != Biome.Water)) Assert.Equal(Altitude.High, map.Altitudes[c]);
-            if (water && map.Altitudes[c] == Altitude.Low) Assert.All(around, n => Assert.Equal(Biome.Water, map.Biomes[n]));
-            // Neighbours really are next to each other, both ways round.
-            Assert.All(around, n => Assert.Contains(c, Enumerable.Range(0, 6).Select(d => map.Neighbours[n * 6 + d])));
-            if (map.Owner[c] != WorldMap.Sea && !water) Assert.False(map.Territories[map.Owner[c]].IsIsland && around.Any(n => map.Owner[n] != WorldMap.Sea && !map.Territories[map.Owner[n]].IsIsland && map.Biomes[n] != Biome.Water));
+            Land[] lands = world.LandsOn(level);
+            Assert.Equal(map.Lands[level], lands);
+        }
+        // Sea is water, land isn't, on every level.
+        for (int level = 1; level <= WorldMap.Deepest; level++)
+            for (int n = 0; n < map.Lands[level].Length; n++)
+                Assert.Equal(map.Waters[level][n] is WaterKind.Ocean or WaterKind.Lake, map.Lands[level][n] <= Land.ShallowWater);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(5)]
+    public void Neighbour_tables_match_the_planet(int radius)
+    {
+        var planet = new Planet(radius);
+        int[][] tables = planet.NeighbourTables(4);
+        for (int level = 1; level <= 4; level++)
+            foreach (var (_, cell) in planet.AllAt(level).Where((_, i) => i % 13 == 0))
+            {
+                long n = planet.NumberOf(cell);
+                var expected = planet.Neighbors(cell).Select(planet.NumberOf).ToArray();
+                Assert.Equal(expected, Enumerable.Range(0, 6).Select(d => (long)tables[level][n * 6 + d]).ToArray());
+            }
+    }
+
+    [Theory]
+    [InlineData(3, 1)]
+    [InlineData(20, 42)]
+    public void Rivers_run_downhill_and_join_up(int radius, int seed)
+    {
+        WorldMap map = new HexWorld { Radius = radius, Seed = seed }.Map;
+        int sim = WorldMap.SimLevel;
+        int[] down = map.Downstream;
+        int[] surfaces = map.Surfaces[sim];
+        int rivers = 0;
+        for (int c = 0; c < down.Length; c++)
+        {
+            if (down[c] < 0) continue;
+            rivers++;
+            // Each river runs downhill (or along the flat) until it reaches water, or a lake basin where it's used up.
+            int at = c;
+            for (int steps = 0; down[at] >= 0; steps++)
+            {
+                Assert.True(steps < down.Length, "a river goes round in circles");
+                if (map.Waters[sim][at] == WaterKind.None) Assert.True(surfaces[down[at]] <= surfaces[at], $"{at} flows uphill");
+                at = down[at];
+            }
+            Assert.True(map.Waters[sim][at] != WaterKind.None || map.Rivers[sim][at] != 0);
+        }
+        Assert.True(rivers > 0);
+        // Every river side on every level meets the same side of the hex next door.
+        for (int level = 1; level <= WorldMap.Deepest; level++)
+        {
+            int[] nb = map.Neighbours[level];
+            byte[] sides = map.Rivers[level];
+            for (int n = 0; n < sides.Length; n++)
+                for (int d = 0; d < 6; d++)
+                    if ((sides[n] & 1 << d) != 0) Assert.True((sides[nb[n * 6 + d]] & 1 << (d + 3) % 6) != 0, $"level {level} hex {n}");
         }
     }
 
@@ -167,15 +221,15 @@ public class WorldTests
         Assert.Equal(Land.Forest, world.TerrainAt(At("5-123")).Land);
         Assert.All(Inside(world, "5-1", 2).Where(a => a.ToString() != "5-123"), a => Assert.Equal(Land.Peak, world.TerrainAt(a).Land));
 
-        // Few hexes are left almost alone among neighbours that agree on something else.
+        // Inside the biome edit, few hexes are left almost alone among neighbours that agree on something else.
         int lone = 0;
-        foreach (var (_, cell) in planet.AllAt(4))
+        foreach (var (_, cell) in planet.AllAt(4).Where(h => h.Address.Root == 3))
         {
             Land own = lands[planet.NumberOf(cell)];
             var around = planet.Neighbors(cell).Select(n => lands[planet.NumberOf(n)]).ToList();
             if (around.Count(l => l == own) <= 1 && around.GroupBy(l => l).Max(g => g.Count()) >= 3) lone++;
         }
-        Assert.True(lone < planet.CountAt(4) / 50, $"{lone} lone hexes");
+        Assert.True(lone < 343 / 50, $"{lone} lone hexes");
     }
 
     [Fact]
