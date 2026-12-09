@@ -170,6 +170,11 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
    the plates press and, if up, by ruggedness noise. Then 1 + plates/5 hotspots, each a chain of 4 shrinking cones
    trailing behind its plate.
 4. **Sea level** (`FillWithWater`): 62-70 % of hexes end up below it; that level becomes 0.
+   **Islands** (`TidyIslands`, end of the land phase): every land patch smaller than a level 2 hex (7 hexes) is
+   either a volcano (peak over 500 m), grown into an island of 19 hexes (peak, a ring at 2/3 its height, a ring at
+   1/3), or a low speck, sunk to a shallow bank at -60 m. Patches are found first, sinks then grows (max), so order
+   doesn't matter. Before this, plate edges and hotspots left 60-90 one-hex specks per world. The owner's rule: the
+   land is built first, then the water phase (weather, rivers, erosion, lakes) works on it; don't add stages between.
 5. **Resources** (`PlaceResources`) by the rock's story, as listed in the README; salt on dry lake beds comes in step 8.
 6. **Weather** (`MakeWeather`): warmth at sea level 145 + noise (tenths of a degree, about -10 to 33 C), 6.5 C colder
    per km. On level 2, 48 rounds of wind carrying water: one prevailing direction per world, bent +-60 degrees where

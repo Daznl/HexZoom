@@ -91,6 +91,9 @@ namespace HexZoom
 
         private const int NoEdge = 0, Collision = 1, Andes = 2, Trench = 3, Arc = 4, Rift = 5, Ridge = 6, Passive = 7;
         private const int Reach = 8; // how far into a plate its edge is felt, in level 3 hexes
+        // Land patches smaller than this many hexes (a level 2 hex) are tidied: volcanoes whose peak stands over IslandPeak
+        // metres grow into islands, lower specks sink to a shallow bank Shoal metres down.
+        private const int IslandSize = 7, IslandPeak = 500, Shoal = -60;
 
         // Height in metres at 0, 1, 2 ... hexes from a plate edge, for each kind of edge, when the plates meet head on.
         private static readonly int[][] Profiles =
@@ -150,11 +153,15 @@ namespace HexZoom
                 Resources[level] = new Resource[size];
             }
 
+            // The land: plates, continents and the rock's height, then the sea poured in and the islands tidied, and what
+            // lies in the rock.
             GrowPlates();
             GrowContinents();
             int[] height = Raise();
             FillWithWater(height);
+            TidyIslands(height);
             PlaceResources(height);
+            // The water, working on that land: weather, rivers wearing it down, lakes, then land types from it all.
             MakeWeather(height);
             FindOcean(height);
             for (int pass = 0; pass < ErosionPasses; pass++) Erode(height);
@@ -408,6 +415,74 @@ namespace HexZoom
             Array.Sort(sorted);
             int sea = sorted[(int)((long)_n * WaterShare / 100)];
             for (int c = 0; c < _n; c++) height[c] -= sea;
+        }
+
+        /// <summary>
+        /// Plate edges and hotspots out at sea, and bumps off the coasts, leave specks of land too small to be islands. Each
+        /// patch of land smaller than a level 2 hex (7 hexes) is either a volcano, whose peak stands over IslandPeak metres:
+        /// it grows into a real island, its ground sloping from the peak to the sea over two rings round it (19 hexes); or
+        /// it is low, and sinks to a shallow bank. Patches are found before any change, so the order doesn't matter.
+        /// </summary>
+        private void TidyIslands(int[] height)
+        {
+            var patch = new int[_n];
+            Array.Fill(patch, -1);
+            var peaks = new List<int>();
+            var cells = new List<int>();
+            for (int start = 0; start < _n; start++)
+            {
+                if (height[start] <= 0 || patch[start] >= 0) continue;
+                cells.Clear();
+                cells.Add(start);
+                patch[start] = start;
+                for (int i = 0; i < cells.Count && cells.Count < IslandSize; i++)
+                    for (int d = 0; d < 6; d++)
+                    {
+                        int next = _nb[cells[i] * 6 + d];
+                        if (height[next] > 0 && patch[next] < 0)
+                        {
+                            patch[next] = start;
+                            cells.Add(next);
+                        }
+                    }
+                if (cells.Count >= IslandSize)
+                {
+                    // Big enough: mark the rest of it so it isn't looked at again.
+                    for (int i = 0; i < cells.Count; i++)
+                        for (int d = 0; d < 6; d++)
+                        {
+                            int next = _nb[cells[i] * 6 + d];
+                            if (height[next] > 0 && patch[next] < 0)
+                            {
+                                patch[next] = start;
+                                cells.Add(next);
+                            }
+                        }
+                    continue;
+                }
+                int peak = start;
+                foreach (int c in cells) if (height[c] > height[peak] || (height[c] == height[peak] && c < peak)) peak = c;
+                if (height[peak] > IslandPeak) peaks.Add(peak);
+                else foreach (int c in cells) height[c] = Shoal;
+            }
+            foreach (int peak in peaks)
+            {
+                int top = height[peak];
+                for (int d = 0; d < 6; d++)
+                {
+                    int ring = _nb[peak * 6 + d];
+                    for (int e = 0; e < 6; e++)
+                    {
+                        int outer = _nb[ring * 6 + e];
+                        height[outer] = Math.Max(height[outer], top / 3);
+                    }
+                }
+                for (int d = 0; d < 6; d++)
+                {
+                    int ring = _nb[peak * 6 + d];
+                    height[ring] = Math.Max(height[ring], top * 2 / 3);
+                }
+            }
         }
 
         /// <summary>
