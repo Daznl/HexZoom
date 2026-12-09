@@ -1,5 +1,5 @@
 extends Control
-## Hex Zoom: scroll to zoom through the levels, drag to roll the planet, click to inspect, pick a land to paint.
+## Hex Zoom: E and Q to zoom through the levels, drag to roll the planet, click to inspect, pick a land to paint.
 ## Hexes are Vector2i(number, level), as in Planet.
 
 const ROOT7 := 2.6457513
@@ -55,7 +55,7 @@ func _ready() -> void:
 	elif not world.create(randi() % 1000000):
 		return _fail("Couldn't save a new world to %s." % world.path)
 	_upload()
-	px = minf(size.x, size.y - 210.0) / 2.0
+	px = _whole_planet_px()
 	_target_px = px
 
 	var timer := Timer.new()
@@ -138,9 +138,23 @@ func hex_under(screen: Vector2) -> Vector2i:
 	return world.planet.at(roundi(level_shown()), spot) if spot.is_finite() else Vector2i.ZERO
 
 
-func zoom_by(factor: float, around: Vector2) -> void:
-	var largest := 320.0 * pow(ROOT7, world.planet.levels - 1) * world.planet.ball
-	_target_px = clampf(_target_px * factor, minf(size.x, size.y) * 0.25, largest)
+## How big the ball is when a level is fully in view (level 1.0, 2.0 and so on).
+func px_for(level: float) -> float:
+	return world.planet.ball * HEX_PX * pow(ROOT7, level - 1.0)
+
+
+## How big the ball is when all of it fits on the screen above the panels.
+func _whole_planet_px() -> float:
+	return minf(size.x, size.y - 210.0) / 2.0
+
+
+## Zooms in (step 1) or out (step -1) to the next whole level, so each level is shown on its own rather than
+## blended with the next. Out past level 1 shows the whole planet.
+func zoom_level(step: int, around: Vector2) -> void:
+	var now := 1.0 + log(_target_px / px_for(1.0)) / log(ROOT7)
+	var to := maxf(floorf(now + 0.01) + 1.0, 1.0) if step > 0 else ceilf(now - 0.01) - 1.0
+	if to > world.planet.levels: return
+	_target_px = px_for(to) if to >= 1.0 else minf(_whole_planet_px(), _target_px)
 	_anchor = around
 	_anchor_at = to_map(around)
 	_spinning = false
@@ -186,9 +200,7 @@ func _turn(by: Vector2) -> void:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouse: _mouse = event.position
 	if event is InputEventMouseButton:
-		if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP: zoom_by(1.25, event.position)
-		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN: zoom_by(0.8, event.position)
-		elif event.button_index == MOUSE_BUTTON_LEFT:
+		if event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
 				grab_focus() # also finishes typing a name, so do this before the selection changes
 				_spinning = false
@@ -216,8 +228,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	_spinning = false
 	if not event.pressed or _name.has_focus(): return
 	if event.keycode == KEY_Z and event.ctrl_pressed: _undo_last()
-	elif event.keycode == KEY_E: zoom_by(ROOT7, _mouse)
-	elif event.keycode == KEY_Q: zoom_by(1.0 / ROOT7, _mouse)
+	elif event.keycode == KEY_E: zoom_level(1, _mouse)
+	elif event.keycode == KEY_Q: zoom_level(-1, _mouse)
 	elif event.keycode == KEY_ESCAPE:
 		_pick_brush(LOOK)
 		selected = Vector2i.ZERO
@@ -336,7 +348,7 @@ func _build_ui() -> void:
 	_status.add_theme_font_size_override("font_size", 20)
 	var help := Label.new()
 	help.position = Vector2(16, 42)
-	help.text = "Scroll or E / Q to zoom   Drag or WASD to roll the planet   Click to inspect   Ctrl+Z to undo"
+	help.text = "E / Q to zoom   Drag or WASD to roll the planet   Click to inspect   Ctrl+Z to undo"
 	help.add_theme_font_size_override("font_size", 14)
 	for label: Label in [_status, help]:
 		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
