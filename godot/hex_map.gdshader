@@ -129,21 +129,36 @@ vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
 	vec3 colour = mix(BASE[land], picture.rgb, picture.a);
 	colour *= 0.94 + 0.12 * fract(sin(float(number) * 12.9898) * 43758.5453);
 
-	// Which of the six sides is nearest, and how many pixels away?
+	// Borders show the family tree. Every side is checked, not just the nearest, so corners where a thin border meets
+	// a thick one come out right. Hexes with the same parent get a faint line. Where the parents differ, the border is
+	// thicker the further up the two sides stay different, with a soft shadow inside it so each family reads as a tile.
+	float scale = clamp(hex_px / 150.0, 0.35, 1.0);
+	float line = 0.0;
+	float shadow = 0.0;
+	for (int s = 0; s < 6; s++) {
+		float e = (0.5 - dot(off, vec2(cos(float(s) * 1.0471976), sin(float(s) * 1.0471976)))) * hex_px;
+		if (e > 40.0) continue;
+		int other = number_of(h + PETALS[s + 1], on);
+		int apart = 0; // how many levels up the two sides are still in different hexes
+		for (int k = 1; k < on; k++) {
+			if (up(number, k) == up(other, k)) break;
+			apart = k;
+		}
+		if (on == 1) line = max(line, 0.5 * (1.0 - smoothstep(0.8, 1.9, e)));
+		else if (apart == 0) line = max(line, 0.22 * (1.0 - smoothstep(0.2, 1.2, e)));
+		else {
+			float a = float(apart);
+			float w = (1.0 + 1.25 * a) * scale;
+			line = max(line, min(0.55 + 0.12 * a, 0.88) * (1.0 - smoothstep(w - 0.5, w + 0.7, e)));
+			shadow = max(shadow, (0.1 + 0.05 * a) * (1.0 - smoothstep(w, w + (8.0 + 6.0 * a) * scale, e)));
+		}
+	}
+	colour *= (1.0 - shadow) * (1.0 - line);
+
+	// Which of the six sides is nearest, and how many pixels away? (For the hover and selection outlines.)
 	int side = int(round(atan(off.y, off.x) / 1.0471976) + 6.0) % 6;
 	float edge = (0.5 - dot(off, vec2(cos(float(side) * 1.0471976), sin(float(side) * 1.0471976)))) * hex_px;
 	int next = number_of(h + PETALS[side + 1], on);
-
-	// The further out the two sides stay different, the bigger the border.
-	int biggest = on;
-	for (int l = on; l > 1; l--) {
-		if (up(number, on - l + 1) == up(next, on - l + 1)) break;
-		biggest = l - 1;
-	}
-	int depth = on - biggest;
-	float thick = biggest == 1 ? 2.0 : 0.6 + 0.5 * float(depth);
-	float dark = biggest == 1 ? 0.75 : 0.28 + 0.14 * float(depth);
-	colour *= 1.0 - dark * (1.0 - smoothstep(thick - 0.5, thick + 0.7, edge));
 
 	if (hover.y > 0 && hover.y <= on) {
 		if (up(number, on - hover.y) == hover.x) {
