@@ -8,6 +8,24 @@ finished stages.
 **Engines:** Godot 4.6.3 standard build at `C:\Tools\Godot`, .NET 9 SDK. Python is `py` on this PC (`python` is the
 Microsoft Store stub).
 
+## Before anything else: poles were tried and dropped (2026-12-09)
+
+After this stage, a "sun" stage gave the planet a north and a south pole with climate belts. The owner had it
+**removed entirely**; `main` never had it. The work is kept, unpushed, on the local branch `sun-stage` (ring poles in
+`2383f36`, point poles in `c2c5672`, latitude from distances to the poles in `a677d61`, pole markers in `fbd032c`;
+its HANDOFF.md tells the whole story).
+
+Why it can't work as the owner wants: every hex has 6 neighbours, so the map is a doughnut (a hexagon whose opposite
+edges join), only drawn as a ball. On it every hex has **two** furthest points, so a north pole, a south pole and a
+third point X are all equally far apart. X lands on the equator as a big hot spot where the equator crosses itself,
+the caps and belts come out as triangles, and from the south pole the north pole is 20.5 level 1 hexes away in three
+directions but 41 (through X) in the opposite three, where a real ball of that size would give 26.4 every way. A pole
+ring instead was rejected ("it is a sphere"). Reshaping hexes doesn't help: the neighbour count, not the shape, makes
+it a doughnut. The owner understood this from a picture of the map laid out flat with its copies tiled round it.
+Only two things would give real poles, and neither was chosen: a map that wraps only east-west with the poles at its
+top and bottom edges (a fixed globe; squeezed hexes near the poles, no walking over them, a big rewrite), or 12
+pentagons (against the owner's rule). Don't propose poles again unless the owner asks.
+
 ## 0. Where this stage got to
 
 The owner asked for the world to be made the way a real one is: **altitude first**, a world built "with the intention
