@@ -167,18 +167,31 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
    by distance from a continent, plus noise. Each plate-edge hex takes the neighbour across it that presses hardest;
    every hex feels the nearest edge of its own plate (up to 8 steps) through a height profile per edge kind
    (`Profiles`: collision, Andes-type coastal range, trench, island arc, rift, ridge, passive), scaled by how hard
-   the plates press and, if up, by ruggedness noise. Then 1 + plates/5 hotspots, each a chain of 4 shrinking cones
-   trailing behind its plate.
-4. **Sea level** (`FillWithWater`): 62-70 % of hexes end up below it; that level becomes 0.
+   the plates press and, if up, by ruggedness noise. The island arc profile is a broad underwater ridge. Then
+   **volcanoes** (`Dome`, round parabolic domes measured by true distance, overlapping by max): 1 + plates/5 hotspots,
+   each a chain of 5 volcanoes 3 hexes apart trailing behind its plate, the youngest 4500-7500 m over the floor and
+   each older one a fifth lower (so the chain goes island, smaller islands, seamounts); each volcano is 2-4 domes of
+   radius 3-4, the extra vents 1-2 hexes off and 60-100 % as high. Along island arc crests (edge distance 1), 12 % of
+   hexes get a dome of radius 2-3, 1500-3500 m. Hexes under any dome are `_volcanic` (hard rock).
+4. **Sea level** (`FillWithWater`): 62-70 % of hexes end up below it; that level becomes 0. Mid-ocean ridge hexes
+   (not continental, not volcanic, within the profile) are kept at least 1000 m down (`RidgeTop`).
+   That ends the **land phase**; everything after is the **water phase** working on it (the owner's rule: build the
+   land first, then the water; don't add stages in between). Islands come only from the land's shape: there is no
+   step that stamps or removes them. (Before this, 1-hex profile peaks and hotspot cones left 60-90 specks per world;
+   a stamped 19-hex island fix was tried and rejected as "forced".)
 5. **Resources** (`PlaceResources`) by the rock's story, as listed in the README; salt on dry lake beds comes in step 8.
 6. **Weather** (`MakeWeather`): warmth at sea level 145 + noise (tenths of a degree, about -10 to 33 C), 6.5 C colder
    per km. On level 2, 48 rounds of wind carrying water: one prevailing direction per world, bent +-60 degrees where
    noise says; sea adds water (more when warm), land rains 12 % plus more the more the air climbs, giving back 35 %.
    Rain goes down to level 3, blurred once, more where the ground climbs into the wind.
-7. **Erosion**, 6 passes (`Drain`, `Gather`, `Erode`): priority flood from the ocean with a bucket queue (last in,
-   first out within a height, which both versions must keep), add up rain downstream, lower each hex towards its
+7. **Erosion**, 6 passes (`Drain`, `Gather`, `Erode`): priority flood from the ocean with a bucket queue (first in,
+   first out within a height, which both versions must keep: last in, first out made rivers zigzag across flat silted
+   basins), add up rain downstream, lower each hex towards its
    downstream neighbour by `sqrt(flow) * 12 / 100` per thousand (doubled under ice), implicitly from the sea up, never
    below sea level or its outlet; then silt fills every hollow half way (`Silting = 50`).
+   **Waves** (`WearCoasts`), 6 passes: land with 4+ open-sea neighbours loses 60 m per open side past 3 (half that
+   on volcanic rock), down to a -30 m bank. Low specks and spits go; volcanic islands stay. About 6-11 islands of 1-2
+   level 3 hexes are left per world (tall volcano peaks), against about 50 before.
 8. **Lakes and rivers** (`SettleWater`): hollows under 25 m deep fill with mud. Each deeper one compares the water
    flowing in with what evaporates off it (600 + 6 per tenth of a degree, per hex): enough, and it's full and
    overflows; not, and it's a salt lake filled in proportion, or a dry salt flat if under 8 m. Rain is added up again,
@@ -250,8 +263,8 @@ round-trip check must skip wall hits; space glow from the ray's closest approach
 ## 8. Gotchas
 
 - **Stale Release build:** `dotnet test` builds Debug, but parity.py runs the Release `hexzoom.exe`.
-- **The bucket queue in `Drain`** pops the most recently pushed hex of the lowest height first. Both versions must keep
-  that, or rivers and lakes come out different.
+- **The bucket queue in `Drain`** pops the earliest pushed hex of the lowest height first (`Queue` keeps a tail per
+  height). Both versions must keep that, or rivers and lakes come out different.
 - **Don't call `TerrainAt` for a whole level** in .NET: it walks the address and the edits each time. Use
   `LandsOn(level)`, or `world.Map` for generated values.
 - **GDScript packed arrays** are shared when assigned or passed (checked in 4.6: writing to a local copy taken from an

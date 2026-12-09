@@ -53,12 +53,15 @@ const RIFT := 5
 const RIDGE := 6
 const PASSIVE := 7
 const REACH := 8
+const CHAIN_LENGTH := 5 # a hotspot leaves a chain of this many volcanoes, each 3 hexes behind the last
+const ARC_VENTS := 120 # the chance, per thousand, of a volcano on each hex along an island arc's crest
+const RIDGE_TOP := -1000 # mid-ocean ridges stay at least this deep, unless a volcano stands on them
 const PROFILES: Array = [
 	[],
 	[4200, 4000, 3300, 2400, 1600, 900, 400, 150],
 	[2000, 3800, 2900, 1600, 700, 250],
 	[-2800, -1000, -250],
-	[1500, 3900, 1800, 400],
+	[1000, 2200, 2000, 1300, 500],
 	[-1000, -350, 350, 200],
 	[2200, 1300, 550, 150],
 	[1000, 450, 100]]
@@ -77,10 +80,17 @@ const DRY_SALT := 17
 const DETAIL_SALT := 18
 const DEPOSIT_SALT := 19
 const BEACH_SALT := 20
+const VOLCANO_SALT := 21
+const ARC_SALT := 22
 
 const EROSION_PASSES := 6
 const EROSION := 12
 const SILTING := 50
+# Waves: see WorldMap.WearCoasts.
+const WAVE_PASSES := 6
+const WAVE_CUT := 60
+const WAVE_FLOOR := -30
+const HARDNESS := 2
 
 var seed: int
 var radius: int
@@ -113,6 +123,7 @@ var _from_sea := PackedInt32Array()
 var _tectonic := PackedInt32Array()
 var _from_edge := PackedInt32Array()
 var _hotspot := PackedByteArray()
+var _volcanic := PackedByteArray() # under a volcano: hard rock the waves wear slowly
 var _warmth := PackedInt32Array()
 var _rain := PackedInt32Array()
 var _ocean := PackedByteArray()
@@ -143,17 +154,23 @@ func _init(world_seed: int, planet: Planet) -> void:
 		packed.resize(_n)
 	_continental.resize(_n)
 	_hotspot.resize(_n)
+	_volcanic.resize(_n)
 	_ocean.resize(_n)
 	_flow.resize(_n)
 
+	# The land: plates, continents, the rock's height and its volcanoes, then the sea poured in, and what lies in the
+	# rock.
 	_grow_plates()
 	_grow_continents()
 	var height := _raise()
 	height = _fill_with_water(height)
 	_place_resources(height)
+	# The water, working on that land: weather, rivers wearing it down, waves wearing the coasts, lakes, then land types
+	# from it all.
 	_make_weather(height)
 	_find_ocean(height)
 	for i in EROSION_PASSES: height = _erode(height)
+	height = _wear_coasts(height)
 	height = _settle_water(height)
 	_finish_level_3(height)
 	if deepest >= DEEPEST: _add_detail()
@@ -321,19 +338,70 @@ func _raise() -> PackedInt32Array:
 				if lift > 0: lift = lift * clampi(1000 + rugged[c], 250, 1600) / 1000
 		height[c] = ground + noise[c] + lift
 
+	# Volcanoes: see WorldMap.Raise.
+	var volcano := PackedInt32Array()
+	volcano.resize(_n)
 	var hotspots := 1 + plates.size() / 5
+	var volcano_salt := _salt(VOLCANO_SALT)
 	for i in hotspots:
 		var at := _below(_n)
-		var rise := 3000 + _below(2500)
+		var rise := 4500 + _below(3000)
 		var plate: Dictionary = plates[_plate[at]]
 		var behind: int = ((plate["heading"] + 6) % 12 + 1) / 2 % 6
-		for step in 4:
-			var cone := rise * (4 - step) / 4
-			height[at] += cone
-			_hotspot[at] = 1
-			for d in 6: height[_nb[at * 6 + d]] += cone / 3
-			at = _nb[_nb[at * 6 + behind] * 6 + behind]
+		for step in CHAIN_LENGTH:
+			var top := rise * (CHAIN_LENGTH - step) / CHAIN_LENGTH
+			var vents := 2 + HexWorld._shift(HexWorld._mix(volcano_salt ^ (i * 64 + step * 8)), 1) % 3
+			for v in vents:
+				var vent := HexWorld._mix(volcano_salt ^ (i * 64 + step * 8 + v + 1))
+				var more := HexWorld._mix(vent)
+				var most := HexWorld._mix(more)
+				var centre := at
+				var side := HexWorld._shift(vent, 1) % 6
+				var far := 0 if v == 0 else 1 + HexWorld._shift(more, 1) % 2
+				for s in far: centre = _nb[centre * 6 + side]
+				var high := top if v == 0 else top * (60 + HexWorld._shift(HexWorld._mix(most), 1) % 41) / 100
+				_dome(volcano, centre, 3 + HexWorld._shift(most, 1) % 2, high, true)
+			for s in 3: at = _nb[at * 6 + behind]
+	var arc_salt := _salt(ARC_SALT)
+	for c in _n:
+		if _tectonic[c] != ARC or _from_edge[c] != 1: continue
+		var key := HexWorld._mix(arc_salt ^ c)
+		var more := HexWorld._mix(key)
+		if HexWorld._shift(key, 1) % 1000 < ARC_VENTS:
+			_dome(volcano, c, 2 + HexWorld._shift(more, 1) % 2, 1500 + HexWorld._shift(HexWorld._mix(more), 1) % 2001, false)
+	for c in _n:
+		height[c] += volcano[c]
+		_volcanic[c] = 1 if volcano[c] > 0 else 0
 	return height
+
+
+## See WorldMap.Dome.
+@warning_ignore("integer_division")
+func _dome(volcano: PackedInt32Array, centre: int, radius: int, top: int, hotspot: bool) -> void:
+	var reach := radius * radius * 10000
+	var cells := PackedInt32Array([centre])
+	var xs := PackedInt32Array([0])
+	var ys := PackedInt32Array([0])
+	var steps := PackedInt32Array([0])
+	var seen := {centre: true}
+	var i := 0
+	while i < cells.size():
+		var away := xs[i] * xs[i] + ys[i] * ys[i]
+		if away < reach:
+			var lift := top * (reach - away) / reach
+			var cell := cells[i]
+			if lift > volcano[cell]: volcano[cell] = lift
+			if hotspot and lift * 2 >= top: _hotspot[cell] = 1
+		if steps[i] <= radius:
+			for d in 6:
+				var next := _nb[cells[i] * 6 + d]
+				if seen.has(next): continue
+				seen[next] = true
+				cells.append(next)
+				xs.append(xs[i] + SIDE_X[d])
+				ys.append(ys[i] + SIDE_Y[d])
+				steps.append(steps[i] + 1)
+		i += 1
 
 
 static func _edge_kind(press: int, mine: bool, theirs: bool, overrides: bool) -> int:
@@ -354,6 +422,11 @@ func _fill_with_water(height: PackedInt32Array) -> PackedInt32Array:
 	sorted.sort()
 	var sea := sorted[_n * water_share / 100]
 	for c in _n: height[c] -= sea
+	# Mid-ocean ridges stay deep under the sea, unless a volcano stands on one.
+	var ridge_reach: int = PROFILES[RIDGE].size()
+	for c in _n:
+		if _tectonic[c] == RIDGE and not _continental[c] and not _volcanic[c] and _from_edge[c] < ridge_reach:
+			height[c] = mini(height[c], RIDGE_TOP)
 	return height
 
 
@@ -490,6 +563,8 @@ func _drain(height: PackedInt32Array) -> Array:
 	var first := PackedInt32Array()
 	first.resize(top + 1)
 	first.fill(-1)
+	var last := PackedInt32Array()
+	last.resize(top + 1)
 	var next := PackedInt32Array()
 	next.resize(_n)
 	var reached := PackedByteArray()
@@ -505,8 +580,11 @@ func _drain(height: PackedInt32Array) -> Array:
 		reached[c] = 1
 		filled[c] = 0
 		down[c] = -1
-		next[c] = first[0]
-		first[0] = c
+		# Hexes at the same height come out first in, first out: see WorldMap.Queue.
+		next[c] = -1
+		if first[0] < 0: first[0] = c
+		else: next[last[0]] = c
+		last[0] = c
 	var at := 0
 	for i in _n:
 		while first[at] < 0: at += 1
@@ -521,9 +599,32 @@ func _drain(height: PackedInt32Array) -> Array:
 			var level := maxi(height[other], here)
 			filled[other] = level
 			down[other] = cell
-			next[other] = first[level]
-			first[level] = other
+			next[other] = -1
+			if first[level] < 0: first[level] = other
+			else: next[last[level]] = other
+			last[level] = other
 	return [filled, down, order]
+
+
+## See WorldMap.WearCoasts.
+@warning_ignore("integer_division")
+func _wear_coasts(height: PackedInt32Array) -> PackedInt32Array:
+	var cut := PackedInt32Array()
+	cut.resize(_n)
+	for wave in WAVE_PASSES:
+		if wave > 0: _find_ocean(height)
+		for c in _n:
+			cut[c] = 0
+			if height[c] <= 0: continue
+			var open := 0
+			for d in 6:
+				if _ocean[_nb[c * 6 + d]]: open += 1
+			if open <= 3: continue
+			cut[c] = WAVE_CUT * (open - 3) / (HARDNESS if _volcanic[c] else 1)
+		for c in _n:
+			if cut[c] > 0: height[c] = height[c] - cut[c] if height[c] > cut[c] else WAVE_FLOOR
+	_find_ocean(height)
+	return height
 
 
 func _gather(down: PackedInt32Array, order: PackedInt32Array) -> PackedInt64Array:

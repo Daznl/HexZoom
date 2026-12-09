@@ -80,6 +80,7 @@ namespace HexZoom
         private readonly int[] _fromSea; // steps from ocean floor, on a continent
         private readonly int[] _tectonic, _fromEdge; // what a plate edge did to each hex, and how far that edge is
         private readonly bool[] _hotspot;
+        private readonly bool[] _volcanic; // under a volcano: hard rock the waves wear slowly
         // The weather and the water
         private readonly int[] _warmth; // tenths of a degree at sea level
         private readonly int[] _rain;
@@ -91,6 +92,10 @@ namespace HexZoom
 
         private const int NoEdge = 0, Collision = 1, Andes = 2, Trench = 3, Arc = 4, Rift = 5, Ridge = 6, Passive = 7;
         private const int Reach = 8; // how far into a plate its edge is felt, in level 3 hexes
+        // A hotspot leaves a chain of this many volcanoes, each 3 hexes behind the last.
+        private const int ChainLength = 5;
+        private const int ArcVents = 120; // the chance, per thousand, of a volcano on each hex along an island arc's crest
+        private const int RidgeTop = -1000; // mid-ocean ridges stay at least this deep, unless a volcano stands on them
 
         // Height in metres at 0, 1, 2 ... hexes from a plate edge, for each kind of edge, when the plates meet head on.
         private static readonly int[][] Profiles =
@@ -99,7 +104,7 @@ namespace HexZoom
             new[] { 4200, 4000, 3300, 2400, 1600, 900, 400, 150 },    // two continents crumple: a range with a plateau behind it
             new[] { 2000, 3800, 2900, 1600, 700, 250 },               // ocean floor dives under a continent: a coastal range
             new[] { -2800, -1000, -250 },                              // the diving side: a trench
-            new[] { 1500, 3900, 1800, 400 },                           // ocean floor dives under ocean floor: an island arc
+            new[] { 1000, 2200, 2000, 1300, 500 },                     // ocean floor dives under ocean floor: an island arc's ridge
             new[] { -1000, -350, 350, 200 },                           // a continent pulled apart: a rift valley with raised sides
             new[] { 2200, 1300, 550, 150 },                            // ocean floor pulled apart: a mid-ocean ridge
             new[] { 1000, 450, 100 },                                  // ocean floor pulling away from a continent
@@ -112,7 +117,7 @@ namespace HexZoom
 
         // Salts, so each kind of noise is different.
         private const int FertileSalt = 1, HeightSalt = 4, RuggedSalt = 7, WarmthSalt = 10, WindSalt = 13, ResourceSalt = 16,
-            DrySalt = 17, DetailSalt = 18, DepositSalt = 19, BeachSalt = 20;
+            DrySalt = 17, DetailSalt = 18, DepositSalt = 19, BeachSalt = 20, VolcanoSalt = 21, ArcSalt = 22;
 
         public WorldMap(int seed, Planet planet)
         {
@@ -130,6 +135,7 @@ namespace HexZoom
             _tectonic = new int[_n];
             _fromEdge = new int[_n];
             _hotspot = new bool[_n];
+            _volcanic = new bool[_n];
             _warmth = new int[_n];
             _rain = new int[_n];
             _ocean = new bool[_n];
@@ -150,14 +156,19 @@ namespace HexZoom
                 Resources[level] = new Resource[size];
             }
 
+            // The land: plates, continents, the rock's height and its volcanoes, then the sea poured in, and what lies in
+            // the rock.
             GrowPlates();
             GrowContinents();
             int[] height = Raise();
             FillWithWater(height);
             PlaceResources(height);
+            // The water, working on that land: weather, rivers wearing it down, waves wearing the coasts, lakes, then land
+            // types from it all.
             MakeWeather(height);
             FindOcean(height);
             for (int pass = 0; pass < ErosionPasses; pass++) Erode(height);
+            WearCoasts(height);
             SettleWater(height);
             FinishLevel3(height);
             AddDetail();
@@ -366,23 +377,81 @@ namespace HexZoom
                 height[c] = ground + noise[c] + lift;
             }
 
+            // Volcanoes. A hotspot under the crust builds one, then another as the plate drifts over it, so it leaves a chain
+            // of older ones behind, each lower as it wears down and sinks. Each is a broad dome, or a few overlapping ones
+            // from vents beside the first. Volcanoes also stand here and there along the crest of an island arc.
+            var volcano = new int[_n];
             int hotspots = 1 + Plates.Count / 5;
+            ulong volcanoSalt = Salt(VolcanoSalt);
             for (int i = 0; i < hotspots; i++)
             {
                 int at = _dice.Below(_n);
-                int rise = 3000 + _dice.Below(2500);
+                int rise = 4500 + _dice.Below(3000);
                 Plate plate = Plates[_plate[at]];
                 int behind = ((plate.Heading + 6) % 12 + 1) / 2 % 6; // the hex side nearest the way it came from
-                for (int step = 0; step < 4; step++)
+                for (int step = 0; step < ChainLength; step++)
                 {
-                    int cone = rise * (4 - step) / 4;
-                    height[at] += cone;
-                    _hotspot[at] = true;
-                    for (int d = 0; d < 6; d++) height[_nb[at * 6 + d]] += cone / 3;
-                    at = _nb[_nb[at * 6 + behind] * 6 + behind];
+                    int top = rise * (ChainLength - step) / ChainLength;
+                    int vents = 2 + Roll(Hash(volcanoSalt, i * 64 + step * 8), 3);
+                    for (int v = 0; v < vents; v++)
+                    {
+                        ulong vent = Hash(volcanoSalt, i * 64 + step * 8 + v + 1), more = HexWorld.Mix(vent), most = HexWorld.Mix(more);
+                        int centre = at, side = Roll(vent, 6), far = v == 0 ? 0 : 1 + Roll(more, 2);
+                        for (int s = 0; s < far; s++) centre = _nb[centre * 6 + side];
+                        Dome(volcano, centre, 3 + Roll(most, 2), v == 0 ? top : top * (60 + Roll(HexWorld.Mix(most), 41)) / 100, true);
+                    }
+                    for (int s = 0; s < 3; s++) at = _nb[at * 6 + behind];
                 }
             }
+            ulong arcSalt = Salt(ArcSalt);
+            for (int c = 0; c < _n; c++)
+            {
+                if (_tectonic[c] != Arc || _fromEdge[c] != 1) continue;
+                ulong key = Hash(arcSalt, c), more = HexWorld.Mix(key);
+                if (Roll(key, 1000) < ArcVents) Dome(volcano, c, 2 + Roll(more, 2), 1500 + Roll(HexWorld.Mix(more), 2001), false);
+            }
+            for (int c = 0; c < _n; c++)
+            {
+                height[c] += volcano[c];
+                _volcanic[c] = volcano[c] > 0;
+            }
             return height;
+        }
+
+        /// <summary>
+        /// Raises a round dome of rock, top metres high in the middle and sloping to nothing radius hexes out, where it is
+        /// higher than any dome already there. Hexes high on a hotspot's dome are marked as the hotspot's.
+        /// </summary>
+        private void Dome(int[] volcano, int centre, int radius, int top, bool hotspot)
+        {
+            long reach = radius * radius * 10000L;
+            // Out from the middle, keeping each hex's offset (times 100) and how many steps out it is.
+            var cells = new List<int> { centre };
+            var xs = new List<int> { 0 };
+            var ys = new List<int> { 0 };
+            var steps = new List<int> { 0 };
+            var seen = new HashSet<int> { centre };
+            for (int i = 0; i < cells.Count; i++)
+            {
+                long away = (long)xs[i] * xs[i] + (long)ys[i] * ys[i];
+                if (away < reach)
+                {
+                    int lift = (int)(top * (reach - away) / reach);
+                    int cell = cells[i];
+                    if (lift > volcano[cell]) volcano[cell] = lift;
+                    if (hotspot && lift * 2 >= top) _hotspot[cell] = true;
+                }
+                if (steps[i] > radius) continue;
+                for (int d = 0; d < 6; d++)
+                {
+                    int next = _nb[cells[i] * 6 + d];
+                    if (!seen.Add(next)) continue;
+                    cells.Add(next);
+                    xs.Add(xs[i] + SideX[d]);
+                    ys.Add(ys[i] + SideY[d]);
+                    steps.Add(steps[i] + 1);
+                }
+            }
         }
 
         private static int EdgeKind(int press, bool mine, bool theirs, bool overrides)
@@ -408,6 +477,10 @@ namespace HexZoom
             Array.Sort(sorted);
             int sea = sorted[(int)((long)_n * WaterShare / 100)];
             for (int c = 0; c < _n; c++) height[c] -= sea;
+            // Mid-ocean ridges stay deep under the sea, unless a volcano stands on one.
+            for (int c = 0; c < _n; c++)
+                if (_tectonic[c] == Ridge && !_continental[c] && !_volcanic[c] && _fromEdge[c] < Profiles[Ridge].Length)
+                    height[c] = Math.Min(height[c], RidgeTop);
         }
 
         /// <summary>
@@ -571,6 +644,7 @@ namespace HexZoom
             int top = 0;
             for (int c = 0; c < _n; c++) top = Math.Max(top, height[c]);
             var first = new int[top + 1];
+            var last = new int[top + 1];
             Array.Fill(first, -1);
             var next = new int[_n];
             var reached = new bool[_n];
@@ -580,8 +654,7 @@ namespace HexZoom
                 reached[c] = true;
                 filled[c] = 0;
                 down[c] = -1;
-                next[c] = first[0];
-                first[0] = c;
+                Queue(first, last, next, 0, c);
             }
             int at = 0;
             for (int i = 0; i < _n; i++)
@@ -598,10 +671,18 @@ namespace HexZoom
                     int level = Math.Max(height[other], filled[cell]);
                     filled[other] = level;
                     down[other] = cell;
-                    next[other] = first[level];
-                    first[level] = other;
+                    Queue(first, last, next, level, other);
                 }
             }
+        }
+
+        /// <summary>Puts a hex at the back of the queue for its height, so hexes at the same height come out first in, first out.</summary>
+        private static void Queue(int[] first, int[] last, int[] next, int level, int cell)
+        {
+            next[cell] = -1;
+            if (first[level] < 0) first[level] = cell;
+            else next[last[level]] = cell;
+            last[level] = cell;
         }
 
         /// <summary>Adds up the rain that falls upstream of each hex.</summary>
@@ -648,6 +729,35 @@ namespace HexZoom
         }
 
         private const int Silting = 50; // how much of a hollow fills with mud on each pass, as a percentage
+
+        // Waves: so many passes, each cutting this many metres per open side past three off land that sticks out to sea,
+        // a third as much off volcanic rock, down to a shallow bank this deep.
+        private const int WavePasses = 6, WaveCut = 60, WaveFloor = -30, Hardness = 2;
+
+        /// <summary>
+        /// Waves wear down land that sticks out into the sea: low specks, spits and headlands, more the more open sea is
+        /// round them. Hard volcanic rock wears a third as fast. Land worn below the sea becomes a shallow bank.
+        /// </summary>
+        private void WearCoasts(int[] height)
+        {
+            var cut = new int[_n];
+            for (int pass = 0; pass < WavePasses; pass++)
+            {
+                if (pass > 0) FindOcean(height);
+                for (int c = 0; c < _n; c++)
+                {
+                    cut[c] = 0;
+                    if (height[c] <= 0) continue;
+                    int open = 0;
+                    for (int d = 0; d < 6; d++) if (_ocean[_nb[c * 6 + d]]) open++;
+                    if (open <= 3) continue;
+                    cut[c] = WaveCut * (open - 3) / (_volcanic[c] ? Hardness : 1);
+                }
+                for (int c = 0; c < _n; c++)
+                    if (cut[c] > 0) height[c] = height[c] > cut[c] ? height[c] - cut[c] : WaveFloor;
+            }
+            FindOcean(height);
+        }
 
         /// <summary>
         /// Where the water ends up. A hollow fills to its rim and spills over, unless the sun takes the water away faster than
