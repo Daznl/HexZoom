@@ -167,8 +167,9 @@ All dice come from one SplitMix64 stream seeded with `Mix(Mix(seed) ^ 0xC0FFEE)`
   writes them back at the end. `not flags & EDITED` means `not (flags & EDITED)`. Integer overflow wraps, which
   SplitMix relies on; `_shift` and `_remainder` stand in for unsigned maths.
 - **The art is squashed:** each PixelLab tile fills its whole 64×64 square, so the shader stretches y by 0.866. Deeper
-  levels are turned against the art, so their corners fall outside the art's hexagon. The shader fills them from 80 %
-  of the way in.
+  Each picture turns with its hex, so every level is the one above turned 19.1°, pictures and all, as in the Unity
+  original. The owner wants it that way: never turn the art back to north-up (an early Godot version did, which
+  broke the spiralling look).
 - **`hexzoom map`** with no `--level` shows level 1 when level 2 has over 5,000 hexes; `find` and `list` search up
   to 500,000 hexes.
 - **Files without `Radius`** are read as radius 5 (from before it was saved), while `hexzoom new` and the game's new

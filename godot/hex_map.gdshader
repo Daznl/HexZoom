@@ -112,10 +112,8 @@ int up(int number, int levels) {
 }
 
 vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
-	vec2 turn = vec2(1.0, 0.0);
 	for (int i = 1; i < on; i++) {
 		p = times(p, ZOOM);
-		turn = times(turn, ZOOM / ROOT7);
 		hex_px /= ROOT7;
 	}
 	ivec2 h = hex_at(p);
@@ -123,14 +121,11 @@ vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
 	int number = number_of(h, on);
 	int land = min(land_of(number, on), LANDS - 1);
 
-	// Each level's grid is turned, but the art is turned back so mountains point north.
-	vec2 turned = times(off, vec2(turn.x, -turn.y));
+	// The art turns with its hex, as in the original: each level is the one above turned 19.1 degrees, pictures and all.
 	// The art fills its square with a hexagon squashed to fit, so stretch it back to a regular one.
-	vec2 uv = vec2(0.5) + vec2(turned.x, -turned.y * 0.866) * 0.98;
+	vec2 uv = vec2(0.5) + vec2(off.x, -off.y * 0.866) * 0.98;
 	float lod = max(0.0, log2(256.0 / hex_px));
 	vec4 picture = textureLod(art, vec3(uv, float(land)), lod);
-	// Deeper levels are turned against the art, so their corners poke out past its hexagon. Fill them from further in.
-	if (picture.a < 0.99) picture = mix(textureLod(art, vec3(vec2(0.5) + (uv - vec2(0.5)) * 0.8, float(land)), lod), picture, picture.a);
 	vec3 colour = mix(BASE[land], picture.rgb, picture.a);
 	colour *= 0.94 + 0.12 * fract(sin(float(number) * 12.9898) * 43758.5453);
 
