@@ -69,7 +69,7 @@ godot/
   hex_map.gdshader              works out each pixel's hex number itself; lands come from R8 textures by number
   main.gd                       uploads lands as 2048-wide R8 textures; art loaded nearest-neighbour to 256 px
   art/*.png                     PixelLab set, one per land, plus spare Jungle.png and Tundra.png
-  tests/drive.gd                plays the game; zooms with E/Q and checks each press lands on a whole level
+  tests/drive.gd                plays the game; changes level with E/Q and checks each press lands on a whole level
   tests/dump.gd                 prints every hex for parity.py; optional 2nd argument = deepest level
   tests/parity.py               5 worlds incl. radius 20 with edits, every hex on every level
 ```
@@ -174,7 +174,8 @@ All dice come from one SplitMix64 stream seeded with `Mix(Mix(seed) ^ 0xC0FFEE)`
   to 500,000 hexes.
 - **Files without `Radius`** are read as radius 5 (from before it was saved), while `hexzoom new` and the game's new
   worlds use 20.
-- **Zooming** is E/Q only; the mouse wheel does nothing. Each press snaps to the next whole level (`zoom_level` in
-  `main.gd`), so a level is never shown half-blended with the next. Q past level 1 shows the whole planet.
+- **Levels:** E and Q go down and up a level at once, with no zoom animation (`change_level` in `main.gd`). The new
+  level's hexes are the same size on screen and the spot under the mouse stays put, as in the Unity original. Q past
+  level 1 shows the whole planet. The mouse wheel does nothing.
 - **Drive test:** needs a real display. It paints and renames, so give it a copy of a world.
 - `user://world.json` (Godot's app data) is a radius 5 world the game made when launched without `--world`.

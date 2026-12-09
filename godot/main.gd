@@ -1,5 +1,5 @@
 extends Control
-## Hex Zoom: E and Q to zoom through the levels, drag to roll the planet, click to inspect, pick a land to paint.
+## Hex Zoom: E and Q to go down and up the levels, drag to roll the planet, click to inspect, pick a land to paint.
 ## Hexes are Vector2i(number, level), as in Planet.
 
 const ROOT7 := 2.6457513
@@ -16,10 +16,7 @@ var brush := LOOK
 var hover := Vector2i.ZERO
 var selected := Vector2i.ZERO
 
-var _target_px := 300.0
 var _spinning := true # until something is pressed
-var _anchor := Vector2.ZERO # the screen position that stays still while zooming
-var _anchor_at := Vector2.INF # what's there. INF means nothing but space.
 var _grabbed := Vector2.INF # the spot being dragged
 var _mouse := Vector2.ZERO
 var _mouse_over := false
@@ -56,7 +53,6 @@ func _ready() -> void:
 		return _fail("Couldn't save a new world to %s." % world.path)
 	_upload()
 	px = _whole_planet_px()
-	_target_px = px
 
 	var timer := Timer.new()
 	timer.wait_time = 0.5
@@ -148,22 +144,22 @@ func _whole_planet_px() -> float:
 	return minf(size.x, size.y - 210.0) / 2.0
 
 
-## Zooms in (step 1) or out (step -1) to the next whole level, so each level is shown on its own rather than
-## blended with the next. Out past level 1 shows the whole planet.
-func zoom_level(step: int, around: Vector2) -> void:
-	var now := 1.0 + log(_target_px / px_for(1.0)) / log(ROOT7)
+## Moves down (step 1) or up (step -1) a level straight away, without zooming: the new level's hexes are the same size
+## on screen, and the spot under the mouse stays put. Up from level 1 shows the whole planet.
+func change_level(step: int, around: Vector2) -> void:
+	_spinning = false
+	var now := 1.0 + log(px / px_for(1.0)) / log(ROOT7)
 	var to := maxf(floorf(now + 0.01) + 1.0, 1.0) if step > 0 else ceilf(now - 0.01) - 1.0
 	if to > world.planet.levels: return
-	_target_px = px_for(to) if to >= 1.0 else minf(_whole_planet_px(), _target_px)
-	_anchor = around
-	_anchor_at = to_map(around)
-	_spinning = false
+	var spot := to_map(around)
+	if not spot.is_finite(): # the mouse is out in space, so keep the middle of the screen still instead
+		around = size / 2.0
+		spot = to_map(around)
+	px = px_for(to) if to >= 1.0 else minf(_whole_planet_px(), px)
+	bring(spot, around)
 
 
 func _process(delta: float) -> void:
-	if not is_equal_approx(px, _target_px):
-		px = exp(lerpf(log(px), log(_target_px), 1.0 - exp(-12.0 * delta)))
-		bring(_anchor_at, _anchor)
 	if _spinning: cam = world.planet.way(Vector2.ZERO, cam + Vector2(-delta * 0.25, 0))
 
 	if not _name.has_focus():
@@ -192,7 +188,6 @@ func _process(delta: float) -> void:
 func _turn(by: Vector2) -> void:
 	_spinning = false
 	cam = world.planet.way(Vector2.ZERO, cam - Vector2(by.x, -by.y) / px * world.planet.ball)
-	_anchor_at = to_map(_anchor)
 
 
 # ---- Input ----
@@ -228,8 +223,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	_spinning = false
 	if not event.pressed or _name.has_focus(): return
 	if event.keycode == KEY_Z and event.ctrl_pressed: _undo_last()
-	elif event.keycode == KEY_E: zoom_level(1, _mouse)
-	elif event.keycode == KEY_Q: zoom_level(-1, _mouse)
+	elif event.keycode == KEY_E: change_level(1, _mouse)
+	elif event.keycode == KEY_Q: change_level(-1, _mouse)
 	elif event.keycode == KEY_ESCAPE:
 		_pick_brush(LOOK)
 		selected = Vector2i.ZERO
@@ -348,7 +343,7 @@ func _build_ui() -> void:
 	_status.add_theme_font_size_override("font_size", 20)
 	var help := Label.new()
 	help.position = Vector2(16, 42)
-	help.text = "E / Q to zoom   Drag or WASD to roll the planet   Click to inspect   Ctrl+Z to undo"
+	help.text = "E / Q to go down / up a level   Drag or WASD to roll the planet   Click to inspect   Ctrl+Z to undo"
 	help.add_theme_font_size_override("font_size", 14)
 	for label: Label in [_status, help]:
 		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))

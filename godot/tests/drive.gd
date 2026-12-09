@@ -42,34 +42,30 @@ func _play() -> void:
 
 	# The mouse wheel doesn't zoom.
 	var spot := main.size / 2.0 + Vector2(150, -90)
-	var size_before: float = main._target_px
+	var size_before: float = main.px
 	for i in 3: wheel(spot, MOUSE_BUTTON_WHEEL_UP)
 	for i in 2: wheel(spot, MOUSE_BUTTON_WHEEL_DOWN)
 	await wait(0.3)
-	check(main._target_px == size_before, "scrolling doesn't zoom")
+	check(main.px == size_before, "scrolling doesn't zoom")
 
-	# Zoom in on a spot with E: what's under the mouse must stay under the mouse.
+	# E goes down a level at once, without zooming, and what's under the mouse stays under the mouse.
 	move(spot)
 	var before: Vector2 = main.to_map(spot)
-	var presses := 0
-	while roundi(main.level_shown()) < 2 and presses < 5: # how big planets differ
-		key(KEY_E)
-		presses += 1
-		await wait(0.8)
+	key(KEY_E)
+	check(absf(main.level_shown() - 1.0) < 0.01, "E from the whole planet goes straight to level 1, got %s" % main.level_shown())
+	key(KEY_E)
+	check(absf(main.level_shown() - 2.0) < 0.01, "E goes straight to level 2, got %s" % main.level_shown())
 	var drift: float = main.world.planet.way(main.to_map(spot), before).length()
-	check(drift < 0.005, "zooming kept its place, drifted %.4f hexes" % drift)
-	check(absf(main.level_shown() - 2.0) < 0.01, "%d presses of E reach exactly level 2, got %s" % [presses, main.level_shown()])
+	check(drift < 0.005, "changing level kept its place, drifted %.4f hexes" % drift)
+	await wait(0.1)
 	await shot("2-level2")
 
-	for i in 3: # one more than needed: E does nothing on the deepest level
-		key(KEY_E)
-		await wait(0.8)
-	check(absf(main.level_shown() - 4.0) < 0.01, "E reaches exactly level 4, got %s" % main.level_shown())
+	for i in 3: key(KEY_E) # one more than needed: E does nothing on the deepest level
+	check(absf(main.level_shown() - 4.0) < 0.01, "E reaches level 4, got %s" % main.level_shown())
 	key(KEY_Q)
-	await wait(0.8)
-	check(absf(main.level_shown() - 3.0) < 0.01, "Q goes back exactly to level 3, got %s" % main.level_shown())
+	check(absf(main.level_shown() - 3.0) < 0.01, "Q goes back up to level 3, got %s" % main.level_shown())
 	key(KEY_E)
-	await wait(0.8)
+	await wait(0.1)
 	var hex: Vector2i = main.hex_under(spot)
 	spot = middle_of(hex)
 	move(spot)
@@ -130,11 +126,11 @@ func _play() -> void:
 	await wait(1.2)
 	check(main.world.terrain("0-000")[6] == HexWorld.LANDS.find("IceCap"), "outside changes load by themselves")
 
-	# Zoom all the way out.
+	# Go all the way back up to the whole planet.
 	move(main.size / 2.0)
 	for i in 6: key(KEY_Q)
 	await wait(1.2)
-	check(main.level_shown() == 1.0, "zooms back out to level 1")
+	check(main.px == main._whole_planet_px(), "Q goes back up to the whole planet")
 	await shot("5-out")
 
 	# Roll right round every way. It should never jump, and in the end everything should have come past.
