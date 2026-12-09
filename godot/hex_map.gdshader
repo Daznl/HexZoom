@@ -153,7 +153,9 @@ vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
 			shadow = max(shadow, (0.1 + 0.05 * a) * (1.0 - smoothstep(w, w + (8.0 + 6.0 * a) * scale, e)));
 		}
 	}
-	colour *= (1.0 - shadow) * (1.0 - line);
+	// Hexes only a few pixels across would be all border, so the borders fade out as they get that small.
+	float seen = smoothstep(3.0, 10.0, hex_px);
+	colour *= (1.0 - shadow * seen) * (1.0 - line * seen);
 
 	// Which of the six sides is nearest, and how many pixels away? (For the hover and selection outlines.)
 	int side = int(round(atan(off.y, off.x) / 1.0471976) + 6.0) % 6;
