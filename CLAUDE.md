@@ -1,6 +1,6 @@
 # Hex Zoom
 
-A hex planet where every hex opens into 7 smaller ones. Three versions live here:
+A hex planet where every hex opens into 7 smaller ones. Start with `HANDOFF.md` (state, open items, gotchas). Three versions live here:
 
 - `Assets/` - the original Unity 2022.3 proof of concept. Still a flat map.
 - `dotnet/` - the .NET version. Use this one to explore or edit a world from the command line.
