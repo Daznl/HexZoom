@@ -15,28 +15,42 @@ uniform ivec2 selected;
 
 uniform int radius = 5;         // rings of level 1 hexes round hex 0
 uniform ivec2 period_hex = ivec2(6, 5); // period as a level 1 hex
-// The land of every hex, by number: hex n is at (n % 2048, n / 2048).
+// Every hex, by number: hex n is at (n % 2048, n / 2048). landN is its land. In extraN, red is its river (bits 0-5 the
+// sides it runs through, bits 6-7 how big) and green its resource. In heightN, red and green are the height of its surface
+// in metres, plus 32768.
 uniform sampler2D land1 : filter_nearest, repeat_disable;
 uniform sampler2D land2 : filter_nearest, repeat_disable;
 uniform sampler2D land3 : filter_nearest, repeat_disable;
 uniform sampler2D land4 : filter_nearest, repeat_disable;
+uniform sampler2D extra1 : filter_nearest, repeat_disable;
+uniform sampler2D extra2 : filter_nearest, repeat_disable;
+uniform sampler2D extra3 : filter_nearest, repeat_disable;
+uniform sampler2D extra4 : filter_nearest, repeat_disable;
+uniform sampler2D height1 : filter_nearest, repeat_disable;
+uniform sampler2D height2 : filter_nearest, repeat_disable;
+uniform sampler2D height3 : filter_nearest, repeat_disable;
+uniform sampler2D height4 : filter_nearest, repeat_disable;
 uniform sampler2DArray art : filter_linear_mipmap, repeat_disable;
 
 const int WIDE = 2048;
-const int LANDS = 14;
+const int LANDS = 16;
 const float ROOT7 = 2.6457513;
 const vec2 ZOOM = vec2(2.5, 0.8660254);
 const ivec2 PETALS[7] = { ivec2(0, 0), ivec2(1, 0), ivec2(0, 1), ivec2(-1, 1), ivec2(-1, 0), ivec2(0, -1), ivec2(1, -1) };
 const int PETAL_BY_RESIDUE[7] = { 0, 1, 5, 6, 3, 2, 4 };
 // Shown where the art is see-through.
-const vec3 BASE[14] = { // the average colour of each picture
+const vec3 BASE[16] = { // the average colour of each picture
 	vec3(0.09, 0.19, 0.31), vec3(0.23, 0.46, 0.64), vec3(0.29, 0.68, 0.65), vec3(0.94, 0.83, 0.57),
 	vec3(0.98, 0.71, 0.37), vec3(0.53, 0.66, 0.38), vec3(0.42, 0.59, 0.24), vec3(0.40, 0.60, 0.24),
 	vec3(0.65, 0.55, 0.38), vec3(0.42, 0.34, 0.28), vec3(0.43, 0.47, 0.51), vec3(0.83, 0.95, 0.98),
-	vec3(0.25, 0.41, 0.22), vec3(0.33, 0.34, 0.18) };
+	vec3(0.25, 0.41, 0.22), vec3(0.33, 0.34, 0.18), vec3(0.16, 0.42, 0.16), vec3(0.60, 0.65, 0.55) };
 
-// How high each land stands, for the 3D look. All water is flat at sea level.
-const float HEIGHT[14] = { 0.0, 0.0, 0.0, 1.0, 1.5, 1.0, 1.5, 2.5, 3.5, 4.5, 5.5, 5.5, 1.8, 0.8 };
+// The colour of each resource's marker: none, marble, salt, coal, iron, tin, copper, oil, silver, gold, gems.
+const vec3 RESOURCE[11] = {
+	vec3(0.0), vec3(0.93, 0.92, 0.88), vec3(1.0, 1.0, 1.0), vec3(0.12, 0.12, 0.12), vec3(0.62, 0.32, 0.2),
+	vec3(0.68, 0.72, 0.75), vec3(0.85, 0.48, 0.2), vec3(0.05, 0.05, 0.1), vec3(0.82, 0.85, 0.9), vec3(1.0, 0.8, 0.1),
+	vec3(0.75, 0.2, 0.95) };
+const vec3 RIVER = vec3(0.2, 0.47, 0.86);
 
 vec2 times(vec2 a, vec2 b) { return vec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
 vec2 over(vec2 a, vec2 b) { return times(a, vec2(b.x, -b.y)) / dot(b, b); }
@@ -109,6 +123,28 @@ int land_of(int number, int on) {
 	return int(value * 255.0 + 0.5);
 }
 
+// Its river and resource.
+ivec2 extra_of(int number, int on) {
+	ivec2 t = ivec2(number % WIDE, number / WIDE);
+	vec2 v;
+	if (on == 1) v = texelFetch(extra1, t, 0).rg;
+	else if (on == 2) v = texelFetch(extra2, t, 0).rg;
+	else if (on == 3) v = texelFetch(extra3, t, 0).rg;
+	else v = texelFetch(extra4, t, 0).rg;
+	return ivec2(v * 255.0 + 0.5);
+}
+
+// Metres above sea level of the surface: the ground, or the water on it.
+float height_of(int number, int on) {
+	ivec2 t = ivec2(number % WIDE, number / WIDE);
+	vec2 v;
+	if (on == 1) v = texelFetch(height1, t, 0).rg;
+	else if (on == 2) v = texelFetch(height2, t, 0).rg;
+	else if (on == 3) v = texelFetch(height3, t, 0).rg;
+	else v = texelFetch(height4, t, 0).rg;
+	return floor(v.r * 255.0 + 0.5) * 256.0 + floor(v.g * 255.0 + 0.5) - 32768.0;
+}
+
 int up(int number, int levels) {
 	for (int i = 0; i < levels; i++) number /= 7;
 	return number;
@@ -125,6 +161,12 @@ vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
 	vec2 off = p - centre(h);
 	int number = number_of(h, on);
 	int land = min(land_of(number, on), LANDS - 1);
+	ivec2 extra = extra_of(number, on);
+	int river = extra.x;
+	int resource = min(extra.y, 10);
+	// Heights in "steps": a drop of this many metres between neighbours looks as steep on every level, since deeper hexes
+	// are closer together.
+	float steps = pow(ROOT7, float(on - 3)) / 600.0;
 
 	// The art turns with its hex, as in the original: each level is the one above turned 19.1 degrees, pictures and all.
 	// The art fills its square with a hexagon squashed to fit, so stretch it back to a regular one.
@@ -143,13 +185,13 @@ vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
 	float line = 0.0;
 	float shadow = 0.0;
 	float light = 1.0;
-	float high = HEIGHT[land];
+	float high = height_of(number, on) * steps;
 	for (int s = 0; s < 6; s++) {
 		vec2 outward = vec2(cos(float(s) * 1.0471976), sin(float(s) * 1.0471976));
 		float e = (0.5 - dot(off, outward)) * hex_px;
 		if (e > max(40.0, 0.4 * hex_px)) continue;
 		int other = number_of(h + PETALS[s + 1], on);
-		float drop = high - HEIGHT[min(land_of(other, on), LANDS - 1)];
+		float drop = high - height_of(other, on) * steps;
 		float facing = dot(outward, sun);
 		// Every land hex is a slightly raised tile, so even flat ground has a little bevel round its edge.
 		if (land > 2) light *= 1.0 + facing * 0.16 * (1.0 - smoothstep(0.0, 0.07 * hex_px, e));
@@ -178,7 +220,30 @@ vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
 	// Hexes only a few pixels across would be all border, so the borders fade out as they get that small.
 	float seen = smoothstep(3.0, 10.0, hex_px);
 	colour *= (1.0 - shadow * seen) * (1.0 - line * seen) * mix(1.0, light, seen);
-	if (land > 2) colour *= 0.9 + 0.03 * high; // low ground a little darker, high ground a little brighter
+	if (land > 2) colour *= 0.9 + 0.03 * clamp(height_of(number, on) / 1000.0, 0.0, 5.0); // high ground a little brighter
+
+	// Rivers run from the middle of the hex to the middle of each side they cross, wider for bigger ones.
+	if ((river & 63) != 0 && land > 2) {
+		float wide = max(0.035 + 0.03 * float(river >> 6), 0.7 / hex_px);
+		float near = 1.0;
+		for (int s = 0; s < 6; s++) {
+			if ((river & (1 << s)) == 0) continue;
+			vec2 end = 0.5 * vec2(cos(float(s) * 1.0471976), sin(float(s) * 1.0471976));
+			vec2 along = end * clamp(dot(off, end) / 0.25, 0.0, 1.0);
+			near = min(near, length(off - along));
+		}
+		float water = (1.0 - smoothstep(wide - 0.6 / hex_px, wide + 0.6 / hex_px, near)) * smoothstep(2.0, 6.0, hex_px);
+		colour = mix(colour, RIVER * (0.85 + 0.1 * light), water);
+	}
+
+	// A resource is a small marked stone off the middle of the hex.
+	if (resource > 0 && on >= 3) { // above level 3 it's only the best one inside, which would be everywhere
+		float r = max(0.08, 2.5 / hex_px);
+		float d = length(off - vec2(0.2, -0.18));
+		float seen_stone = smoothstep(4.0, 9.0, hex_px);
+		colour = mix(colour, vec3(0.05), (1.0 - smoothstep(r, r + 1.2 / hex_px, d)) * seen_stone);
+		colour = mix(colour, RESOURCE[resource], (1.0 - smoothstep(r - 1.5 / hex_px, r - 0.5 / hex_px, d)) * seen_stone);
+	}
 
 	// Which of the six sides is nearest, and how many pixels away? (For the hover and selection outlines.)
 	int side = int(round(atan(off.y, off.x) / 1.0471976) + 6.0) % 6;

@@ -647,7 +647,7 @@ namespace HexZoom
                 if (!_ocean[c] && filled[c] > height[c]) height[c] += (filled[c] - height[c]) * Silting / 100;
         }
 
-        private const int Silting = 35; // how much of a hollow fills with mud on each pass, as a percentage
+        private const int Silting = 50; // how much of a hollow fills with mud on each pass, as a percentage
 
         /// <summary>
         /// Where the water ends up. A hollow fills to its rim and spills over, unless the sun takes the water away faster than
@@ -700,7 +700,7 @@ namespace HexZoom
             {
                 int bottom = rims[g];
                 foreach (int cell in cells[g]) bottom = Math.Min(bottom, height[cell]);
-                if (rims[g] - bottom < 10)
+                if (rims[g] - bottom < 25)
                 {
                     foreach (int cell in cells[g])
                     {
@@ -712,7 +712,7 @@ namespace HexZoom
                 }
                 foreach (int cell in cells[g])
                 {
-                    drying[g] += 400 + 4 * Math.Max(Temperature(_warmth[cell], rims[g]), 0);
+                    drying[g] += 600 + 6 * Math.Max(Temperature(_warmth[cell], rims[g]), 0);
                     if (_group[down[cell]] != g)
                     {
                         isOutlet[cell] = true;
@@ -727,6 +727,7 @@ namespace HexZoom
                 else
                 {
                     surface[g] = bottom + (int)((rims[g] - bottom) * (inflow[g] * 1000 / drying[g]) / 1000);
+                    if (surface[g] - bottom < 8) surface[g] = bottom; // too little to stand: a dry salt flat
                     SaltLakes++;
                 }
             }
@@ -923,7 +924,7 @@ namespace HexZoom
                     else if (water[c] == WaterKind.Lake) height[c] = Math.Min(height[c], s3[a] - 1);
                     else height[c] = Math.Max(height[c], 1);
                     surface[c] = water[c] == WaterKind.Ocean ? 0 : water[c] == WaterKind.Lake ? s3[a] : height[c];
-                    Temperatures[L][c] = Temperature(_warmth[a], height[c]);
+                    Temperatures[L][c] = Temperature(_warmth[a], surface[c]);
                     Rains[L][c] = _rain[a];
                 }
 
@@ -977,7 +978,7 @@ namespace HexZoom
             for (int x = 0; x < size; x++)
             {
                 Array.Clear(counts, 0, counts.Length);
-                long height = 0, surface = 0, warmth = 0, rain = 0;
+                long height = 0, wetHeight = 0, surface = 0, warmth = 0, rain = 0;
                 int lake = 0, ocean = 0;
                 Resource best = Resource.None;
                 for (int c = x * span; c < (x + 1) * span; c++)
@@ -989,6 +990,7 @@ namespace HexZoom
                     rain += Rains[SimLevel][c];
                     if (Waters[SimLevel][c] == WaterKind.Lake) lake++;
                     if (Waters[SimLevel][c] == WaterKind.Ocean) ocean++;
+                    if (Waters[SimLevel][c] is WaterKind.Lake or WaterKind.Ocean) wetHeight += Heights[SimLevel][c];
                     if (Resources[SimLevel][c] > best) best = Resources[SimLevel][c];
                 }
                 int most = 0;
@@ -996,7 +998,8 @@ namespace HexZoom
                 Land land = (Land)most;
                 bool wet = land <= Land.ShallowWater;
                 Lands[level][x] = land;
-                Heights[level][x] = (int)(height / span);
+                // A water hex's height is the average bottom of the water in it, a land hex's of everything in it.
+                Heights[level][x] = wet && lake + ocean > 0 ? (int)(wetHeight / (lake + ocean)) : (int)(height / span);
                 Waters[level][x] = !wet ? WaterKind.None : lake > ocean ? WaterKind.Lake : WaterKind.Ocean;
                 Surfaces[level][x] = Waters[level][x] == WaterKind.Ocean ? 0 : Math.Max((int)(surface / span), 1);
                 Temperatures[level][x] = (int)(warmth / span);

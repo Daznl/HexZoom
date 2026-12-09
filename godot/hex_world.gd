@@ -1,12 +1,18 @@
 class_name HexWorld
 ## A world file shared with the hexzoom command: a seed, a radius and a list of edits.
 ## Terrain must match dotnet/HexZoom.Core (HexWorld.cs, Terrain.cs and WorldMap.cs) exactly. tests/parity.py checks it.
+## The land comes from the generated world (world_map.gd). Inside a biome, altitude or high/low edit, it's rolled from those
+## the old way instead (ROLLS, OVERVIEW) and smoothed.
 
 const BIOMES: Array[String] = ["Mountain", "Plains", "Desert", "Water", "Forest", "Swamp"]
 const ALTITUDES: Array[String] = ["Low", "Middle", "High"]
 const HIGH_LOW: Array[String] = ["Low", "High"]
 const LANDS: Array[String] = ["DeepWater", "Water", "ShallowWater", "Sand", "Dunes", "LowLand", "Land", "Hill",
-	"HighLand", "Mountain", "Peak", "IceCap", "Forest", "Swamp"]
+	"HighLand", "Mountain", "Peak", "IceCap", "Forest", "Swamp", "Jungle", "Tundra"]
+const RESOURCES: Array[String] = ["None", "Marble", "Salt", "Coal", "Iron", "Tin", "Copper", "Oil", "Silver", "Gold", "Gems"]
+const WATERS: Array[String] = ["None", "Ocean", "Lake", "DryLake"]
+# The biome each land belongs to, for edits that start from generated land. The same as TerrainRules.BiomeOf.
+const BIOME_OF: Array[int] = [3, 3, 3, 2, 2, 1, 1, 0, 0, 0, 0, 0, 4, 5, 4, 1]
 const MAX_LEVELS := 4
 const MAX_RADIUS := 40
 const NEW_RADIUS := 20
@@ -24,9 +30,7 @@ const ROLLS := [
 # How a hex above level 4 looks, by biome, then altitude + 1 (0 means no altitude). The same as TerrainRules.Overview.
 const OVERVIEW := [[9, 8, 9, 10], [6, 5, 6, 7], [3, 3, 4, 8], [1, 0, 1, 2], [12, 12, 12, 7], [13, 13, 13, 5]]
 
-const EDITED := 1 # a biome, altitude or high/low edit applies, so the map is left alone
-const BORROWED := 2 # took after the neighbour across an edge
-const SHORED := 4 # the shore made it a beach or shallows
+const EDITED := 1 # a biome, altitude or high/low edit applies, so the land is rolled from those
 const SMOOTH_LEVEL := 4 # the level whose land is smoothed: see _vote
 
 var path: String
@@ -47,7 +51,6 @@ var _edits: Array[Dictionary] = [] # for each level, number -> edit
 var _unsmoothed := PackedByteArray() # level 4's land before smoothing
 var _first := PackedByteArray() # level 4's land after the first smoothing pass
 var _around := PackedInt32Array() # level 4's neighbours: see Planet.neighbours_on
-var _around_for: Planet = null
 var _digest := ""
 
 
@@ -131,13 +134,37 @@ func _index_edits() -> void:
 # ---- Terrain ----
 
 ## [random, biome, altitude, high/low, rolled land, painted land, land] for a hex, with -1 for "not decided".
+## Outside biome, altitude and high/low edits, the biome and altitude come from the generated land and there's no high/low.
 func terrain(address: String) -> Array:
 	var hex := planet.find(address)
 	var i := hex.y - 1
 	var n := hex.x
 	var none := func(value: int) -> int: return -1 if value == 255 else value
+	if not _flags[i][n] & EDITED:
+		var made: int = map.lands[hex.y][n]
+		return [_random[i][n], BIOME_OF[made], altitude_of(made, map.heights[hex.y][n]), -1, -1, none.call(_painted[i][n]),
+			lands[i][n]]
 	return [_random[i][n], _biome[i][n], _altitude[i][n], none.call(_high_low[i][n]), none.call(_rolled[i][n]),
 		none.call(_painted[i][n]), lands[i][n]]
+
+
+## What the generator worked out for a hex: {"height", "surface", "water", "temperature", "rain", "sides", "size",
+## "resource"}. See the Ground struct in the .NET version. Edits don't change it.
+func ground(hex: Vector2i) -> Dictionary:
+	var l := hex.y
+	var n := hex.x
+	var river: int = map.rivers[l][n]
+	return {"height": map.heights[l][n], "surface": map.surfaces[l][n], "water": map.waters[l][n],
+		"temperature": map.temperatures[l][n], "rain": map.rains[l][n], "sides": river & 63, "size": river >> 6,
+		"resource": map.resources[l][n]}
+
+
+## A generated land's altitude: for water how deep, for land how high. The same as TerrainRules.AltitudeOf.
+static func altitude_of(land: int, height: int) -> int:
+	if land == 0: return 0
+	if land == 1: return 1
+	if land == 2: return 2
+	return 0 if height < 300 else 1 if height < 1500 else 2
 
 
 func _fill_all() -> void:
@@ -155,9 +182,7 @@ func _fill_all() -> void:
 			_first = bytes.duplicate()
 		_work_out(level, 0, size)
 	if planet.levels >= SMOOTH_LEVEL:
-		if _around_for != planet:
-			_around = planet.neighbours_on(SMOOTH_LEVEL)
-			_around_for = planet
+		_around = map.neighbours[SMOOTH_LEVEL]
 		var everything := PackedInt32Array(range(planet.count(SMOOTH_LEVEL)))
 		_smooth(everything, everything)
 
@@ -176,13 +201,13 @@ func _fill_inside(address: String) -> void:
 
 
 ## Works out hexes from to to - 1 on a level. Their parents must be worked out already.
-## The same steps as HexWorld.TerrainAt, which explains them.
+## The same steps as HexWorld.RawTerrainAt in the .NET version.
 @warning_ignore("integer_division")
 func _work_out(level: int, from: int, to: int) -> void:
 	var i := level - 1
 	var seed_mix := _mix(data["Seed"])
 	var edits := _edits[i]
-	# Local copies are much quicker to read; they're written back at the end.
+	# Local copies are quicker to read. Packed arrays are shared, so writing to them writes to the originals.
 	var randoms := _random[i]
 	var biomes := _biome[i]
 	var altitudes := _altitude[i]
@@ -197,24 +222,19 @@ func _work_out(level: int, from: int, to: int) -> void:
 	var up_high_low := _high_low[i - 1] if level > 1 else PackedByteArray()
 	var up_painted := _painted[i - 1] if level > 1 else PackedByteArray()
 	var up_flags := _flags[i - 1] if level > 1 else PackedByteArray()
-	var map_biomes := map.biomes
-	var map_altitudes := map.altitudes
-	var neighbours := map.neighbours
+	var made := map.lands[level]
+	var made_height := map.heights[level]
 
 	for n in range(from, to):
 		var random: int
-		var biome: int
-		var altitude: int
+		var biome := 0
+		var altitude := 0
 		var high_low := 255
 		var rolled := 255
 		var painted := 255
 		var flags := 0
-		var facing := -1
-		var region := 0
 		if level == 1:
 			random = _mix(seed_mix ^ n)
-			biome = map.summary_biomes[n]
-			altitude = map.summary_altitudes[n]
 		else:
 			var up := n / 7
 			random = _mix(up_random[up] ^ (48 + n % 7)) # 48 is "0": the .NET version mixes in the petal's character
@@ -223,42 +243,22 @@ func _work_out(level: int, from: int, to: int) -> void:
 			high_low = up_high_low[up]
 			painted = up_painted[up]
 			flags = up_flags[up]
-			if level == 2:
-				if not flags & EDITED:
-					biome = map_biomes[n]
-					altitude = map_altitudes[n]
-			elif level == 3:
-				region = up
-				facing = WorldMap.FACING_AT_3[n % 7]
-				if not flags & EDITED and facing >= 0 and _shift(random, 32) % 100 < 30:
-					var across := neighbours[region * 6 + facing]
-					biome = map_biomes[across]
-					altitude = map_altitudes[across]
-					flags |= BORROWED
-				if high_low == 255: high_low = _shift(random, 20) % 2
-			else:
-				region = n / 49
-				facing = WorldMap.FACING_AT_4[(up % 7) * 7 + n % 7]
-				if not flags & (EDITED | BORROWED) and facing >= 0 and _shift(random, 32) % 100 < 25:
-					var across := neighbours[region * 6 + facing]
-					biome = map_biomes[across]
-					altitude = map_altitudes[across]
+		if level == 3 and high_low == 255: high_low = _shift(random, 20) % 2
 
 		if edits.has(n):
 			var edit: Dictionary = edits[n]
 			if edit.has("Biome") or edit.has("Altitude") or edit.has("HighLow"):
+				if not flags & EDITED:
+					biome = BIOME_OF[made[n]]
+					altitude = altitude_of(made[n], made_height[n])
 				if edit.has("Biome"): biome = maxi(0, BIOMES.find(edit["Biome"]))
 				if edit.has("Altitude"): altitude = maxi(0, ALTITUDES.find(edit["Altitude"]))
 				if edit.has("HighLow"): high_low = maxi(0, HIGH_LOW.find(edit["HighLow"]))
 				painted = 255
 				flags |= EDITED
 			if edit.has("Land") and LANDS.has(edit["Land"]): painted = LANDS.find(edit["Land"])
-		if level == 4:
-			rolled = _roll(biome, altitude, high_low, random)
-			if not flags & EDITED and facing >= 0:
-				var shore := _shore(rolled, biome, neighbours[region * 6 + facing], random)
-				if shore != rolled: flags |= SHORED
-				rolled = shore
+		if flags & EDITED and level == SMOOTH_LEVEL:
+			rolled = _roll(biome, altitude, high_low if high_low != 255 else 0, random)
 
 		randoms[n] = random
 		biomes[n] = biome
@@ -267,17 +267,9 @@ func _work_out(level: int, from: int, to: int) -> void:
 		rolleds[n] = rolled
 		painteds[n] = painted
 		flagss[n] = flags
-		out[n] = painted if painted != 255 else rolled if rolled != 255 else OVERVIEW[biome][altitude + 1]
-
-	_random[i] = randoms
-	_biome[i] = biomes
-	_altitude[i] = altitudes
-	_high_low[i] = high_lows
-	_rolled[i] = rolleds
-	_painted[i] = painteds
-	_flags[i] = flagss
-	if level == SMOOTH_LEVEL: _unsmoothed = out
-	else: lands[i] = out
+		if painted != 255: out[n] = painted
+		elif not flags & EDITED: out[n] = made[n]
+		else: out[n] = rolled if rolled != 255 else OVERVIEW[biome][altitude + 1]
 
 
 ## Smooths level 4 twice over: the first pass for the hexes in first, then the second for those in second.
@@ -296,10 +288,10 @@ func _smooth(first: PackedInt32Array, second: PackedInt32Array) -> void:
 
 ## One smoothing step for a level 4 hex. If at most one of its 6 neighbours has the same land, and at least 3 of them
 ## share another, it takes that one: the commonest, or the earlier land on a tie. Otherwise it keeps its own.
-## Painted hexes, edited ones and the shore's beaches and shallows are left alone.
+## Only land rolled inside a biome, altitude or high/low edit is smoothed: generated and painted land is left alone.
 func _vote(n: int, from: PackedByteArray, painteds: PackedByteArray, flagss: PackedByteArray) -> int:
 	var own := from[n]
-	if painteds[n] != 255 or flagss[n] & (EDITED | SHORED): return own
+	if painteds[n] != 255 or not flagss[n] & EDITED: return own
 	var at := n * 6
 	var same := 0
 	for d in 6:
@@ -338,28 +330,20 @@ func _roll(biome: int, altitude: int, high_low: int, random: int) -> int:
 	return options[0][0]
 
 
-## Beaches on land that faces the sea, and shallows on water that faces land.
-func _shore(land: int, biome: int, across: int, random: int) -> int:
-	var water := land <= 2
-	var across_is_water := map.biomes[across] == WorldMap.WATER
-	if water and not across_is_water: return 2
-	if not water and across_is_water and not map.lakes[across] and biome in [WorldMap.PLAINS, WorldMap.FOREST, WorldMap.DESERT] \
-			and _shift(random, 40) % 100 < 70:
-		return 3
-	return land
-
-
 # ---- SplitMix64. GDScript has no unsigned numbers, so shifts and remainders need help with negatives. ----
 
 static func _mix(x: int) -> int:
+	# >> keeps the sign, so each shift is masked to the bits an unsigned shift would keep. Written out, not with _shift,
+	# because this runs for every hex and calls are slow.
 	x += -7046029254386353131
-	x = (x ^ _shift(x, 30)) * -4658895280553007687
-	x = (x ^ _shift(x, 27)) * -7723592293110705685
-	return x ^ _shift(x, 31)
+	x = (x ^ ((x >> 30) & 0x3FFFFFFFF)) * -4658895280553007687
+	x = (x ^ ((x >> 27) & 0x1FFFFFFFFF)) * -7723592293110705685
+	return x ^ ((x >> 31) & 0x1FFFFFFFF)
 
 
+## x >> n as if x were unsigned.
 static func _shift(x: int, n: int) -> int:
-	return x >> n if x >= 0 else ((x & 0x7FFFFFFFFFFFFFFF) >> n) | (1 << (63 - n))
+	return (x >> n) & ((1 << (64 - n)) - 1)
 
 
 static func _remainder(x: int, m: int) -> int:

@@ -38,7 +38,8 @@ var _title := Label.new()
 var _details := Label.new()
 var _name := LineEdit.new()
 var _brushes := {}
-var _lands: Array[ImageTexture] = []
+var _lands: Array[ImageTexture] = [] # each level's land texture, then their river and resource ones, then their heights
+var _sent_map: WorldMap = null
 
 
 func _ready() -> void:
@@ -82,24 +83,48 @@ func _check_for_changes() -> void:
 
 func _upload() -> void:
 	var planet := world.planet
+	var fresh := world.map != _sent_map # the generated world is new, not just an edit
+	_sent_map = world.map
 	for i in planet.levels:
-		# Hex n's land is at (n % WIDE, n / WIDE). Every hex is worked out by the shader, so only the lands are sent.
-		var lands := world.lands[i]
-		var rows := ceili(float(lands.size()) / WIDE)
-		var bytes := lands.duplicate()
-		bytes.resize(rows * WIDE)
-		var image := Image.create_from_data(WIDE, rows, false, Image.FORMAT_R8, bytes)
-		var texture: ImageTexture = _lands[i] if i < _lands.size() else null
-		if texture and texture.get_size() == Vector2(WIDE, rows): texture.update(image)
-		else:
-			texture = ImageTexture.create_from_image(image)
-			if i < _lands.size(): _lands[i] = texture
-			else: _lands.append(texture)
-		_material.set_shader_parameter("land%d" % (i + 1), texture)
+		# Hex n is at (n % WIDE, n / WIDE). Every hex is worked out by the shader, so only what's in each is sent: its land
+		# (which edits change), and its river, resource and height (which they don't, so they're sent once per world).
+		var size := world.lands[i].size()
+		var rows := ceili(float(size) / WIDE)
+		var lands := world.lands[i].duplicate()
+		lands.resize(rows * WIDE)
+		_send("land%d" % (i + 1), i, Image.create_from_data(WIDE, rows, false, Image.FORMAT_R8, lands))
+		if not fresh: continue
+		var sides: PackedByteArray = world.map.rivers[i + 1]
+		var found: PackedByteArray = world.map.resources[i + 1]
+		var tops: PackedInt32Array = world.map.surfaces[i + 1]
+		var extra := PackedByteArray()
+		extra.resize(rows * WIDE * 2)
+		var heights := PackedByteArray()
+		heights.resize(rows * WIDE * 2)
+		for n in size:
+			extra[n * 2] = sides[n]
+			extra[n * 2 + 1] = found[n]
+			var raised := clampi(tops[n] + 32768, 0, 65535)
+			heights[n * 2] = raised >> 8
+			heights[n * 2 + 1] = raised & 255
+		_send("extra%d" % (i + 1), planet.levels + i, Image.create_from_data(WIDE, rows, false, Image.FORMAT_RG8, extra))
+		_send("height%d" % (i + 1), 2 * planet.levels + i, Image.create_from_data(WIDE, rows, false, Image.FORMAT_RG8, heights))
 	_material.set_shader_parameter("radius", planet.radius)
 	_material.set_shader_parameter("period_hex", planet.periods[0])
 	_material.set_shader_parameter("period", planet.period)
 	_material.set_shader_parameter("ball", planet.ball)
+
+
+## Hands the shader a texture, reusing the one in that slot if it's the same size.
+func _send(parameter: String, slot: int, image: Image) -> void:
+	while _lands.size() <= slot: _lands.append(null)
+	var texture := _lands[slot]
+	if texture and texture.get_size() == Vector2(image.get_size()) and texture.get_format() == image.get_format():
+		texture.update(image)
+	else:
+		texture = ImageTexture.create_from_image(image)
+		_lands[slot] = texture
+	_material.set_shader_parameter(parameter, texture)
 
 
 # ---- View ----
@@ -289,6 +314,7 @@ func _show_selected() -> void:
 	var lines: Array[String] = [_spaced(HexWorld.LANDS[state[6]]), "%s biome" % HexWorld.BIOMES[state[1]]]
 	if state[2] >= 0: lines.append("%s altitude" % HexWorld.ALTITUDES[state[2]])
 	if state[3] >= 0: lines.append("%s ground" % HexWorld.HIGH_LOW[state[3]])
+	lines.append_array(_describe(world.ground(selected)))
 	var outer := world.planet.parent_of(selected)
 	while outer.y > 0:
 		var inside := world.planet.address_of(outer)
@@ -298,6 +324,34 @@ func _show_selected() -> void:
 	if edit.has("Note"): lines.append("\n%s" % edit["Note"])
 	_details.text = "\n".join(lines)
 	if not _name.has_focus(): _name.text = edit.get("Name", "")
+
+
+## What the generator worked out about a hex, as lines for the panel.
+static func _describe(ground: Dictionary) -> Array[String]:
+	var lines: Array[String] = []
+	var height: int = ground["height"]
+	var surface: int = ground["surface"]
+	match ground["water"]:
+		WorldMap.OCEAN: lines.append("Sea, %s m deep" % _thousands(-height))
+		WorldMap.LAKE: lines.append("Lake, %s m deep, %s m up" % [_thousands(surface - height), _thousands(surface)])
+		WorldMap.DRY_LAKE: lines.append("Dry lake bed, %s m up" % _thousands(height))
+		_: lines.append("%s m above the sea" % _thousands(height))
+	var warmth: int = ground["temperature"]
+	lines.append("%.1f C on average, %s mm of %s a year" % [warmth / 10.0, _thousands(ground["rain"]),
+		"rain and snow" if warmth < 0 else "rain"])
+	if ground["sides"] != 0:
+		lines.append(["A stream", "A river", "A big river", "A great river"][ground["size"]] + " runs through it")
+	if ground["resource"] != 0: lines.append("Resource: %s" % HexWorld.RESOURCES[ground["resource"]])
+	return lines
+
+
+static func _thousands(n: int) -> String:
+	var text := str(absi(n))
+	var i := text.length() - 3
+	while i > 0:
+		text = text.insert(i, ",")
+		i -= 3
+	return ("-" if n < 0 else "") + text
 
 
 # ---- Drawing and layout ----
@@ -394,7 +448,7 @@ func _add_brush(row: HBoxContainer, which: int, text: String, icon: Texture2D) -
 	var button := Button.new()
 	button.toggle_mode = true
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(64, 64)
+	button.custom_minimum_size = Vector2(56, 56)
 	button.tooltip_text = "Paint %s" % text if icon else {LOOK: "Click hexes to inspect them", ERASE: "Put a hex back how it was"}[which]
 	if icon:
 		button.icon = icon

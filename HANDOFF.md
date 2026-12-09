@@ -1,30 +1,40 @@
-# Handoff: Hex Zoom controls, look and smoothing
+# Handoff: Hex Zoom worlds built from the rock up
 
 **Written:** 2026-12-09, by Claude (Opus 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
-**Branch:** `keys-zoom`, ahead of `main` by the 6 commits below plus this handoff, **not merged or pushed**. The owner was asked whether to
-fast-forward `main` to it and push, and hasn't answered yet. Per the owner's rules, `main` only gets finished stages.
+**Branch:** `altitude-world`, branched from `keys-zoom` (the controls and look stage, itself still not merged into `main`:
+the owner hasn't said whether to fast-forward `main` to it). Neither is pushed. Per the owner's rules, `main` only gets
+finished stages.
 **Engines:** Godot 4.6.3 standard build at `C:\Tools\Godot`, .NET 9 SDK. Python is `py` on this PC (`python` is the
 Microsoft Store stub).
 
 ## 0. Where this stage got to
 
-Done and committed on `keys-zoom`, oldest first:
+The owner asked for the world to be made the way a real one is: **altitude first**, a world built "with the intention
+of filling it with water", resources placed at that stage, then a water system (rain and snow, rivers cutting valleys,
+pooling in lakes, reaching the sea), with land types decided from the result. The plan was agreed before building
+(simulate on level 3; no poles, so cold comes from climate zones and altitude; the 10 rock resources; the owner's world
+gets new land under its old edits). Done, in both versions, matching exactly:
 
-| Commit | What |
-|---|---|
-| `04c51f8` | First go at E/Q zooming (superseded by `ab9a1c6`). |
-| `31a92aa` | **Pictures turn with their hex again.** The first Godot port (Dec 7) turned the art back to north-up while the grid turned 19.1° a level, which broke the owner's original "spiralling" look from the Unity version. Never undo this. |
-| `0e5e72d` | Second go at E/Q (superseded). |
-| `d451168` | **Family borders:** siblings get a faint line; where parents differ the border is thicker and darker the further up the family tree the two sides split, with a soft shadow inside. Every side of a hex is checked, so corners join cleanly. |
-| `ab9a1c6` | **Levels and zoom are separate.** E/Q change only which level is drawn (the view doesn't move or zoom, so a hex's 7 children appear inside it). The mouse wheel zooms smoothly, never changes the level, and stops at the whole planet. |
-| `11b2b65` | **Level 4 smoothing** in both versions (changes every world's level 4 land; the owner asked for it) and **fake height shading** in the shader (lit slopes, cast shadows, a raised-tile bevel). |
+- `WorldMap` (.NET) / `world_map.gd` (Godot) were rewritten: plates, continents, tectonic uplift, hotspots, sea level,
+  resources, wind and rain, 6 passes of river erosion with silting, lakes and salt flats, rivers, land classification,
+  level 4 detail, level 1-2 summaries. Section 5 has the steps.
+- `Land` gained `Jungle` and `Tundra` (the spare art is now used). New `Resource`, `WaterKind` and `Ground` types.
+- `hexzoom`: `info` sums up the world (sea share, heights, temperatures, lakes, rivers, land and resource counts,
+  plates); `look` adds height, weather, river and resource; `find` finds resources; `list` adds surface height, river
+  and resource columns; `render --show height` draws a shaded height map. Rivers are drawn on every render.
+- The game draws rivers (centre to each side they cross, wider when bigger, fading on tiny hexes), resource markers on
+  levels 3-4, and shades slopes from real heights instead of a height per land type. The click panel shows height or
+  depth, temperature, rain or snow, river and resource. Brush buttons are 56 px so 16 lands fit.
+- **Every world changed, including the owner's** (`..\HexZoomWorld\world.json`): its seed, names, notes and paints are
+  kept, but the land under them is new. Nothing in the file was touched.
 
-Verified at `11b2b65`: `dotnet test` 31/31, `py godot/tests/parity.py` all 504,400 hexes match on 5 worlds,
-`tests/drive.gd` ALL PASSED (twice), 144 fps (vsync) whole planet and close up.
+Verified: `dotnet test` 36/36 (new tests: rivers always run downhill to water, every river side meets its neighbour's,
+neighbour tables match the planet, the world has seas, mountains, lakes, forests and 8+ resources), `py
+godot/tests/parity.py` all 504,400 hexes match on 5 worlds (land, surface height, river and resource), `tests/drive.gd`
+ALL PASSED. Godot loads a radius 20 world in about 3.6 s (was about 3 s); `hexzoom` makes one in about 0.6 s.
 
-**What the owner asked for next, not started (no code written):** "make it so we can angle the camera and the tiles
-actually increase in elevation from the center of the sphere." See section 6.1 for the design worked out so far.
+Not yet seen by the owner in the game.
 
 ## 1. The project in one paragraph
 
@@ -41,10 +51,10 @@ versions must produce identical worlds.
 ```sh
 cd /c/Users/danie/Desktop/Gamemaker/HexZoom
 dotnet build dotnet/HexZoom.Net.sln -c Release          # parity.py runs this build: rebuild after Core changes
-dotnet test dotnet/HexZoom.Net.sln                       # 31 tests, ~10 s
+dotnet test dotnet/HexZoom.Net.sln                       # 36 tests, ~15 s
 HZ=dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe
 $HZ new --seed 42 --world w.json                         # radius 20 unless --radius is given
-$HZ info --world w.json                                  # lists territories, biomes, peaks, lake count
+$HZ info --world w.json                                  # sea share, heights, weather, lakes, rivers, lands, resources, plates
 $HZ render --out map.png --level 2 --world w.json        # best overview of the generated map
 $HZ find Peak --level 2 --near 94 --world w.json         # where the mountains are
 
@@ -85,29 +95,36 @@ level's hexes should be on screen), waits, then saves `root.get_texture().get_im
 - **Shader per pixel:** map spot → level coordinates (`times(p, ZOOM)` per level) → `hex_at` → `number_of` (petal
   digits, parent chain, wrap the level 1 hex, spiral index) → land from the R8 texture → art (turned with the hex) →
   borders and fake height from all 6 neighbours → hover/selection → sunlight from the upper left.
-- **Fake height:** `HEIGHT[14]` (water 0, Sand/LowLand 1, Land/Dunes 1.5, Forest 1.8, Hill 2.5, HighLand 3.5,
-  Mountain 4.5, Peak/IceCap 5.5, Swamp 0.8). A hex higher than a neighbour gets a slope lit or shaded by the sun;
-  a lower one a shadow from a higher neighbour on the sun side; land hexes a small raised-tile bevel. The sun vector
-  is turned with each level so it stays upper-left on screen. Borders and height fade out on hexes under ~10 px.
+- **Textures per level** (hex n at `(n % 2048, n / 2048)`): `landN` (R8, the land, re-sent after every edit),
+  `extraN` (RG8: river byte, resource) and `heightN` (RG8: surface height in metres + 32768). The last two are sent only
+  when the generated world changes (`_sent_map`). 13 samplers with the art; the compatibility renderer allows 16.
+- **Fake height:** real surface heights (sea 0, lakes their level), in "steps" of 600 m at level 3, scaled by
+  `ROOT7^(level-3)` so the same drop looks as steep on every level. A hex higher than a neighbour gets a slope lit or
+  shaded by the sun; a lower one a shadow from a higher neighbour on the sun side; land hexes a small raised-tile bevel.
+  The sun vector is turned with each level so it stays upper-left on screen. Borders and height fade out under ~10 px.
+- **Rivers and resources:** a river byte is bits 0-5 for the sides it crosses and bits 6-7 for its size (stream, river,
+  big, great). Drawn from the hex's middle to each side's middle. Resource markers only on levels 3-4 (levels 1-2 store
+  the best resource inside, which would be on nearly every hex).
 
 ## 4. Architecture
 
 ```
 dotnet/HexZoom.Core/            netstandard2.1, C# 9, no packages (must still drop into Unity)
   Hex.cs                        axial hex maths, petals, spiral numbering
-  Planet.cs                     wrapping, positions, NumberOf(cell): spiral index * 7^(L-1) + petal digits
-  WorldMap.cs                   the generator, plus the FacingAt3/FacingAt4 edge tables
-  HexWorld.cs                   TerrainAt (smoothed, one hex), LandsOn(level) (whole level, fast), BiomeAt, Vote
-  Terrain.cs                    Biome/Land enums, Overview and Weights tables
+  Planet.cs                     wrapping, positions, NumberOf(cell), NeighbourTables(deepest) (same as planet.gd's)
+  WorldMap.cs                   the generator (section 5): Lands/Heights/Surfaces/Waters/Temperatures/Rains/Rivers/
+                                Resources for levels 1-4, Plates, Downstream; LandAt/GroundAt for any level
+  HexWorld.cs                   TerrainAt (edits over the map), GroundAt, LandsOn(level), BiomeAt, Vote (smoothing)
+  Terrain.cs                    Biome/Land/Resource/WaterKind enums, Ground, BiomeOf/AltitudeOf, Overview and Weights
   Pathfinder.cs                 paths over TerrainAt
 dotnet/HexZoom.Cli/             hexzoom command; list/find/render read whole levels through LandsOn
 godot/
-  planet.gd                     number-based, stores nothing per hex; neighbours_on(level) builds a neighbour table
+  planet.gd                     number-based, stores nothing per hex; neighbour_tables(deepest) for every level
   world_map.gd                  line-for-line copy of WorldMap.cs
-  hex_world.gd                  terrain level by level into packed arrays; _smooth/_vote/_spread for level 4
+  hex_world.gd                  edits over the map, level by level, into packed arrays; ground(hex); _smooth/_vote
   hex_map.gdshader              the whole map, per pixel (see section 3)
-  main.gd                       view, input, UI; uploads lands as 2048-wide R8 textures
-  art/*.png                     PixelLab set, one per land, plus spare Jungle.png and Tundra.png
+  main.gd                       view, input, UI; uploads land, river/resource and height textures
+  art/*.png                     PixelLab set, one per land
   tests/drive.gd                plays the real game: zoom, levels, hover, select, name, paint, undo, drag, reload
   tests/dump.gd, parity.py      every hex on every level, Godot vs hexzoom
 ```
@@ -120,76 +137,84 @@ needs real wrapping.
 
 ## 5. How a world is made
 
-### The map (level 2), `WorldMap`
-One SplitMix64 stream seeded with `Mix(Mix(seed) ^ 0xC0FFEE)`, used in a fixed order: fertility (blurred random),
-continents and territory budgets (38 % land), breadth-first growth through one shared queue, islands, map smoothing
-×2, lakes, biomes (at least one Mountain territory), mountain ridges with heights, paint (sea depth rings, land
-altitude), level 1 summary = most common child. Details are in the comments of `WorldMap.cs`.
+### The generator, `WorldMap` / `world_map.gd`
+All on the level 3 hexes (61,789 at radius 20), all whole numbers, in this order. Sequential choices use one SplitMix64
+dice stream seeded `Mix(Mix(Mix(seed) ^ 0x6E0106) ^ 0xD1CE)`; per-hex randomness uses `Hash(Salt(k), n)` so it doesn't
+depend on order. Smooth noise (`Noise`) adds random values level by level from level 1 down, blurring twice at each.
+1. **Plates** (`GrowPlates`): `clamp(isqrt(n)/16, 4, 24)` seeds, shared breadth-first queue, each its own growth chance;
+   each drifts on one of 12 headings at speed 1-5.
+2. **Continents** (`GrowContinents`): 2-8 spread-out middles grown through one queue along fertility noise to 40-47 %
+   of the planet, ignoring plates.
+3. **Height** (`Raise`): continents -150 m at the shore rising 100 m a step to 350 m, ocean floor -2000/-3300/-4200 m
+   by distance from a continent, plus noise. Each plate-edge hex takes the neighbour across it that presses hardest;
+   every hex feels the nearest edge of its own plate (up to 8 steps) through a height profile per edge kind
+   (`Profiles`: collision, Andes-type coastal range, trench, island arc, rift, ridge, passive), scaled by how hard
+   the plates press and, if up, by ruggedness noise. Then 1 + plates/5 hotspots, each a chain of 4 shrinking cones
+   trailing behind its plate.
+4. **Sea level** (`FillWithWater`): 62-70 % of hexes end up below it; that level becomes 0.
+5. **Resources** (`PlaceResources`) by the rock's story, as listed in the README; salt on dry lake beds comes in step 8.
+6. **Weather** (`MakeWeather`): warmth at sea level 145 + noise (tenths of a degree, about -10 to 33 C), 6.5 C colder
+   per km. On level 2, 48 rounds of wind carrying water: one prevailing direction per world, bent +-60 degrees where
+   noise says; sea adds water (more when warm), land rains 12 % plus more the more the air climbs, giving back 35 %.
+   Rain goes down to level 3, blurred once, more where the ground climbs into the wind.
+7. **Erosion**, 6 passes (`Drain`, `Gather`, `Erode`): priority flood from the ocean with a bucket queue (last in,
+   first out within a height, which both versions must keep), add up rain downstream, lower each hex towards its
+   downstream neighbour by `sqrt(flow) * 12 / 100` per thousand (doubled under ice), implicitly from the sea up, never
+   below sea level or its outlet; then silt fills every hollow half way (`Silting = 50`).
+8. **Lakes and rivers** (`SettleWater`): hollows under 25 m deep fill with mud. Each deeper one compares the water
+   flowing in with what evaporates off it (600 + 6 per tenth of a degree, per hex): enough, and it's full and
+   overflows; not, and it's a salt lake filled in proportion, or a dry salt flat if under 8 m. Rain is added up again,
+   losing what lakes dry up. A river leaves every hex gathering 12,000 (mm x hexes) or more, except inside lake basins,
+   where only a full lake's outlet runs on. Sizes at 1x, 6x, 40x, 250x that.
+9. **Land** (`Classify`): see the code; ruggedness is the biggest drop to a neighbour's surface, scaled per level.
+10. **Level 4** (`AddDetail`): each hex is 5/7 its level 3 hex's height and 2/7 the neighbour it faces, plus bumps as
+    big as the ground is rough; water is decided from the height before the bumps so shores are clean. A level 3 river
+    from a to b runs a's middle -> a's petal facing b -> b's petal facing a -> b's middle (those are always
+    neighbours), which become the valley floor. A deposit sits under one of the 7.
+11. **Levels 1-2** (`SumUp`): commonest land (earlier on a tie), average heights and weather, best resource, and rivers
+    crossing between them of size 1+ (level 2) or 2+ (level 1).
 
-### Deeper levels, `HexWorld.TerrainAt` / `hex_world._work_out`
-- Levels 1 and 2 take biome/altitude from the map; level 3 rolls high/low ground; level 4 rolls the land from the
-  `Terrain.cs` weights.
-- **Borrowing:** level 3 hexes near an edge take the neighbouring region's biome 30 % of the time, level 4 25 %.
-- **Shore:** at level 4 near an edge, water facing land becomes ShallowWater; Plains/Forest/Desert land facing sea
-  (not a lake) becomes Sand 70 % of the time.
-- **Smoothing (level 4, last):** a hex with at most 1 neighbour of its own land, and 3 or more neighbours sharing
-  another, takes the commonest (earlier land on a tie). Two passes, each reading the one before. Painted hexes,
-  Biome/Altitude/HighLow-edited ones and shore-made beaches/shallows (`shored` / `SHORED` flag) are left alone but
-  still vote. Deeper levels inherit. .NET: `TerrainAt` smooths one hex from the 19 around it (~0.3 s for `look`);
-  `LandsOn` does a whole level (`list --level 4` at radius 20 ~2.4 s). Godot: after an edit, only the edited hexes
-  plus two rings round them are re-smoothed; drive.gd checks that equals a full redo.
-- **Edits:** deepest wins; a Biome/Altitude/HighLow edit switches off map values, borrowing, shore and smoothing for
-  everything inside it.
+### Edits, `HexWorld.RawTerrainAt` / `hex_world._work_out`
+- Painted land wins. Otherwise generated land, unless a Biome/Altitude/HighLow edit applies: then biome and altitude
+  start from the generated land's (`BiomeOf`, `AltitudeOf`), the edit overrides them, and land is rolled from the old
+  `Terrain.cs` weights at level 4 (`Overview` above it). High/low is still rolled at level 3 for that.
+- **Smoothing** (level 4, two passes, as before) now only changes rolled land inside those edits; generated and painted
+  land is left alone but still votes. Smoothing generated land would wipe out single-hex peaks and river valleys.
 
 ## 6. Open items, in priority order
 
-### 6.1 Tilting camera and real elevation (asked for, not started)
+### 6.1 Tilting camera and real elevation (asked for before this stage, not started)
 
-The owner wants to angle the camera and have tiles really stand up from the sphere's centre (radial height), not
-just shaded. The current renderer is a flat picture mapped onto a disc (section 3), so this needs a 3D renderer.
-The plan worked out, not yet discussed with the owner:
-
-- **Ray-march in the existing shader** rather than build meshes: it keeps "nothing stored per hex" and copes with
-  432k level 4 hexes. Each tile is a prism whose top is a sphere of radius `ball + HEIGHT[land] * lift`.
-- **World space:** map units (level 1 hex spacings). Ball centre at the origin, radius `ball`; the focus point under
-  `cam` is the pole `(0, 0, ball)`, +x east, +y north, +z towards the untilted viewer. A surface direction `d` maps to
-  the map spot `cam + normalize(d.xy) * atan2(|d.xy|, d.z) * ball`: the same azimuthal projection as now, extended to
-  the whole sphere, so the untilted picture stays the same.
-- **Camera:** keep it orthographic (`px / ball` pixels per map unit). Tilt `t` about the x axis: view direction
-  `v = (0, sin t, -cos t)`, screen right `(1,0,0)`, screen up `(0, cos t, sin t)`. Pivot = the focus point when zoomed
-  in and the ball's centre when the whole planet shows (blend on `px / _whole_planet_px()`), so a tilted whole planet
-  stays centred. Suggested keys: hold **R / F** to tilt, 0° to ~65° (R and F are free). Yaw could come later.
-- **Height scale:** `lift` ≈ 0.1 × the shown level's hex size (`ROOT7^-(level-1)`), so peaks stand about half a hex
-  tall on every level; heights change when the level changes, which is fine because the tiles change too. Fade
-  `lift` to 0 when hexes are under ~4-12 px, which also keeps the whole-planet view cheap.
-- **March:** intersect the ray with the outer shell (`ball + 5.5 * lift`) and the sea sphere (`ball`). Step through
-  the shell in steps of ~0.3 hex (cap ~160), working out the hex number only when it changes. On the first sample
-  inside a tile: if it's the same hex as the last sample, the ray came through the top (solve ray vs sphere of that
-  radius exactly); if not, bisect ~7 times for the boundary. That's a wall if the boundary is below the tile top,
-  otherwise the top just past it.
-- **Shading:** tops use the existing `draw_level` (art, borders, hover) lit by the sphere normal and the sun
-  `normalize(-0.45, 0.45, 1)` in world space; drop the fake slope from section 3 but keep the bevel and maybe the
-  cast shadow. Walls use the hex's `BASE` colour darkened, lit by the side's outward normal (side direction in level
-  coordinates, turned back to map coordinates, then onto the sphere's tangent vectors e_theta / e_phi), darker towards
-  the bottom.
-- **Picking must match:** `to_map` (hover, click, drag, zoom anchor) needs the same march in GDScript (one ray, ≤160
-  `planet.at` calls, fine), and `to_screen` (place labels) projects the tile top. `HEIGHT` has to be copied into
-  `main.gd`. `drive.gd`'s "screen positions round trip" check will need to skip wall hits, and a tilt check added.
-- Space glow: use the ray's closest distance to the centre instead of the screen distance.
+The owner wants to angle the camera and have tiles really stand up from the sphere's centre. Real heights now exist
+(`heightN` textures, `WorldMap.Surfaces`), so tiles can stand at their real surface height instead of a height per
+land type. The earlier plan still holds: ray-march in the existing shader; world space in map units with the ball's
+centre at the origin and the focus point at `(0, 0, ball)`; an orthographic camera tilted about x (hold R / F, 0-65
+degrees), pivoting on the focus when zoomed in and the ball's centre when the whole planet shows; `lift` about 0.1 x
+the shown level's hex size per "step" of height, faded to 0 under ~4-12 px hexes; march the shell between the sea
+sphere and the highest top in ~0.3 hex steps (cap ~160), bisecting ~7 times at a hex change to tell walls from tops;
+tops drawn by `draw_level` lit by the sphere normal, walls in the land's `BASE` colour lit by the side's normal and
+darker lower down; `to_map`/`to_screen` in GDScript must march the same way (≤160 `planet.at` calls); `drive.gd`'s
+round-trip check must skip wall hits; space glow from the ray's closest approach. Heights now come from textures, so
+`main.gd` needs the surfaces (from `world.map.surfaces`) for picking.
 
 ### 6.2 The rest
 
-1. **Rivers** from the mountains to the sea (2D generator does this). Easy on the level 2 map; drawing them at levels
-   3-4 is the hard part, as children don't line up with their parent's edges.
-2. **Resources** and **territory names** (the 2D project has name lists in `assets/names`).
-3. **Spare art:** `Jungle.png`, `Tundra.png`. Append to `Land`/`Biome`, both tables, the shader's `LANDS`/`BASE`/
-   `HEIGHT`, and `PngMap`.
-4. **Tuning:** land share, territory/continent counts, island sizes, ridge thickness, beach density, smoothing
-   strength. None configurable yet.
-5. **Art niggles:** the ShallowWater tile has a beach in one corner. PixelLab tile set id
-   `633a0a8c-f95a-4a84-8e21-fb819038d246` (64 px, hex_pointy, top-down) for more in the same style.
-6. **Load time:** ~3 s for a radius 20 world in Godot (smoothing and its neighbour table add ~0.3 s).
-7. **Size limits:** .NET radius up to 40; Godot shows 4 levels only up to radius 23 (`MAX_HEXES = 600000`).
+1. **Tuning** (none of it configurable yet): land share (62-70 %), plate and continent counts, profiles, erosion (12)
+   and silting (50), lake depth (25 m), evaporation, wind, the Classify thresholds, river size thresholds. Seeds 7,
+   42, 99 and 1234 at radius 20 were looked at; `hexzoom info` shows the balance. Deserts can be large on some seeds;
+   swamps are rare.
+2. **Generator ideas not done:** wind varies only a little (no real wind belts, as there are no poles); no sediment
+   carried to deltas; resources from water (fish, clay) not done; lakes have no level 4 rivers inside; level 1-2
+   rivers are just links between hexes a big river crosses.
+3. **Territory names** (the 2D project has name lists in `assets/names`). Territories no longer exist; plates or
+   river basins could carry names instead.
+4. **Art niggles:** the ShallowWater tile has a beach in one corner. PixelLab tile set id
+   `633a0a8c-f95a-4a84-8e21-fb819038d246` (64 px, hex_pointy, top-down) for more in the same style. Resource markers
+   are plain coloured dots; icons would read better.
+5. **Load time:** ~3.6 s for a radius 20 world in Godot: neighbour tables 0.35 s, generator ~2.3 s (level 4 detail is
+   the biggest part), edits and smoothing ~1 s. The worlds could be cached, or the level 4 pass made lazier.
+6. **Size limits:** .NET radius up to 40; Godot shows 4 levels only up to radius 23 (`MAX_HEXES = 600000`); above that
+   `world_map.gd` skips level 4 (`deepest`).
 
 ## 7. Rules that must not be broken
 
@@ -199,17 +224,23 @@ The plan worked out, not yet discussed with the owner:
    original. Never turn the art back to north-up.
 4. **`HexZoom.Core` stays netstandard2.1 / C# 9 / no packages.**
 5. Changing `WorldMap`, `TerrainAt`, smoothing, the tables, the hashing or the numbering **changes every existing
-   world**, including the owner's. Say so before doing it.
+   world**, including the owner's. Say so before doing it. The generator uses only whole numbers so both versions
+   agree: no floating point in it, and integer division truncates the same way in C# and GDScript.
 6. Enums are stored by name in world files and by number in Godot: **only append** new Biome/Land values.
-7. Keep growth breadth first through one shared queue, so no territory runs away.
+7. Keep growth breadth first through one shared queue, so no plate or continent runs away.
 
 ## 8. Gotchas
 
 - **Stale Release build:** `dotnet test` builds Debug, but parity.py runs the Release `hexzoom.exe`.
-- **Don't call `TerrainAt` for a whole level** in .NET: with smoothing it rolls 19 hexes each. Use `LandsOn(level)`.
-- **GDScript packed arrays** are copy-on-write: `_work_out` and `_smooth` copy them into locals and write them back.
-  `not flags & EDITED` means `not (flags & EDITED)`. Integer overflow wraps, which SplitMix relies on; `_shift` and
-  `_remainder` stand in for unsigned maths.
+- **The bucket queue in `Drain`** pops the most recently pushed hex of the lowest height first. Both versions must keep
+  that, or rivers and lakes come out different.
+- **Don't call `TerrainAt` for a whole level** in .NET: it walks the address and the edits each time. Use
+  `LandsOn(level)`, or `world.Map` for generated values.
+- **GDScript packed arrays** are shared when assigned or passed (checked in 4.6: writing to a local copy taken from an
+  `Array[PackedByteArray]` writes to the original), so `world_map.gd` fills them in place. `not flags & EDITED` means
+  `not (flags & EDITED)`. Integer overflow wraps, which SplitMix relies on; `_shift` (a masked `>>`) and `_remainder`
+  stand in for unsigned maths. `HexWorld._mix` is written out with masks rather than `_shift` calls: it runs ~2 million
+  times per load and calls are slow. `pass` is a keyword and `floor`/`hash` are built-ins: don't name variables so.
 - **The art is squashed:** each PixelLab tile fills its whole 64×64 square, so the shader stretches y by 0.866.
 - **Hover follows the real pointer:** `_mouse_over` comes from mouse_entered/exited, so a test window on the owner's
   desktop loses hover if the real pointer is outside it. drive.gd sets `_mouse_over = true` before the hover check.

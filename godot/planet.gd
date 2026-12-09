@@ -68,14 +68,22 @@ func neighbour(hex: Vector2i, direction: int) -> int:
 
 
 ## Every hex's 6 neighbours on a level, as numbers: hex n's are at 6n to 6n + 5, in direction order.
-## Built a level at a time, which is much quicker than asking neighbour() for each: a hex's neighbour is either one of
-## its siblings or a child of its parent's neighbour, so only level 1 needs the map's wrapping.
-@warning_ignore("integer_division")
 func neighbours_on(level: int) -> PackedInt32Array:
+	return neighbour_tables(level)[level]
+
+
+## The same for every level from 1 to deepest: tables[L] is level L's (tables[0] is empty). The same as
+## Planet.NeighbourTables in the .NET version. Built a level at a time, which is much quicker than asking neighbour()
+## for each: a hex's neighbour is either one of its siblings or a child of its parent's neighbour, so only level 1 needs
+## the map's wrapping.
+@warning_ignore("integer_division")
+func neighbour_tables(deepest: int) -> Array[PackedInt32Array]:
+	var tables: Array[PackedInt32Array] = [PackedInt32Array()]
 	var table := PackedInt32Array()
 	table.resize(count(1) * 6)
 	for n in count(1):
 		for d in 6: table[n * 6 + d] = neighbour(Vector2i(n, 1), d)
+	tables.append(table)
 	# Stepping from petal p in direction d lands on petal step_petal, in the parent's neighbour in direction step_up
 	# (or in the same parent, if step_up is -1).
 	var step_up := PackedInt32Array()
@@ -85,7 +93,7 @@ func neighbours_on(level: int) -> PackedInt32Array:
 			var there: Vector2i = Hex.PETALS[p] + Hex.PETALS[d + 1]
 			step_up.append(Hex.PETALS.find(Hex.parent(there)) - 1)
 			step_petal.append(Hex.petal(there))
-	for l in range(2, level + 1):
+	for l in range(2, deepest + 1):
 		var size := count(l)
 		var next := PackedInt32Array()
 		next.resize(size * 6)
@@ -96,7 +104,8 @@ func neighbours_on(level: int) -> PackedInt32Array:
 				var up := step_up[from + d]
 				next[n * 6 + d] = (parent if up < 0 else table[parent * 6 + up]) * 7 + step_petal[from + d]
 		table = next
-	return table
+		tables.append(table)
+	return tables
 
 
 ## "9-364" -> Vector2i(number, 4), or Vector2i.ZERO if there's no such hex.

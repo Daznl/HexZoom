@@ -28,16 +28,36 @@ and neighbours are simple sums.
 
 ## How the world is made
 
-`WorldMap` lays out the world on the level 2 hexes, after the 2D map generator (`../2d-map-generator`). Each territory
-starts from one land seed, the seeds are clustered into continents, and they all grow outward together, breadth first,
-through one shared queue. Land spreads most easily along streaks of smooth random "fertility", which gives bays and
-peninsulas. Then islands are seeded in open sea, coasts are smoothed, small cut-off seas become lakes, the sea gets
-deeper away from the shore, each territory gets a biome (plains, forest, desert, mountain or swamp), and peaks are
-raised with ridges running off them and foothills round them. `hexzoom info` lists the territories.
+`WorldMap` builds the world the way a real one forms, on the level 3 hexes, and every number in it is whole:
 
-That takes a few milliseconds and is done once per world. Deeper levels are worked out from the address when asked for:
-level 3 rolls high or low ground and level 4 the land type, and hexes near the edge of a level 2 hex sometimes take
-after the neighbour across it, so borders and coasts get ragged as you zoom in, with beaches along the shore.
+1. **Rock.** About 15 plates grow from scattered seeds and each drifts its own way. Continents of thick crust grow
+   separately (along streaks of smooth random "fertility", after the 2D map generator in `../2d-map-generator`), so some sit
+   across plate edges. Continents stand high and ocean floor lies deep. Where plates meet, colliding continents raise
+   ranges with plateaus behind them, ocean floor diving under a continent raises a coastal range and digs a trench,
+   ocean meeting ocean makes island arcs, and plates pulling apart open rifts on land and ridges under the sea. Hotspots
+   leave chains of volcanoes behind the drifting plate.
+2. **Water.** The sea is filled until it covers 62-70 % of the planet, and that level becomes height 0.
+3. **Resources** where those rocks are: copper, gold and silver in volcanoes; iron, tin, gems and marble where continents
+   crumple; salt and copper in rifts; coal and oil in low basins and under shallow seas; iron, gold and diamonds in old
+   continent hearts; salt on dry lake beds.
+4. **Weather.** Warm and cold regions (there are no poles), 6.5 degrees colder per kilometre up. The wind blows mostly one
+   way per world. It picks up water over warm sea and drops it as rain or snow, most where it climbs, so mountains have a
+   wet side and a dry rain shadow.
+5. **Rivers.** Six times over: every hex drains downhill (hollows fill to their rim and spill), the rain upstream is
+   added up, and running water (and ice, twice as hard) cuts each hex down towards where it drains, so valleys deepen
+   and cut back into the mountains. Mud fills the hollows a little each time. Then deep hollows become lakes: full ones
+   overflow into a river, and ones in dry places that the sun empties faster than rivers fill become salt lakes or dry
+   salt flats.
+6. **Land** comes from all of that: sea depth, ice where it's very cold, peaks and mountains by height and steepness,
+   tundra, hills and highlands, then deserts, steppe, swamps, jungle, forest or lowland by how wet the ground is for its
+   warmth, with flood plains along big rivers and beaches on warm coasts.
+
+Level 4 leans each hex towards the level 3 neighbour it faces, with bumps as rough as the ground, and runs rivers
+through the small hexes between level 3 hexes. Levels 1 and 2 show the commonest land inside, average heights, the best
+resource, and only the bigger rivers. `hexzoom info` sums the world up; `look` gives a hex's height, weather, river and
+resource; `render --show height` draws the height map with its rivers. It takes about half a second for radius 20.
+
+A hex inside a biome, altitude or high/low edit is rolled from those instead, the old way, and smoothed.
 
 New worlds have radius 20: 1,261 hexes on level 1 and 432,523 on level 4.
 

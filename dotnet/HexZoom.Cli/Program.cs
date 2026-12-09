@@ -133,7 +133,7 @@ public static class Program
         if (warm.Length > 0 && landWarm.Length > 0)
             text.AppendLine($"  Sea surface from {warm[0] / 10.0:0.0} C to {warm[^1] / 10.0:0.0} C. On land, a tenth is below {landWarm[landWarm.Length / 10] / 10.0:0.0} C, half below {landWarm[landWarm.Length / 2] / 10.0:0.0} C.");
         int rivers = Enumerable.Range(0, count).Count(c => map.Rivers[sim][c] != 0 && map.Waters[sim][c] != WaterKind.Ocean);
-        text.AppendLine($"  {map.OpenLakes} lakes that overflow, {map.SaltLakes} salt lakes or dry basins, {rivers:N0} level {sim} hexes with a river");
+        text.AppendLine($"  {map.OpenLakes} lakes that overflow, {map.SaltLakes} salt lakes or dry basins ({map.Waters[sim].Count(w => w == WaterKind.Lake):N0} level {sim} hexes of lake), {rivers:N0} with a river");
         text.AppendLine($"  Land on level {sim}: {string.Join(", ", map.Lands[sim].GroupBy(l => l).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"))}");
         text.AppendLine($"  Resources: {string.Join(", ", map.Resources[sim].Where(r => r != Resource.None).GroupBy(r => r).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"))}");
         text.AppendLine($"  {map.Plates.Count} plates (drifting toward, in 30 degree steps anticlockwise from east, and speed):");
