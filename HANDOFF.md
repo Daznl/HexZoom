@@ -1,12 +1,17 @@
-# Handoff: Hex Zoom worlds built from the rock up
+# Handoff: Hex Zoom worlds built from the rock up, with natural islands
 
 **Written:** 2026-12-09, by Claude (Opus 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
-**Branch:** `altitude-world`, branched from `keys-zoom` (the controls and look stage, itself still not merged into `main`:
-the owner hasn't said whether to fast-forward `main` to it). Neither is pushed. Per the owner's rules, `main` only gets
-finished stages.
+**Branch:** `islands` (from `after-sun`, which is `main` plus the poles note below). The owner approved this stage
+("looks great"), so `main` was fast-forwarded to it and pushed. Per the owner's rules, `main` only gets finished stages;
+start the next stage on a new branch.
 **Engines:** Godot 4.6.3 standard build at `C:\Tools\Godot`, .NET 9 SDK. Python is `py` on this PC (`python` is the
 Microsoft Store stub).
+
+**How the owner works:** they say what they want, Claude explains and proposes a plan, they approve it, then Claude
+builds. Show pictures of their own world (`hexzoom render`, before and after of the same spots, side by side) before
+asking them to look in the game, and open the game for them with the launcher in section 2. They judge by eye; a
+technical fix that looks "forced" gets rejected.
 
 ## Before anything else: poles were tried and dropped (2026-12-09)
 
@@ -28,31 +33,28 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where this stage got to
 
-The owner asked for the world to be made the way a real one is: **altitude first**, a world built "with the intention
-of filling it with water", resources placed at that stage, then a water system (rain and snow, rivers cutting valleys,
-pooling in lakes, reaching the sea), with land types decided from the result. The plan was agreed before building
-(simulate on level 3; no poles, so cold comes from climate zones and altitude; the 10 rock resources; the owner's world
-gets new land under its old edits). Done, in both versions, matching exactly:
+**Done and approved: natural islands.** The owner pointed at ocean hexes holding "just a couple dots of land due to
+the tectonic plates". Each world had 60-90 land patches of 1-5 level 3 hexes: tips of one-hex-wide plate-edge
+profiles (island arcs, mid-ocean ridges) and hotspot cones, and noise bumps just off coasts.
 
-- `WorldMap` (.NET) / `world_map.gd` (Godot) were rewritten: plates, continents, tectonic uplift, hotspots, sea level,
-  resources, wind and rain, 6 passes of river erosion with silting, lakes and salt flats, rivers, land classification,
-  level 4 detail, level 1-2 summaries. Section 5 has the steps.
-- `Land` gained `Jungle` and `Tundra` (the spare art is now used). New `Resource`, `WaterKind` and `Ground` types.
-- `hexzoom`: `info` sums up the world (sea share, heights, temperatures, lakes, rivers, land and resource counts,
-  plates); `look` adds height, weather, river and resource; `find` finds resources; `list` adds surface height, river
-  and resource columns; `render --show height` draws a shaded height map. Rivers are drawn on every render.
-- The game draws rivers (centre to each side they cross, wider when bigger, fading on tiny hexes), resource markers on
-  levels 3-4, and shades slopes from real heights instead of a height per land type. The click panel shows height or
-  depth, temperature, rain or snow, river and resource. Brush buttons are 56 px so 16 lands fit.
-- **Every world changed, including the owner's** (`..\HexZoomWorld\world.json`): its seed, names, notes and paints are
-  kept, but the land under them is new. Nothing in the file was touched.
+- A first fix (`f6a5a99`, reverted in `30235ae`) grew tall specks into stamped 19-hex islands and sank low ones. The
+  owner: "that looks terrible and very forced". Lesson: shape the ground and let the sea decide; never stamp results.
+- What's built (`1ce4d3d`), as the owner asked, in two phases: **land first, then water**, with no extra stages:
+  - Land: hotspots build chains of broad overlapping volcanic domes that get lower with age (a big ragged island,
+    smaller ones, seamounts); island arcs are a broad underwater ridge with volcanoes here and there on the crest;
+    mid-ocean ridges stay at least 1 km down. Section 5, steps 3-4.
+  - Water: after river erosion, waves wear down low land that sticks out to sea, more slowly on volcanic rock
+    (`WearCoasts`). Section 5, step 7.
+  - Rivers on dead-flat ground used to zigzag (the drain queue was last in, first out); it is now first in, first out.
+- Result: 6-11 islands of 1-2 level 3 hexes per world (tall volcano tips) instead of about 50; no near-shore specks.
+  Lighter-blue dashes still show in open ocean: underwater banks (ridge and arc tops about 1 km down, drawn as medium
+  water). The owner was offered pushing them deeper and hasn't asked for it.
+- **Every world changed, including the owner's**; its names and edits are kept.
 
-Verified: `dotnet test` 36/36 (new tests: rivers always run downhill to water, every river side meets its neighbour's,
-neighbour tables match the planet, the world has seas, mountains, lakes, forests and 8+ resources), `py
-godot/tests/parity.py` all 504,400 hexes match on 5 worlds (land, surface height, river and resource), `tests/drive.gd`
-ALL PASSED. Godot loads a radius 20 world in about 3.6 s (was about 3 s); `hexzoom` makes one in about 0.6 s.
+Verified: `dotnet test` 36/36, `py godot/tests/parity.py` all hexes match on 5 worlds, `tests/drive.gd` ALL PASSED;
+the owner looked in the game and approved.
 
-Not yet seen by the owner in the game.
+**Earlier stage (on `main` before this):** worlds made the way a real one is, rock first, then water (section 5).
 
 ## 1. The project in one paragraph
 
@@ -237,6 +239,8 @@ round-trip check must skip wall hits; space glow from the ray's closest approach
 2. **Generator ideas not done:** wind varies only a little (no real wind belts, as there are no poles); no sediment
    carried to deltas; resources from water (fish, clay) not done; lakes have no level 4 rivers inside; level 1-2
    rivers are just links between hexes a big river crosses.
+   Islands, if the owner wants more: ridge and arc banks pushed deeper so the lighter dashes in open ocean go; coral
+   reefs and atolls round old warm volcanoes; barrier islands along low sandy coasts; shelf islands cut off a coast.
 3. **Territory names** (the 2D project has name lists in `assets/names`). Territories no longer exist; plates or
    river basins could carry names instead.
 4. **Art niggles:** the ShallowWater tile has a beach in one corner. PixelLab tile set id
