@@ -53,11 +53,6 @@ const RIFT := 5
 const RIDGE := 6
 const PASSIVE := 7
 const REACH := 8
-# Land patches smaller than this many hexes (a level 2 hex) are tidied: volcanoes whose peak stands over ISLAND_PEAK
-# metres grow into islands, lower specks sink to a shallow bank SHOAL metres down. See WorldMap.TidyIslands.
-const ISLAND_SIZE := 7
-const ISLAND_PEAK := 500
-const SHOAL := -60
 const PROFILES: Array = [
 	[],
 	[4200, 4000, 3300, 2400, 1600, 900, 400, 150],
@@ -151,15 +146,11 @@ func _init(world_seed: int, planet: Planet) -> void:
 	_ocean.resize(_n)
 	_flow.resize(_n)
 
-	# The land: plates, continents and the rock's height, then the sea poured in and the islands tidied, and what lies
-	# in the rock.
 	_grow_plates()
 	_grow_continents()
 	var height := _raise()
 	height = _fill_with_water(height)
-	height = _tidy_islands(height)
 	_place_resources(height)
-	# The water, working on that land: weather, rivers wearing it down, lakes, then land types from it all.
 	_make_weather(height)
 	_find_ocean(height)
 	for i in EROSION_PASSES: height = _erode(height)
@@ -363,57 +354,6 @@ func _fill_with_water(height: PackedInt32Array) -> PackedInt32Array:
 	sorted.sort()
 	var sea := sorted[_n * water_share / 100]
 	for c in _n: height[c] -= sea
-	return height
-
-
-## See WorldMap.TidyIslands.
-@warning_ignore("integer_division")
-func _tidy_islands(height: PackedInt32Array) -> PackedInt32Array:
-	var patch := PackedInt32Array()
-	patch.resize(_n)
-	patch.fill(-1)
-	var peaks := PackedInt32Array()
-	var cells := PackedInt32Array()
-	for start in _n:
-		if height[start] <= 0 or patch[start] >= 0: continue
-		cells.clear()
-		cells.append(start)
-		patch[start] = start
-		var i := 0
-		while i < cells.size() and cells.size() < ISLAND_SIZE:
-			for d in 6:
-				var next := _nb[cells[i] * 6 + d]
-				if height[next] > 0 and patch[next] < 0:
-					patch[next] = start
-					cells.append(next)
-			i += 1
-		if cells.size() >= ISLAND_SIZE:
-			# Big enough: mark the rest of it so it isn't looked at again.
-			i = 0
-			while i < cells.size():
-				for d in 6:
-					var next := _nb[cells[i] * 6 + d]
-					if height[next] > 0 and patch[next] < 0:
-						patch[next] = start
-						cells.append(next)
-				i += 1
-			continue
-		var peak := start
-		for c in cells:
-			if height[c] > height[peak] or (height[c] == height[peak] and c < peak): peak = c
-		if height[peak] > ISLAND_PEAK: peaks.append(peak)
-		else:
-			for c in cells: height[c] = SHOAL
-	for peak in peaks:
-		var top := height[peak]
-		for d in 6:
-			var ring := _nb[peak * 6 + d]
-			for e in 6:
-				var outer := _nb[ring * 6 + e]
-				height[outer] = maxi(height[outer], top / 3)
-		for d in 6:
-			var ring := _nb[peak * 6 + d]
-			height[ring] = maxi(height[ring], top * 2 / 3)
 	return height
 
 
