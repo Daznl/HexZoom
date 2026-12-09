@@ -79,6 +79,7 @@ func _play() -> void:
 	check(main.level == 4, "%d scrolls later it's still level 4" % scrolls)
 	var hex: Vector2i = main.hex_under(spot)
 	spot = middle_of(hex)
+	main._mouse_over = true # the real pointer may be outside the window, which would switch hovering off
 	move(spot)
 	await wait(0.1)
 	check(main.hover == hex, "hovering a hex")
@@ -109,6 +110,9 @@ func _play() -> void:
 	await wait(0.2)
 	var painted: int = main._undo.size() - history
 	check(painted >= 2 and saved() != original, "painting made %d edits" % painted)
+	var after_paint: PackedByteArray = main.world.lands[-1].duplicate()
+	main.world._fill_all()
+	check(main.world.lands[-1] == after_paint, "redoing just around the paint matches redoing everything")
 	await shot("4-painted")
 	var started := Time.get_ticks_usec()
 	main._upload()

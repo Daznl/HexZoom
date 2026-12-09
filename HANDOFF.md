@@ -118,6 +118,12 @@ All dice come from one SplitMix64 stream seeded with `Mix(Mix(seed) ^ 0xC0FFEE)`
   its level 3 parent already borrowed. That's what breaks up the flower-shaped borders.
 - **Shore:** at level 4, near the edge, water facing land becomes ShallowWater. Plains, Forest or Desert land facing
   sea (not a lake) becomes Sand 70 % of the time.
+- **Smoothing** (level 4, after everything above): a hex with at most 1 neighbour of its own land, and 3 or more
+  neighbours sharing another, takes the commonest (earlier land on a tie). Two passes, each reading the one before.
+  Painted hexes, Biome/Altitude/HighLow-edited ones and the shore's beaches/shallows are left alone but still vote.
+  Deeper levels inherit. .NET: `TerrainAt` smooths one hex from the 19 around it; `LandsOn(level)` does a whole level
+  (`list`, `find`, `render` use it). Godot: `_smooth` with a level 4 neighbour table from `Planet.neighbours_on`;
+  after an edit it redoes only the edited hexes plus two rings round them.
 - **Edits** work as before (deepest wins). Any Biome/Altitude/HighLow edit on a hex or its ancestors switches off
   map values, borrowing and shore for everything inside it.
 - Independent dice for each decision come from different bits of the hex's random: high/low `>> 20`, borrowing
@@ -152,8 +158,8 @@ All dice come from one SplitMix64 stream seeded with `Mix(Mix(seed) ^ 0xC0FFEE)`
    Hill average nearly the same colour (the PNG renderer darkens Hill to tell them apart). PixelLab tile set id
    `633a0a8c-f95a-4a84-8e21-fb819038d246` (16 tiles, 64 px, hex_pointy, top-down, segmentation outline) if more
    in the same style are wanted. The old Unity art is in git history before `ee1c75d`.
-6. **Load time:** the game takes ~2.5-2.8 s to load a radius 20 world, mostly working out the 432,523 level 4 hexes
-   in GDScript. An outside edit only redoes what's inside the changed hexes (all of it if over 50 edits changed).
+6. **Load time:** the game takes ~3 s to load a radius 20 world, mostly working out the 432,523 level 4 hexes
+   in GDScript (smoothing and its neighbour table add ~0.3 s). An outside edit only redoes what's inside the changed hexes (all of it if over 50 edits changed).
 7. **Size limits:** .NET allows radius up to 40 (`HexWorld.MaxRadius`). Godot shows 4 levels only up to radius 23
    (`MAX_HEXES = 600000`); bigger worlds drop to 3 levels there.
 
@@ -178,5 +184,8 @@ All dice come from one SplitMix64 stream seeded with `Mix(Mix(seed) ^ 0xC0FFEE)`
   a hex's 7 children appear inside it at the same scale. The mouse wheel zooms smoothly and never changes the level;
   it stops at the whole planet. Borders fade out when hexes are under ~10 px, or a deep level seen from afar would be
   all border.
+- **Height (drawing only):** `HEIGHT` in `hex_map.gdshader` gives each land a height; water is flat at 0. A hex
+  higher than a neighbour gets a slope lit or shaded by the sun (upper left, turned with each level), a lower one a
+  shadow from a higher neighbour on the sun side, and every land hex a small raised-tile bevel.
 - **Drive test:** needs a real display. It paints and renames, so give it a copy of a world.
 - `user://world.json` (Godot's app data) is a radius 5 world the game made when launched without `--world`.

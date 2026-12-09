@@ -232,10 +232,11 @@ public static class Program
         int level = Number(options, "level", 1, 1, world.Levels);
         CheckSearchable(world, level);
         var text = new StringBuilder();
+        Land[] lands = world.LandsOn(level);
         foreach (var (address, cell) in world.Planet.AllAt(level))
         {
             Complex spot = world.Planet.Position(cell);
-            text.AppendLine($"{address}\t{spot.Real:0.000}\t{spot.Imaginary:0.000}\t{world.TerrainAt(address).Land}{Name(world, address)}");
+            text.AppendLine($"{address}\t{spot.Real:0.000}\t{spot.Imaginary:0.000}\t{lands[world.Planet.NumberOf(cell)]}{Name(world, address)}");
         }
         return text.ToString();
     }
@@ -261,12 +262,14 @@ public static class Program
         PlanetCell from = world.Planet.Find(centre)!.Value;
 
         // "Water" and "Mountain" are both a land and a biome. The land is the more exact answer.
+        Land[] lands = world.LandsOn(level);
+        Land LandOf(PlanetCell cell) => lands[world.Planet.NumberOf(cell)];
         var found = world.Planet.AllAt(level)
-            .Where(h => world.TerrainAt(h.Address) is var t && (isLand ? t.Land == land : t.Biome == biome))
+            .Where(h => isLand ? LandOf(h.Cell) == land : world.BiomeAt(h.Address) == biome)
             .OrderBy(h => world.Planet.Distance(from, h.Cell)).ToList();
         if (found.Count == 0) return $"No {what} on level {level}.";
         return $"{found.Count:N0} on level {level}. Nearest to {centre}:\n" + string.Join('\n', found.Take(limit)
-            .Select(h => $"  {h.Address}{Name(world, h.Address)}  {world.TerrainAt(h.Address).Land}, {Away(world, from, h.Cell)}"));
+            .Select(h => $"  {h.Address}{Name(world, h.Address)}  {LandOf(h.Cell)}, {Away(world, from, h.Cell)}"));
     }
 
     private static string FindPath(HexWorld world, HexAddress from, HexAddress to, Dictionary<string, string> options)

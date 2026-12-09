@@ -58,13 +58,16 @@ public static class PngMap
     private static byte[] Draw(HexWorld world, int level, int width, int height, Func<double, double, Complex?> spotAt)
     {
         var looks = new Dictionary<PlanetCell, Look>();
+        Land[]? lands = null; // the whole level at once, once a picture needs more than a few hexes
         Look LookOf(PlanetCell cell)
         {
             if (looks.TryGetValue(cell, out Look? known)) return known;
             var chain = new PlanetCell[level]; // the hex and everything it's inside, level 1 first
             chain[level - 1] = cell;
             for (int i = level - 2; i >= 0; i--) chain[i] = world.Planet.Parent(chain[i + 1]);
-            return looks[cell] = new Look(Colour(world.TerrainAt(cell).Land), chain);
+            if (lands == null && looks.Count > 2000 && world.Planet.CountAt(level) <= 1_000_000) lands = world.LandsOn(level);
+            Land land = lands != null ? lands[world.Planet.NumberOf(cell)] : world.TerrainAt(cell).Land;
+            return looks[cell] = new Look(Colour(land), chain);
         }
 
         var spots = new Complex?[width * height];

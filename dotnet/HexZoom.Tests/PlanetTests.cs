@@ -147,6 +147,38 @@ public class WorldTests
     }
 
     [Fact]
+    public void Smoothing_joins_lone_hexes_leaves_edits_alone_and_matches_hex_by_hex()
+    {
+        var world = new HexWorld { Seed = 7, Levels = 5 };
+        world.Edits["3"] = new HexEdit { Biome = Biome.Water };
+        world.Edits["5-1"] = new HexEdit { Land = Land.Peak };
+        world.Edits["5-123"] = new HexEdit { Land = Land.Forest };
+        Planet planet = world.Planet;
+        Land[] lands = world.LandsOn(4);
+
+        // The whole-level answer and the hex-by-hex answer agree.
+        foreach (var (address, cell) in planet.AllAt(4))
+            Assert.Equal(lands[planet.NumberOf(cell)], world.TerrainAt(address).Land);
+        Land[] five = world.LandsOn(5);
+        foreach (var (address, cell) in planet.AllAt(5).Where((_, i) => i % 97 == 0))
+            Assert.Equal(five[planet.NumberOf(cell)], world.TerrainAt(address).Land);
+
+        // Painted hexes stay as painted, even a lone one.
+        Assert.Equal(Land.Forest, world.TerrainAt(At("5-123")).Land);
+        Assert.All(Inside(world, "5-1", 2).Where(a => a.ToString() != "5-123"), a => Assert.Equal(Land.Peak, world.TerrainAt(a).Land));
+
+        // Few hexes are left almost alone among neighbours that agree on something else.
+        int lone = 0;
+        foreach (var (_, cell) in planet.AllAt(4))
+        {
+            Land own = lands[planet.NumberOf(cell)];
+            var around = planet.Neighbors(cell).Select(n => lands[planet.NumberOf(n)]).ToList();
+            if (around.Count(l => l == own) <= 1 && around.GroupBy(l => l).Max(g => g.Count()) >= 3) lone++;
+        }
+        Assert.True(lone < planet.CountAt(4) / 50, $"{lone} lone hexes");
+    }
+
+    [Fact]
     public void Numbers_count_children_in_petal_order()
     {
         var planet = new Planet(4);

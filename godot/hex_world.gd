@@ -26,6 +26,8 @@ const OVERVIEW := [[9, 8, 9, 10], [6, 5, 6, 7], [3, 3, 4, 8], [1, 0, 1, 2], [12,
 
 const EDITED := 1 # a biome, altitude or high/low edit applies, so the map is left alone
 const BORROWED := 2 # took after the neighbour across an edge
+const SHORED := 4 # the shore made it a beach or shallows
+const SMOOTH_LEVEL := 4 # the level whose land is smoothed: see _vote
 
 var path: String
 var data: Dictionary
@@ -42,6 +44,10 @@ var _rolled: Array[PackedByteArray] = [] # 255 for none
 var _painted: Array[PackedByteArray] = [] # 255 for none
 var _flags: Array[PackedByteArray] = []
 var _edits: Array[Dictionary] = [] # for each level, number -> edit
+var _unsmoothed := PackedByteArray() # level 4's land before smoothing
+var _first := PackedByteArray() # level 4's land after the first smoothing pass
+var _around := PackedInt32Array() # level 4's neighbours: see Planet.neighbours_on
+var _around_for: Planet = null
 var _digest := ""
 
 
@@ -144,7 +150,16 @@ func _fill_all() -> void:
 		var randoms := PackedInt64Array()
 		randoms.resize(size)
 		_random.append(randoms)
+		if level == SMOOTH_LEVEL:
+			_unsmoothed = bytes.duplicate()
+			_first = bytes.duplicate()
 		_work_out(level, 0, size)
+	if planet.levels >= SMOOTH_LEVEL:
+		if _around_for != planet:
+			_around = planet.neighbours_on(SMOOTH_LEVEL)
+			_around_for = planet
+		var everything := PackedInt32Array(range(planet.count(SMOOTH_LEVEL)))
+		_smooth(everything, everything)
 
 
 func _fill_inside(address: String) -> void:
@@ -153,6 +168,10 @@ func _fill_inside(address: String) -> void:
 	var span := 1
 	for level in range(hex.y, planet.levels + 1):
 		_work_out(level, hex.x * span, (hex.x + 1) * span)
+		if level == SMOOTH_LEVEL:
+			# The first pass can change one hex further out than what was worked out, and the second pass two.
+			var one := _spread(PackedInt32Array(range(hex.x * span, (hex.x + 1) * span)))
+			_smooth(one, _spread(one))
 		span *= 7
 
 
@@ -171,7 +190,7 @@ func _work_out(level: int, from: int, to: int) -> void:
 	var rolleds := _rolled[i]
 	var painteds := _painted[i]
 	var flagss := _flags[i]
-	var out := lands[i]
+	var out := _unsmoothed if level == SMOOTH_LEVEL else lands[i]
 	var up_random := _random[i - 1] if level > 1 else PackedInt64Array()
 	var up_biome := _biome[i - 1] if level > 1 else PackedByteArray()
 	var up_altitude := _altitude[i - 1] if level > 1 else PackedByteArray()
@@ -236,7 +255,10 @@ func _work_out(level: int, from: int, to: int) -> void:
 			if edit.has("Land") and LANDS.has(edit["Land"]): painted = LANDS.find(edit["Land"])
 		if level == 4:
 			rolled = _roll(biome, altitude, high_low, random)
-			if not flags & EDITED and facing >= 0: rolled = _shore(rolled, biome, neighbours[region * 6 + facing], random)
+			if not flags & EDITED and facing >= 0:
+				var shore := _shore(rolled, biome, neighbours[region * 6 + facing], random)
+				if shore != rolled: flags |= SHORED
+				rolled = shore
 
 		randoms[n] = random
 		biomes[n] = biome
@@ -254,7 +276,55 @@ func _work_out(level: int, from: int, to: int) -> void:
 	_rolled[i] = rolleds
 	_painted[i] = painteds
 	_flags[i] = flagss
+	if level == SMOOTH_LEVEL: _unsmoothed = out
+	else: lands[i] = out
+
+
+## Smooths level 4 twice over: the first pass for the hexes in first, then the second for those in second.
+## The same as HexWorld.LandsOn in the .NET version.
+func _smooth(first: PackedInt32Array, second: PackedInt32Array) -> void:
+	var i := SMOOTH_LEVEL - 1
+	var painteds := _painted[i]
+	var flagss := _flags[i]
+	var once := _first
+	for n in first: once[n] = _vote(n, _unsmoothed, painteds, flagss)
+	_first = once
+	var out := lands[i]
+	for n in second: out[n] = _vote(n, _first, painteds, flagss)
 	lands[i] = out
+
+
+## One smoothing step for a level 4 hex. If at most one of its 6 neighbours has the same land, and at least 3 of them
+## share another, it takes that one: the commonest, or the earlier land on a tie. Otherwise it keeps its own.
+## Painted hexes, edited ones and the shore's beaches and shallows are left alone.
+func _vote(n: int, from: PackedByteArray, painteds: PackedByteArray, flagss: PackedByteArray) -> int:
+	var own := from[n]
+	if painteds[n] != 255 or flagss[n] & (EDITED | SHORED): return own
+	var at := n * 6
+	var same := 0
+	for d in 6:
+		if from[_around[at + d]] == own: same += 1
+	if same > 1: return own
+	var best := 255
+	var most := 0
+	for d in 6:
+		var land := from[_around[at + d]]
+		var times := 0
+		for e in 6:
+			if from[_around[at + e]] == land: times += 1
+		if times > most or (times == most and land < best):
+			best = land
+			most = times
+	return best if most >= 3 else own
+
+
+## The hexes given and all their neighbours on level 4.
+func _spread(hexes: PackedInt32Array) -> PackedInt32Array:
+	var seen := {}
+	for n in hexes:
+		seen[n] = true
+		for d in 6: seen[_around[n * 6 + d]] = true
+	return PackedInt32Array(seen.keys())
 
 
 func _roll(biome: int, altitude: int, high_low: int, random: int) -> int:

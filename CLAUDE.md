@@ -26,8 +26,8 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
 
 - `HexZoom.Core` must stay netstandard2.1 and C# 9 with no packages, so it can be dropped into Unity.
 - A world file is only a seed, a radius and edits. The continents come from `WorldMap.cs` (after the 2D map generator
-  in `../2d-map-generator`), deeper detail from `HexWorld.TerrainAt`. Changing either, the hashing, the tables in
-  `Terrain.cs` or the numbering in `Planet` changes every existing world.
+  in `../2d-map-generator`), deeper detail from `HexWorld.TerrainAt`, then level 4 is smoothed. Changing any of that,
+  the hashing, the tables in `Terrain.cs` or the numbering in `Planet` changes every existing world.
 - The Godot game has its own copy of the planet, generator and terrain (`planet.gd`, `world_map.gd`, `hex_world.gd`).
   The generator must roll its dice in exactly the same order in both. Change both, then run
   `py godot/tests/parity.py` (on this PC `python` is only the Store stub). Rebuild Release first: it runs `hexzoom.exe`.

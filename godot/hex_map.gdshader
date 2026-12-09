@@ -35,6 +35,9 @@ const vec3 BASE[14] = { // the average colour of each picture
 	vec3(0.65, 0.55, 0.38), vec3(0.42, 0.34, 0.28), vec3(0.43, 0.47, 0.51), vec3(0.83, 0.95, 0.98),
 	vec3(0.25, 0.41, 0.22), vec3(0.33, 0.34, 0.18) };
 
+// How high each land stands, for the 3D look. All water is flat at sea level.
+const float HEIGHT[14] = { 0.0, 0.0, 0.0, 1.0, 1.5, 1.0, 1.5, 2.5, 3.5, 4.5, 5.5, 5.5, 1.8, 0.8 };
+
 vec2 times(vec2 a, vec2 b) { return vec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
 vec2 over(vec2 a, vec2 b) { return times(a, vec2(b.x, -b.y)) / dot(b, b); }
 
@@ -112,8 +115,10 @@ int up(int number, int levels) {
 }
 
 vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
+	vec2 sun = normalize(vec2(-1.0, 1.0)); // from the upper left, like the light on the ball. Turned with each level.
 	for (int i = 1; i < on; i++) {
 		p = times(p, ZOOM);
+		sun = times(sun, ZOOM / ROOT7);
 		hex_px /= ROOT7;
 	}
 	ivec2 h = hex_at(p);
@@ -132,13 +137,30 @@ vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
 	// Borders show the family tree. Every side is checked, not just the nearest, so corners where a thin border meets
 	// a thick one come out right. Hexes with the same parent get a faint line. Where the parents differ, the border is
 	// thicker the further up the two sides stay different, with a soft shadow inside it so each family reads as a tile.
+	// Height, for a 3D look: a hex higher than its neighbour slopes down to it, lit on the side facing the sun and
+	// darker on the far side, and a lower hex lies in the shadow of a higher one between it and the sun.
 	float scale = clamp(hex_px / 150.0, 0.35, 1.0);
 	float line = 0.0;
 	float shadow = 0.0;
+	float light = 1.0;
+	float high = HEIGHT[land];
 	for (int s = 0; s < 6; s++) {
-		float e = (0.5 - dot(off, vec2(cos(float(s) * 1.0471976), sin(float(s) * 1.0471976)))) * hex_px;
-		if (e > 40.0) continue;
+		vec2 outward = vec2(cos(float(s) * 1.0471976), sin(float(s) * 1.0471976));
+		float e = (0.5 - dot(off, outward)) * hex_px;
+		if (e > max(40.0, 0.4 * hex_px)) continue;
 		int other = number_of(h + PETALS[s + 1], on);
+		float drop = high - HEIGHT[min(land_of(other, on), LANDS - 1)];
+		float facing = dot(outward, sun);
+		// Every land hex is a slightly raised tile, so even flat ground has a little bevel round its edge.
+		if (land > 2) light *= 1.0 + facing * 0.16 * (1.0 - smoothstep(0.0, 0.07 * hex_px, e));
+		if (drop > 0.0) {
+			float slope = min(0.08 + 0.045 * drop, 0.32) * hex_px;
+			light *= 1.0 + facing * min(0.3 + 0.08 * drop, 0.6) * (1.0 - smoothstep(0.0, slope, e));
+		} else if (drop < 0.0 && facing > 0.0) {
+			float cast = min(0.1 * -drop, 0.45) * hex_px * facing;
+			light *= 1.0 - min(0.25 + 0.06 * -drop, 0.5) * (1.0 - smoothstep(0.0, cast, e));
+		}
+		if (e > 40.0) continue;
 		int apart = 0; // how many levels up the two sides are still in different hexes
 		for (int k = 1; k < on; k++) {
 			if (up(number, k) == up(other, k)) break;
@@ -155,7 +177,8 @@ vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
 	}
 	// Hexes only a few pixels across would be all border, so the borders fade out as they get that small.
 	float seen = smoothstep(3.0, 10.0, hex_px);
-	colour *= (1.0 - shadow * seen) * (1.0 - line * seen);
+	colour *= (1.0 - shadow * seen) * (1.0 - line * seen) * mix(1.0, light, seen);
+	if (land > 2) colour *= 0.9 + 0.03 * high; // low ground a little darker, high ground a little brighter
 
 	// Which of the six sides is nearest, and how many pixels away? (For the hover and selection outlines.)
 	int side = int(round(atan(off.y, off.x) / 1.0471976) + 6.0) % 6;
