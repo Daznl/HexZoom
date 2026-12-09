@@ -4,13 +4,14 @@ using System.Linq;
 
 namespace HexZoom
 {
-    public enum Biome { Mountain, Plains, Desert, Water }
+    // New values go on the end: worlds and the Godot game store these by name or number.
+    public enum Biome { Mountain, Plains, Desert, Water, Forest, Swamp }
     public enum Altitude { Low, Middle, High }
     public enum HighLow { Low, High }
 
     public enum Land
     {
-        DeepWater, Water, ShallowWater, Sand, Dunes, LowLand, Land, Hill, HighLand, Mountain, Peak, IceCap
+        DeepWater, Water, ShallowWater, Sand, Dunes, LowLand, Land, Hill, HighLand, Mountain, Peak, IceCap, Forest, Swamp
     }
 
     public readonly struct Terrain
@@ -27,56 +28,80 @@ namespace HexZoom
             HighLow = highLow;
             Land = land;
         }
+
+        public bool IsWater => Land <= Land.ShallowWater;
     }
 
-    /// <summary>The terrain tables from the Unity project (LandTypeConfigs assets and SampleScene sprite mappings).</summary>
+    /// <summary>
+    /// What each biome looks like. For water, Low is the deep ocean and High the shallows by the shore.
+    /// The Godot game has a copy of these tables in hex_world.gd.
+    /// </summary>
     public static class TerrainRules
     {
         /// <summary>How a hex above level 4 looks, before individual land types are rolled.</summary>
         public static Land Overview(Biome biome, Altitude? altitude) => (biome, altitude) switch
         {
+            (Biome.Mountain, Altitude.Low) => Land.HighLand,
+            (Biome.Mountain, Altitude.High) => Land.Peak,
+            (Biome.Mountain, _) => Land.Mountain,
             (Biome.Plains, Altitude.Low) => Land.LowLand,
             (Biome.Plains, Altitude.High) => Land.Hill,
             (Biome.Plains, _) => Land.Land,
-            (Biome.Mountain, Altitude.Low) => Land.Mountain,
-            (Biome.Mountain, Altitude.High) => Land.IceCap,
-            (Biome.Mountain, _) => Land.Peak,
             (Biome.Desert, Altitude.Middle) => Land.Dunes,
             (Biome.Desert, Altitude.High) => Land.HighLand,
             (Biome.Desert, _) => Land.Sand,
             (Biome.Water, Altitude.Low) => Land.DeepWater,
             (Biome.Water, Altitude.High) => Land.ShallowWater,
-            _ => Land.Water
+            (Biome.Water, _) => Land.Water,
+            (Biome.Forest, Altitude.High) => Land.Hill,
+            (Biome.Forest, _) => Land.Forest,
+            (Biome.Swamp, Altitude.High) => Land.LowLand,
+            _ => Land.Swamp
         };
 
         private static readonly Dictionary<(Biome, Altitude, HighLow), (Land Land, int Weight)[]> Weights =
             new Dictionary<(Biome, Altitude, HighLow), (Land, int)[]>
             {
-                [(Biome.Desert, Altitude.Low, HighLow.Low)] = new[] { (Land.Sand, 90) },
-                [(Biome.Desert, Altitude.Low, HighLow.High)] = new[] { (Land.Dunes, 40), (Land.Sand, 60) },
-                [(Biome.Desert, Altitude.Middle, HighLow.Low)] = new[] { (Land.Sand, 100) },
-                [(Biome.Desert, Altitude.Middle, HighLow.High)] = new[] { (Land.Sand, 80) },
-                [(Biome.Desert, Altitude.High, HighLow.Low)] = new[] { (Land.Dunes, 60), (Land.Sand, 40) },
-                [(Biome.Desert, Altitude.High, HighLow.High)] = new[] { (Land.Dunes, 70), (Land.Sand, 30) },
-                [(Biome.Mountain, Altitude.Low, HighLow.Low)] = new[] { (Land.HighLand, 40) },
-                [(Biome.Mountain, Altitude.Low, HighLow.High)] = new[] { (Land.HighLand, 80) },
-                [(Biome.Mountain, Altitude.Middle, HighLow.Low)] = new[] { (Land.Mountain, 5), (Land.HighLand, 95) },
-                [(Biome.Mountain, Altitude.Middle, HighLow.High)] = new[] { (Land.Mountain, 10), (Land.HighLand, 90) },
-                [(Biome.Mountain, Altitude.High, HighLow.Low)] = new[] { (Land.Mountain, 30), (Land.HighLand, 70) },
-                [(Biome.Mountain, Altitude.High, HighLow.High)] = new[] { (Land.Peak, 10), (Land.Mountain, 30), (Land.HighLand, 60) },
-                [(Biome.Plains, Altitude.Low, HighLow.Low)] = new[] { (Land.Land, 60), (Land.LowLand, 40) },
-                [(Biome.Plains, Altitude.Low, HighLow.High)] = new[] { (Land.Land, 80), (Land.LowLand, 20) },
-                [(Biome.Plains, Altitude.Middle, HighLow.Low)] = new[] { (Land.Hill, 20), (Land.Land, 80) },
-                [(Biome.Plains, Altitude.Middle, HighLow.High)] = new[] { (Land.Land, 60), (Land.Hill, 40) },
+                [(Biome.Mountain, Altitude.Low, HighLow.Low)] = new[] { (Land.HighLand, 80), (Land.Hill, 20) },
+                [(Biome.Mountain, Altitude.Low, HighLow.High)] = new[] { (Land.HighLand, 70), (Land.Mountain, 30) },
+                [(Biome.Mountain, Altitude.Middle, HighLow.Low)] = new[] { (Land.Mountain, 70), (Land.HighLand, 30) },
+                [(Biome.Mountain, Altitude.Middle, HighLow.High)] = new[] { (Land.Mountain, 80), (Land.Peak, 20) },
+                [(Biome.Mountain, Altitude.High, HighLow.Low)] = new[] { (Land.Peak, 70), (Land.Mountain, 30) },
+                [(Biome.Mountain, Altitude.High, HighLow.High)] = new[] { (Land.Peak, 50), (Land.IceCap, 50) },
+                [(Biome.Plains, Altitude.Low, HighLow.Low)] = new[] { (Land.LowLand, 70), (Land.Land, 30) },
+                [(Biome.Plains, Altitude.Low, HighLow.High)] = new[] { (Land.Land, 60), (Land.LowLand, 40) },
+                [(Biome.Plains, Altitude.Middle, HighLow.Low)] = new[] { (Land.Land, 80), (Land.LowLand, 10), (Land.Forest, 10) },
+                [(Biome.Plains, Altitude.Middle, HighLow.High)] = new[] { (Land.Land, 75), (Land.Hill, 15), (Land.Forest, 10) },
                 [(Biome.Plains, Altitude.High, HighLow.Low)] = new[] { (Land.Hill, 60), (Land.Land, 40) },
-                [(Biome.Plains, Altitude.High, HighLow.High)] = new[] { (Land.Hill, 80), (Land.Land, 20) },
-                [(Biome.Water, Altitude.Low, HighLow.Low)] = new[] { (Land.DeepWater, 80), (Land.Water, 20) },
-                [(Biome.Water, Altitude.Low, HighLow.High)] = new[] { (Land.Water, 80), (Land.DeepWater, 20) },
-                [(Biome.Water, Altitude.Middle, HighLow.Low)] = new[] { (Land.ShallowWater, 20), (Land.Water, 80) },
-                [(Biome.Water, Altitude.Middle, HighLow.High)] = new[] { (Land.ShallowWater, 40), (Land.Water, 60) },
-                [(Biome.Water, Altitude.High, HighLow.Low)] = new[] { (Land.ShallowWater, 60), (Land.Water, 40) },
-                [(Biome.Water, Altitude.High, HighLow.High)] = new[] { (Land.ShallowWater, 80), (Land.Water, 20) },
+                [(Biome.Plains, Altitude.High, HighLow.High)] = new[] { (Land.Hill, 80), (Land.Land, 15), (Land.HighLand, 5) },
+                [(Biome.Desert, Altitude.Low, HighLow.Low)] = new[] { (Land.Sand, 90), (Land.LowLand, 10) },
+                [(Biome.Desert, Altitude.Low, HighLow.High)] = new[] { (Land.Sand, 70), (Land.Dunes, 30) },
+                [(Biome.Desert, Altitude.Middle, HighLow.Low)] = new[] { (Land.Dunes, 50), (Land.Sand, 50) },
+                [(Biome.Desert, Altitude.Middle, HighLow.High)] = new[] { (Land.Dunes, 80), (Land.Sand, 20) },
+                [(Biome.Desert, Altitude.High, HighLow.Low)] = new[] { (Land.HighLand, 60), (Land.Dunes, 40) },
+                [(Biome.Desert, Altitude.High, HighLow.High)] = new[] { (Land.HighLand, 80), (Land.Mountain, 20) },
+                [(Biome.Water, Altitude.Low, HighLow.Low)] = new[] { (Land.DeepWater, 95), (Land.Water, 5) },
+                [(Biome.Water, Altitude.Low, HighLow.High)] = new[] { (Land.DeepWater, 80), (Land.Water, 20) },
+                [(Biome.Water, Altitude.Middle, HighLow.Low)] = new[] { (Land.Water, 90), (Land.DeepWater, 10) },
+                [(Biome.Water, Altitude.Middle, HighLow.High)] = new[] { (Land.Water, 80), (Land.ShallowWater, 20) },
+                [(Biome.Water, Altitude.High, HighLow.Low)] = new[] { (Land.ShallowWater, 85), (Land.Water, 15) },
+                [(Biome.Water, Altitude.High, HighLow.High)] = new[] { (Land.ShallowWater, 95), (Land.Water, 5) },
+                [(Biome.Forest, Altitude.Low, HighLow.Low)] = new[] { (Land.Forest, 70), (Land.LowLand, 20), (Land.Swamp, 10) },
+                [(Biome.Forest, Altitude.Low, HighLow.High)] = new[] { (Land.Forest, 80), (Land.Land, 20) },
+                [(Biome.Forest, Altitude.Middle, HighLow.Low)] = new[] { (Land.Forest, 85), (Land.Land, 15) },
+                [(Biome.Forest, Altitude.Middle, HighLow.High)] = new[] { (Land.Forest, 90), (Land.Hill, 10) },
+                [(Biome.Forest, Altitude.High, HighLow.Low)] = new[] { (Land.Forest, 60), (Land.Hill, 40) },
+                [(Biome.Forest, Altitude.High, HighLow.High)] = new[] { (Land.Hill, 60), (Land.Forest, 40) },
+                [(Biome.Swamp, Altitude.Low, HighLow.Low)] = new[] { (Land.Swamp, 70), (Land.ShallowWater, 15), (Land.LowLand, 15) },
+                [(Biome.Swamp, Altitude.Low, HighLow.High)] = new[] { (Land.Swamp, 80), (Land.LowLand, 20) },
+                [(Biome.Swamp, Altitude.Middle, HighLow.Low)] = new[] { (Land.Swamp, 60), (Land.LowLand, 40) },
+                [(Biome.Swamp, Altitude.Middle, HighLow.High)] = new[] { (Land.Swamp, 50), (Land.Forest, 30), (Land.LowLand, 20) },
+                [(Biome.Swamp, Altitude.High, HighLow.Low)] = new[] { (Land.LowLand, 60), (Land.Swamp, 40) },
+                [(Biome.Swamp, Altitude.High, HighLow.High)] = new[] { (Land.LowLand, 50), (Land.Forest, 30), (Land.Land, 20) },
             };
+
+        public static IReadOnlyList<(Land Land, int Weight)> Options(Biome biome, Altitude altitude, HighLow highLow) =>
+            Weights[(biome, altitude, highLow)];
 
         public static Land Roll(Biome biome, Altitude altitude, HighLow highLow, ulong random)
         {

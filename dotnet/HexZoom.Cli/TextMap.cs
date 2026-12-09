@@ -8,7 +8,7 @@ public static class TextMap
     {
         [Land.DeepWater] = '=', [Land.Water] = '~', [Land.ShallowWater] = '-', [Land.Sand] = '.', [Land.Dunes] = ':',
         [Land.LowLand] = ',', [Land.Land] = '"', [Land.Hill] = 'n', [Land.HighLand] = 'h', [Land.Mountain] = 'M',
-        [Land.Peak] = 'A', [Land.IceCap] = '*'
+        [Land.Peak] = 'A', [Land.IceCap] = '*', [Land.Forest] = 'f', [Land.Swamp] = 's'
     };
 
     /// <summary>Lays hexes out as staggered rows, north at the top of that level's own grid.</summary>

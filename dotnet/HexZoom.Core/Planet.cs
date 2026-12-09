@@ -90,6 +90,23 @@ namespace HexZoom
             return new PlanetCell(address.Level, hex);
         }
 
+        /// <summary>
+        /// Hexes are numbered from 0 on each level so that a hex's children are numbers 7n to 7n + 6, in petal order.
+        /// A level 1 hex's number is its spiral index.
+        /// </summary>
+        public long NumberOf(PlanetCell cell)
+        {
+            long number = 0, place = 1;
+            Hex hex = cell.Hex;
+            for (int level = cell.Level; level > 1; level--)
+            {
+                number += hex.Petal * place;
+                place *= 7;
+                hex = hex.Parent;
+            }
+            return hex.SpiralIndex * place + number;
+        }
+
         public HexAddress AddressOf(PlanetCell cell)
         {
             var petals = new char[cell.Level - 1];

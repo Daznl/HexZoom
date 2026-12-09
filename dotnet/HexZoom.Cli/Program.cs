@@ -14,7 +14,7 @@ public static class Program
           Petal 0 is the middle one.
 
         COMMANDS
-          new   [--radius 5] [--levels 4] [--seed N] [--force]   make a planet
+          new   [--radius 20] [--levels 4] [--seed N] [--force]   make a planet
           info                                  its size, and every edit made to it
           look  <address>                       terrain, neighbours, parent and what's inside
           at    <east> <north> [--level 4]      look at whatever is that many level 1 hexes from the middle
@@ -33,7 +33,7 @@ public static class Program
         Terrain edits apply to everything inside the hex, and the deepest edit wins.
         """;
 
-    private const int MaxSearched = 200_000;
+    private const int MaxSearched = 500_000;
 
     private static readonly Dictionary<string, (string[] Options, int Min, int Max)> Commands = new()
     {
@@ -108,7 +108,7 @@ public static class Program
             throw new UsageException($"{file} already exists. Add --force to replace it.");
         var world = new HexWorld
         {
-            Radius = Number(options, "radius", 5, 1, HexWorld.MaxRadius),
+            Radius = Number(options, "radius", HexWorld.NewRadius, 1, HexWorld.MaxRadius),
             Levels = Number(options, "levels", 4, 1, HexWorld.MaxLevels),
             Seed = Number(options, "seed", Random.Shared.Next(1_000_000), 0, int.MaxValue),
         };
@@ -120,6 +120,11 @@ public static class Program
     {
         var text = new StringBuilder($"Seed {world.Seed}, radius {world.Radius}, {world.Levels} levels\n");
         for (int level = 1; level <= world.Levels; level++) text.AppendLine($"  Level {level}: {world.Planet.CountAt(level):N0} hexes");
+        var lands = world.Map.Territories.Where(t => !t.IsIsland).ToList();
+        var islands = world.Map.Territories.Where(t => t.IsIsland).ToList();
+        text.AppendLine($"  {lands.Count} territories on the continents, {islands.Count} islands, {world.Map.Lakes.Count(l => l):N0} level 2 hexes of lake");
+        foreach (var t in world.Map.Territories)
+            text.AppendLine($"    {(t.IsIsland ? "Island" : "Territory")} {t.Id}: {t.Biome}, {t.Size} level 2 hexes{(t.Peaks > 0 ? $", {t.Peaks} peak{(t.Peaks == 1 ? "" : "s")}" : "")}");
         foreach (var (address, edit) in world.Edits) text.AppendLine($"  {address}  {Describe(edit)}");
         return text.ToString();
     }
@@ -167,7 +172,7 @@ public static class Program
     private static string MapPlanet(HexWorld world, Dictionary<string, string> options)
     {
         if (options.ContainsKey("radius")) throw new UsageException("--radius needs an address.");
-        int level = Number(options, "level", Math.Min(2, world.Levels), 1, world.Levels);
+        int level = Number(options, "level", Math.Min(world.Planet.CountAt(2) > 5000 ? 1 : 2, world.Levels), 1, world.Levels);
         if (world.Planet.CountAt(level) > 5000) throw new UsageException($"Level {level} has {world.Planet.CountAt(level):N0} hexes, too many to read as text. Use a lower --level, or render.");
         return DrawText(world, level, null, world.Planet.AllAt(level).Select(h => (h.Cell.Hex, h.Cell)), options);
     }

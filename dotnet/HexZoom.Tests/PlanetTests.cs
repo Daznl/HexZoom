@@ -111,23 +111,50 @@ public class WorldTests
     }
 
     [Fact]
-    public void Land_follows_the_Unity_weights()
+    public void Land_follows_the_weights()
     {
         var world = new HexWorld();
         for (int root = 0; root < world.Planet.CountAt(1); root++)
             world.Edits[root.ToString()] = new HexEdit { Biome = Biome.Mountain, Altitude = Altitude.High, HighLow = HighLow.High };
         var all = world.Planet.AllAt(4).Select(h => world.TerrainAt(h.Address).Land).ToList();
-        Assert.InRange(all.Count(l => l == Land.Peak) / (double)all.Count, 0.09, 0.11);
-        Assert.InRange(all.Count(l => l == Land.Mountain) / (double)all.Count, 0.28, 0.32);
+        Assert.InRange(all.Count(l => l == Land.Peak) / (double)all.Count, 0.47, 0.53);
+        Assert.InRange(all.Count(l => l == Land.IceCap) / (double)all.Count, 0.47, 0.53);
     }
 
     [Fact]
-    public void Biomes_and_altitudes_are_rolled_about_equally_often()
+    public void The_map_has_continents_seas_islands_lakes_and_mountains()
     {
         var world = new HexWorld { Radius = 20, Seed = 5 };
-        var all = world.Planet.AllAt(2).Select(h => world.TerrainAt(h.Address)).ToList();
-        Assert.All(Enum.GetValues<Biome>(), b => Assert.InRange(all.Count(t => t.Biome == b) / (double)all.Count, 0.2, 0.3));
-        Assert.All(Enum.GetValues<Altitude>(), h => Assert.InRange(all.Count(t => t.Altitude == h) / (double)all.Count, 0.31, 0.36));
+        WorldMap map = world.Map;
+        var level2 = world.Planet.AllAt(2).Select(h => world.TerrainAt(h.Address)).ToList();
+        Assert.InRange(level2.Count(t => t.IsWater) / (double)level2.Count, 0.55, 0.72);
+        Assert.Contains(map.Territories, t => t.IsIsland);
+        Assert.Contains(map.Territories, t => t.Biome == Biome.Mountain);
+        Assert.Contains(level2, t => t.Land == Land.Peak);
+        Assert.Contains(map.Lakes, lake => lake);
+        Assert.Equal(map.Count, level2.Count);
+        for (int c = 0; c < map.Count; c++)
+        {
+            bool water = map.Biomes[c] == Biome.Water;
+            var around = Enumerable.Range(0, 6).Select(d => map.Neighbours[c * 6 + d]).ToList();
+            // Sea goes shallow, then deeper, away from the shore.
+            if (water && !map.Lakes[c] && around.Any(n => map.Biomes[n] != Biome.Water)) Assert.Equal(Altitude.High, map.Altitudes[c]);
+            if (water && map.Altitudes[c] == Altitude.Low) Assert.All(around, n => Assert.Equal(Biome.Water, map.Biomes[n]));
+            // Neighbours really are next to each other, both ways round.
+            Assert.All(around, n => Assert.Contains(c, Enumerable.Range(0, 6).Select(d => map.Neighbours[n * 6 + d])));
+            if (map.Owner[c] != WorldMap.Sea && !water) Assert.False(map.Territories[map.Owner[c]].IsIsland && around.Any(n => map.Owner[n] != WorldMap.Sea && !map.Territories[map.Owner[n]].IsIsland && map.Biomes[n] != Biome.Water));
+        }
+    }
+
+    [Fact]
+    public void Numbers_count_children_in_petal_order()
+    {
+        var planet = new Planet(4);
+        for (int level = 1; level <= 3; level++)
+        {
+            long expected = 0;
+            foreach (var (_, cell) in planet.AllAt(level)) Assert.Equal(expected++, planet.NumberOf(cell));
+        }
     }
 
     [Fact]
@@ -136,10 +163,10 @@ public class WorldTests
         var world = new HexWorld { Levels = 6 };
         world.Edits["8"] = new HexEdit { Biome = Biome.Water };
         world.Edits["8-2"] = new HexEdit { Land = Land.Peak };
-        world.Edits["8-21"] = new HexEdit { Biome = Biome.Desert };
+        world.Edits["8-21"] = new HexEdit { Biome = Biome.Desert, Altitude = Altitude.Low };
         Assert.All(Inside(world, "8-1", 2), a => Assert.True(world.TerrainAt(a).Land <= Land.ShallowWater));
         Assert.All(Inside(world, "8-20", 2), a => Assert.Equal(Land.Peak, world.TerrainAt(a).Land));
-        Assert.All(Inside(world, "8-21", 2), a => Assert.True(world.TerrainAt(a).Land is Land.Sand or Land.Dunes));
+        Assert.All(Inside(world, "8-21", 2), a => Assert.True(world.TerrainAt(a).Land is Land.Sand or Land.Dunes or Land.LowLand));
         Assert.Equal(world.TerrainAt(At("5-123")).Land, world.TerrainAt(At("5-12345")).Land);
     }
 
@@ -233,7 +260,7 @@ public class CommandTests : IDisposable
         Run("map");
         Run("map", "--level", "1", "--show", "id");
         foreach (string show in new[] { "land", "id", "region" }) Run("map", "0-00", "--radius", "4", "--show", show);
-        Assert.Equal(91, Run("list").Trim().Split('\n').Length);
+        Assert.Equal(1261, Run("list").Trim().Split('\n').Length);
         Run("find", "Water");
         Run("find", "Water", "--near", "0");
         Run("path", "0-000", "0-000");
@@ -261,7 +288,7 @@ public class CommandTests : IDisposable
         Run("new", "--seed", "7");
         string saved = File.ReadAllText(World);
         Assert.Throws<UsageException>(() => Run("new"));
-        Assert.Throws<UsageException>(() => Run("look", "999"));
+        Assert.Throws<UsageException>(() => Run("look", "1261"));
         Assert.Throws<UsageException>(() => Run("look", "0-0000"));
         Assert.Throws<UsageException>(() => Run("at", "x", "0"));
         Assert.Throws<UsageException>(() => Run("set", "0", "land=Lava"));
