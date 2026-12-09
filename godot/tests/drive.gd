@@ -43,12 +43,14 @@ func _play() -> void:
 	# Scroll in on a spot: what's under the mouse must stay under the mouse.
 	var spot := main.size / 2.0 + Vector2(150, -90)
 	var before: Vector2 = main.to_map(spot)
-	for i in 5:
+	var scrolls := 0
+	while main._target_px / main.world.planet.ball < main.HEX_PX * main.ROOT7 * 0.9 and scrolls < 40: # how big planets differ
 		wheel(spot, MOUSE_BUTTON_WHEEL_UP)
-		await wait(0.1)
+		scrolls += 1
+		await wait(0.05)
 	await wait(0.8)
 	check(main.world.planet.way(main.to_map(spot), before).length() < 0.005, "zooming kept its place")
-	check(roundi(main.level_shown()) == 2, "five scrolls reach level 2, got %s" % main.level_shown())
+	check(roundi(main.level_shown()) == 2, "%d scrolls reach level 2, got %s" % [scrolls, main.level_shown()])
 	await shot("2-level2")
 
 	# Halfway between levels.
@@ -57,10 +59,9 @@ func _play() -> void:
 	await wait(0.8)
 	await shot("3-between")
 
-	key(KEY_E)
-	await wait(0.8)
-	key(KEY_E)
-	await wait(0.8)
+	for i in 3:
+		key(KEY_E)
+		await wait(0.8)
 	check(roundi(main.level_shown()) == 4, "E reaches level 4, got %s" % main.level_shown())
 	for i in 3: wheel(spot, MOUSE_BUTTON_WHEEL_DOWN) # back off a little, so there's more than one hex to work with
 	await wait(1.0)

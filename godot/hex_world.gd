@@ -1,29 +1,47 @@
 class_name HexWorld
-## A world file shared with the hexzoom command: a seed plus a list of edits.
-## Terrain must match dotnet/HexZoom.Core (HexWorld.cs and Terrain.cs) exactly. tests/parity.py checks it.
+## A world file shared with the hexzoom command: a seed, a radius and a list of edits.
+## Terrain must match dotnet/HexZoom.Core (HexWorld.cs, Terrain.cs and WorldMap.cs) exactly. tests/parity.py checks it.
 
-const BIOMES: Array[String] = ["Mountain", "Plains", "Desert", "Water"]
+const BIOMES: Array[String] = ["Mountain", "Plains", "Desert", "Water", "Forest", "Swamp"]
 const ALTITUDES: Array[String] = ["Low", "Middle", "High"]
 const HIGH_LOW: Array[String] = ["Low", "High"]
 const LANDS: Array[String] = ["DeepWater", "Water", "ShallowWater", "Sand", "Dunes", "LowLand", "Land", "Hill",
-	"HighLand", "Mountain", "Peak", "IceCap"]
+	"HighLand", "Mountain", "Peak", "IceCap", "Forest", "Swamp"]
 const MAX_LEVELS := 4
-const MAX_HEXES := 60000 # hex numbers have to fit in two bytes of a texture
+const MAX_RADIUS := 40
+const NEW_RADIUS := 20
+const MAX_HEXES := 600000 # on the deepest level. Fewer levels are shown if there would be more.
 
-# [land, weight] choices, indexed by biome * 6 + altitude * 2 + high/low.
+# [land, weight] choices, indexed by biome * 6 + altitude * 2 + high/low. The same as TerrainRules.Weights.
 const ROLLS := [
-	[[8, 40]], [[8, 80]], [[9, 5], [8, 95]], [[9, 10], [8, 90]], [[9, 30], [8, 70]], [[10, 10], [9, 30], [8, 60]],
-	[[6, 60], [5, 40]], [[6, 80], [5, 20]], [[7, 20], [6, 80]], [[6, 60], [7, 40]], [[7, 60], [6, 40]], [[7, 80], [6, 20]],
-	[[3, 90]], [[4, 40], [3, 60]], [[3, 100]], [[3, 80]], [[4, 60], [3, 40]], [[4, 70], [3, 30]],
-	[[0, 80], [1, 20]], [[1, 80], [0, 20]], [[2, 20], [1, 80]], [[2, 40], [1, 60]], [[2, 60], [1, 40]], [[2, 80], [1, 20]]]
+	[[8, 80], [7, 20]], [[8, 70], [9, 30]], [[9, 70], [8, 30]], [[9, 80], [10, 20]], [[10, 70], [9, 30]], [[10, 50], [11, 50]],
+	[[5, 70], [6, 30]], [[6, 60], [5, 40]], [[6, 80], [5, 10], [12, 10]], [[6, 75], [7, 15], [12, 10]], [[7, 60], [6, 40]], [[7, 80], [6, 15], [8, 5]],
+	[[3, 90], [5, 10]], [[3, 70], [4, 30]], [[4, 50], [3, 50]], [[4, 80], [3, 20]], [[8, 60], [4, 40]], [[8, 80], [9, 20]],
+	[[0, 95], [1, 5]], [[0, 80], [1, 20]], [[1, 90], [0, 10]], [[1, 80], [2, 20]], [[2, 85], [1, 15]], [[2, 95], [1, 5]],
+	[[12, 70], [5, 20], [13, 10]], [[12, 80], [6, 20]], [[12, 85], [6, 15]], [[12, 90], [7, 10]], [[12, 60], [7, 40]], [[7, 60], [12, 40]],
+	[[13, 70], [2, 15], [5, 15]], [[13, 80], [5, 20]], [[13, 60], [5, 40]], [[13, 50], [12, 30], [5, 20]], [[5, 60], [13, 40]], [[5, 50], [12, 30], [6, 20]]]
 
-# How a hex above level 4 looks, by biome, then altitude + 1 (0 means no altitude yet).
-const OVERVIEW := [[10, 9, 10, 11], [6, 5, 6, 7], [3, 3, 4, 8], [1, 0, 1, 2]]
+# How a hex above level 4 looks, by biome, then altitude + 1 (0 means no altitude). The same as TerrainRules.Overview.
+const OVERVIEW := [[9, 8, 9, 10], [6, 5, 6, 7], [3, 3, 4, 8], [1, 0, 1, 2], [12, 12, 12, 7], [13, 13, 13, 5]]
+
+const EDITED := 1 # a biome, altitude or high/low edit applies, so the map is left alone
+const BORROWED := 2 # took after the neighbour across an edge
 
 var path: String
 var data: Dictionary
 var planet: Planet
+var map: WorldMap
 var lands: Array[PackedByteArray] = [] # for each level, the land of every hex by number
+
+# Everything decided about each hex so far, for each level, by number. -1 means not decided.
+var _random: Array[PackedInt64Array] = []
+var _biome: Array[PackedByteArray] = []
+var _altitude: Array[PackedByteArray] = []
+var _high_low: Array[PackedByteArray] = [] # 255 for none
+var _rolled: Array[PackedByteArray] = [] # 255 for none
+var _painted: Array[PackedByteArray] = [] # 255 for none
+var _flags: Array[PackedByteArray] = []
+var _edits: Array[Dictionary] = [] # for each level, number -> edit
 var _digest := ""
 
 
@@ -36,21 +54,37 @@ func reload() -> bool:
 	if digest == "" or digest == _digest: return false
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not parsed is Dictionary: return false
+	var before: Dictionary = data.get("Edits", {}) if data else {}
 	data = parsed
-	var defaults := {"Seed": 0, "Radius": 5, "Levels": 4}
+	var defaults := {"Seed": 0, "Radius": 5, "Levels": 4} # files without a radius are from when it was always 5
 	for key in defaults: data[key] = int(data.get(key, defaults[key])) # JSON numbers arrive as decimals
 	if not data.get("Edits") is Dictionary: data["Edits"] = {}
 	_digest = digest
-	var radius := clampi(data["Radius"], 1, 20)
+	var radius := clampi(data["Radius"], 1, MAX_RADIUS)
 	var levels := clampi(data["Levels"], 1, MAX_LEVELS)
 	while levels > 1 and Planet.count_at(radius, levels) > MAX_HEXES: levels -= 1
-	if planet == null or planet.radius != radius or planet.levels != levels: planet = Planet.new(radius, levels)
-	_fill_all()
+
+	if planet == null or planet.radius != radius or planet.levels != levels or map == null or map.seed != data["Seed"]:
+		planet = Planet.new(radius, levels)
+		map = WorldMap.new(data["Seed"], planet)
+		_index_edits()
+		_fill_all()
+		return true
+	# Same planet: only work out again what's inside edits that changed.
+	_index_edits()
+	var changed: Array[String] = []
+	for address: String in before:
+		if before[address] != data["Edits"].get(address): changed.append(address)
+	for address: String in data["Edits"]:
+		if not before.has(address): changed.append(address)
+	if changed.size() > 50: _fill_all()
+	else:
+		for address in changed: _fill_inside(address)
 	return true
 
 
 func create(random_seed: int) -> bool:
-	data = {"Seed": random_seed, "Radius": 5, "Levels": 4, "Edits": {}}
+	data = {"Seed": random_seed, "Radius": NEW_RADIUS, "Levels": 4, "Edits": {}}
 	return save() and reload()
 
 
@@ -75,85 +109,174 @@ func set_edit(address: String, edit: Dictionary) -> bool:
 	reload() # pick up anything hexzoom changed, so saving doesn't undo it
 	if edit.is_empty(): data["Edits"].erase(address)
 	else: data["Edits"][address] = edit
+	_index_edits()
 	_fill_inside(address)
 	return save()
 
 
+func _index_edits() -> void:
+	_edits.clear()
+	for level in planet.levels: _edits.append({})
+	for address: String in data["Edits"]:
+		var hex := planet.find(address)
+		if hex.y > 0: _edits[hex.y - 1][hex.x] = data["Edits"][address]
+
+
 # ---- Terrain ----
-# A state is [random, biome, altitude, high/low, rolled land, painted land, land], with -1 for "not decided yet".
 
+## [random, biome, altitude, high/low, rolled land, painted land, land] for a hex, with -1 for "not decided".
 func terrain(address: String) -> Array:
-	var parts := address.split("-")
-	var state := _start(int(parts[0]))
-	var here := parts[0]
-	if parts.size() == 2:
-		for i in parts[1].length():
-			here += ("-" if i == 0 else "") + parts[1][i]
-			state = _step(state, int(parts[1][i]), here, i + 2)
-	return state
+	var hex := planet.find(address)
+	var i := hex.y - 1
+	var n := hex.x
+	var none := func(value: int) -> int: return -1 if value == 255 else value
+	return [_random[i][n], _biome[i][n], _altitude[i][n], none.call(_high_low[i][n]), none.call(_rolled[i][n]),
+		none.call(_painted[i][n]), lands[i][n]]
 
 
-func _start(root: int) -> Array:
-	return _decide([_mix(_mix(data["Seed"]) ^ root), -1, -1, -1, -1, -1, -1], str(root), 1)
+func _fill_all() -> void:
+	for list: Array in [lands, _random, _biome, _altitude, _high_low, _rolled, _painted, _flags]: list.clear()
+	for level in range(1, planet.levels + 1):
+		var size := planet.count(level)
+		var bytes := PackedByteArray()
+		bytes.resize(size)
+		for list: Array in [lands, _biome, _altitude, _high_low, _rolled, _painted, _flags]: list.append(bytes.duplicate())
+		var randoms := PackedInt64Array()
+		randoms.resize(size)
+		_random.append(randoms)
+		_work_out(level, 0, size)
 
 
-func _step(outer: Array, which: int, address: String, level: int) -> Array:
-	var state := outer.duplicate()
-	state[0] = _mix(outer[0] ^ (48 + which)) # 48 is "0": the .NET version mixes in the petal's character
-	return _decide(state, address, level)
+func _fill_inside(address: String) -> void:
+	var hex := planet.find(address)
+	if hex.y == 0: return
+	var span := 1
+	for level in range(hex.y, planet.levels + 1):
+		_work_out(level, hex.x * span, (hex.x + 1) * span)
+		span *= 7
 
 
-func _decide(s: Array, address: String, level: int) -> Array:
-	if level == 1: s[1] = _remainder(s[0], 4)
-	elif level == 2 and s[2] < 0: s[2] = _remainder(s[0], 3)
-	elif level == 3 and s[3] < 0: s[3] = _remainder(s[0], 2)
+## Works out hexes from to to - 1 on a level. Their parents must be worked out already.
+## The same steps as HexWorld.TerrainAt, which explains them.
+@warning_ignore("integer_division")
+func _work_out(level: int, from: int, to: int) -> void:
+	var i := level - 1
+	var seed_mix := _mix(data["Seed"])
+	var edits := _edits[i]
+	# Local copies are much quicker to read; they're written back at the end.
+	var randoms := _random[i]
+	var biomes := _biome[i]
+	var altitudes := _altitude[i]
+	var high_lows := _high_low[i]
+	var rolleds := _rolled[i]
+	var painteds := _painted[i]
+	var flagss := _flags[i]
+	var out := lands[i]
+	var up_random := _random[i - 1] if level > 1 else PackedInt64Array()
+	var up_biome := _biome[i - 1] if level > 1 else PackedByteArray()
+	var up_altitude := _altitude[i - 1] if level > 1 else PackedByteArray()
+	var up_high_low := _high_low[i - 1] if level > 1 else PackedByteArray()
+	var up_painted := _painted[i - 1] if level > 1 else PackedByteArray()
+	var up_flags := _flags[i - 1] if level > 1 else PackedByteArray()
+	var map_biomes := map.biomes
+	var map_altitudes := map.altitudes
+	var neighbours := map.neighbours
 
-	var changed := level == 4
-	var edit: Dictionary = data["Edits"].get(address, {})
-	if not edit.is_empty():
-		if edit.has("Biome") or edit.has("Altitude") or edit.has("HighLow"):
-			if edit.has("Biome"): s[1] = BIOMES.find(edit["Biome"])
-			if edit.has("Altitude"): s[2] = ALTITUDES.find(edit["Altitude"])
-			if edit.has("HighLow"): s[3] = HIGH_LOW.find(edit["HighLow"])
-			s[5] = -1
-			changed = changed or level > 4
-		if edit.has("Land"): s[5] = LANDS.find(edit["Land"])
-	if changed: s[4] = _roll(s)
-	s[6] = s[5] if s[5] >= 0 else s[4] if s[4] >= 0 else OVERVIEW[s[1]][s[2] + 1]
-	return s
+	for n in range(from, to):
+		var random: int
+		var biome: int
+		var altitude: int
+		var high_low := 255
+		var rolled := 255
+		var painted := 255
+		var flags := 0
+		var facing := -1
+		var region := 0
+		if level == 1:
+			random = _mix(seed_mix ^ n)
+			biome = map.summary_biomes[n]
+			altitude = map.summary_altitudes[n]
+		else:
+			var up := n / 7
+			random = _mix(up_random[up] ^ (48 + n % 7)) # 48 is "0": the .NET version mixes in the petal's character
+			biome = up_biome[up]
+			altitude = up_altitude[up]
+			high_low = up_high_low[up]
+			painted = up_painted[up]
+			flags = up_flags[up]
+			if level == 2:
+				if not flags & EDITED:
+					biome = map_biomes[n]
+					altitude = map_altitudes[n]
+			elif level == 3:
+				region = up
+				facing = WorldMap.FACING_AT_3[n % 7]
+				if not flags & EDITED and facing >= 0 and _shift(random, 32) % 100 < 30:
+					var across := neighbours[region * 6 + facing]
+					biome = map_biomes[across]
+					altitude = map_altitudes[across]
+					flags |= BORROWED
+				if high_low == 255: high_low = _shift(random, 20) % 2
+			else:
+				region = n / 49
+				facing = WorldMap.FACING_AT_4[(up % 7) * 7 + n % 7]
+				if not flags & (EDITED | BORROWED) and facing >= 0 and _shift(random, 32) % 100 < 25:
+					var across := neighbours[region * 6 + facing]
+					biome = map_biomes[across]
+					altitude = map_altitudes[across]
+
+		if edits.has(n):
+			var edit: Dictionary = edits[n]
+			if edit.has("Biome") or edit.has("Altitude") or edit.has("HighLow"):
+				if edit.has("Biome"): biome = maxi(0, BIOMES.find(edit["Biome"]))
+				if edit.has("Altitude"): altitude = maxi(0, ALTITUDES.find(edit["Altitude"]))
+				if edit.has("HighLow"): high_low = maxi(0, HIGH_LOW.find(edit["HighLow"]))
+				painted = 255
+				flags |= EDITED
+			if edit.has("Land") and LANDS.has(edit["Land"]): painted = LANDS.find(edit["Land"])
+		if level == 4:
+			rolled = _roll(biome, altitude, high_low, random)
+			if not flags & EDITED and facing >= 0: rolled = _shore(rolled, biome, neighbours[region * 6 + facing], random)
+
+		randoms[n] = random
+		biomes[n] = biome
+		altitudes[n] = altitude
+		high_lows[n] = high_low
+		rolleds[n] = rolled
+		painteds[n] = painted
+		flagss[n] = flags
+		out[n] = painted if painted != 255 else rolled if rolled != 255 else OVERVIEW[biome][altitude + 1]
+
+	_random[i] = randoms
+	_biome[i] = biomes
+	_altitude[i] = altitudes
+	_high_low[i] = high_lows
+	_rolled[i] = rolleds
+	_painted[i] = painteds
+	_flags[i] = flagss
+	lands[i] = out
 
 
-func _roll(s: Array) -> int:
-	var options: Array = ROLLS[s[1] * 6 + s[2] * 2 + s[3]]
+func _roll(biome: int, altitude: int, high_low: int, random: int) -> int:
+	var options: Array = ROLLS[biome * 6 + altitude * 2 + high_low]
 	var total := 0
 	for option in options: total += option[1]
-	var roll := _remainder(s[0], total)
+	var roll := _remainder(random, total)
 	for option in options:
 		roll -= option[1]
 		if roll < 0: return option[0]
 	return options[0][0]
 
 
-func _fill_all() -> void:
-	lands.clear()
-	for level in planet.levels:
-		var bytes := PackedByteArray()
-		bytes.resize(planet.addresses[level].size())
-		lands.append(bytes)
-	for root in planet.addresses[0].size(): _fill(root, 1, _start(root))
-
-
-func _fill_inside(address: String) -> void:
-	var hex := planet.find(address)
-	if hex.y > 0: _fill(hex.x, hex.y, terrain(address))
-
-
-func _fill(number: int, level: int, state: Array) -> void:
-	lands[level - 1][number] = state[6]
-	if level == planet.levels: return
-	for inner in planet.children[level - 1][number]:
-		var address := planet.addresses[level][inner]
-		_fill(inner, level + 1, _step(state, int(address[-1]), address, level + 1))
+## Beaches on land that faces the sea, and shallows on water that faces land.
+func _shore(land: int, biome: int, across: int, random: int) -> int:
+	var water := land <= 2
+	var across_is_water := map.biomes[across] == WorldMap.WATER
+	if water and not across_is_water: return 2
+	if not water and across_is_water and not map.lakes[across] and biome in [WorldMap.PLAINS, WorldMap.FOREST, WorldMap.DESERT] \
+			and _shift(random, 40) % 100 < 70:
+		return 3
+	return land
 
 
 # ---- SplitMix64. GDScript has no unsigned numbers, so shifts and remainders need help with negatives. ----

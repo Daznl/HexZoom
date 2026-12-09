@@ -7,6 +7,7 @@ const HEX_PX := 150.0 # how big a level's hexes are on screen when that level is
 const LOOK := -1
 const ERASE := -2
 const GOLD := Color(1.0, 0.82, 0.25)
+const WIDE := 2048 # how wide the textures of lands are
 
 var world := HexWorld.new()
 var cam := Vector2.ZERO # what's in the middle of the screen: level 1 hexes east and north of hex 0
@@ -36,6 +37,7 @@ var _title := Label.new()
 var _details := Label.new()
 var _name := LineEdit.new()
 var _brushes := {}
+var _lands: Array[ImageTexture] = []
 
 
 func _ready() -> void:
@@ -79,23 +81,22 @@ func _check_for_changes() -> void:
 
 func _upload() -> void:
 	var planet := world.planet
-	var reach := Vector4i.ZERO
 	for i in planet.levels:
-		reach[i] = planet.reach[i]
-		var width := 2 * reach[i] + 1
+		# Hex n's land is at (n % WIDE, n / WIDE). Every hex is worked out by the shader, so only the lands are sent.
 		var lands := world.lands[i]
-		var slots := planet.slots[i]
-		var bytes := PackedByteArray()
-		bytes.resize(slots.size() * 3)
-		for slot in slots.size():
-			var number := slots[slot]
-			if number < 0: continue
-			bytes[slot * 3] = lands[number]
-			bytes[slot * 3 + 1] = number & 255
-			bytes[slot * 3 + 2] = number >> 8
-		var image := Image.create_from_data(width, width, false, Image.FORMAT_RGB8, bytes)
-		_material.set_shader_parameter("land%d" % (i + 1), ImageTexture.create_from_image(image))
-	_material.set_shader_parameter("reach", reach)
+		var rows := ceili(float(lands.size()) / WIDE)
+		var bytes := lands.duplicate()
+		bytes.resize(rows * WIDE)
+		var image := Image.create_from_data(WIDE, rows, false, Image.FORMAT_R8, bytes)
+		var texture: ImageTexture = _lands[i] if i < _lands.size() else null
+		if texture and texture.get_size() == Vector2(WIDE, rows): texture.update(image)
+		else:
+			texture = ImageTexture.create_from_image(image)
+			if i < _lands.size(): _lands[i] = texture
+			else: _lands.append(texture)
+		_material.set_shader_parameter("land%d" % (i + 1), texture)
+	_material.set_shader_parameter("radius", planet.radius)
+	_material.set_shader_parameter("period_hex", planet.periods[0])
 	_material.set_shader_parameter("period", planet.period)
 	_material.set_shader_parameter("ball", planet.ball)
 
@@ -311,10 +312,10 @@ func _build_map() -> void:
 	_material.shader = preload("res://hex_map.gdshader")
 	var pictures: Array[Image] = []
 	for land in HexWorld.LANDS:
-		var image := (load("res://art/%s.png" % land) as Texture2D).get_image()
+		var image := _art(land).get_image()
 		image.decompress()
 		image.convert(Image.FORMAT_RGBA8)
-		image.resize(256, 256)
+		image.resize(256, 256, Image.INTERPOLATE_NEAREST) # pixel art: keep the pixels square
 		image.generate_mipmaps()
 		pictures.append(image)
 	var art := Texture2DArray.new()
@@ -368,7 +369,7 @@ func _build_ui() -> void:
 	row.add_theme_constant_override("separation", 4)
 	bar.add_child(row)
 	_add_brush(row, LOOK, "Look", null)
-	for i in HexWorld.LANDS.size(): _add_brush(row, i, _spaced(HexWorld.LANDS[i]), load("res://art/%s.png" % HexWorld.LANDS[i]))
+	for i in HexWorld.LANDS.size(): _add_brush(row, i, _spaced(HexWorld.LANDS[i]), _art(HexWorld.LANDS[i]))
 	_add_brush(row, ERASE, "Erase", null)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -388,7 +389,6 @@ func _add_brush(row: HBoxContainer, which: int, text: String, icon: Texture2D) -
 		button.icon = icon
 		button.expand_icon = true
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		if which == HexWorld.LANDS.find("IceCap"): button.add_theme_color_override("icon_normal_color", Color(1.6, 1.7, 1.9))
 	else: button.text = text
 	var chosen := StyleBoxFlat.new()
 	chosen.bg_color = Color(GOLD, 0.25)
@@ -400,6 +400,20 @@ func _add_brush(row: HBoxContainer, which: int, text: String, icon: Texture2D) -
 	button.pressed.connect(_pick_brush.bind(which))
 	_brushes[which] = button
 	row.add_child(button)
+
+
+## A land's picture, or a plain hexagon of about the right colour if it hasn't got one yet.
+static func _art(land: String) -> Texture2D:
+	var file := "res://art/%s.png" % land
+	if ResourceLoader.exists(file): return load(file)
+	var colours := {"Forest": Color(0.24, 0.37, 0.17), "Swamp": Color(0.33, 0.38, 0.24)}
+	var image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+	for y in 256:
+		for x in 256:
+			var p := Vector2(x - 127.5, y - 127.5)
+			if absf(p.y) < 110.0 and absf(p.x) * 0.866 + absf(p.y) * 0.5 < 110.0 * 0.866 * 1.155:
+				image.set_pixel(x, y, colours.get(land, Color.MAGENTA))
+	return ImageTexture.create_from_image(image)
 
 
 static func _box() -> StyleBoxFlat:

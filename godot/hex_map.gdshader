@@ -13,23 +13,27 @@ uniform ivec2 hover;           // hex number, level. Level 0 means none.
 uniform int hover_parent = -1;
 uniform ivec2 selected;
 
-uniform ivec4 reach;           // how far each level's texture goes from its middle
-// Red is the land. Green and blue are the hex's number.
+uniform int radius = 5;         // rings of level 1 hexes round hex 0
+uniform ivec2 period_hex = ivec2(6, 5); // period as a level 1 hex
+// The land of every hex, by number: hex n is at (n % 2048, n / 2048).
 uniform sampler2D land1 : filter_nearest, repeat_disable;
 uniform sampler2D land2 : filter_nearest, repeat_disable;
 uniform sampler2D land3 : filter_nearest, repeat_disable;
 uniform sampler2D land4 : filter_nearest, repeat_disable;
 uniform sampler2DArray art : filter_linear_mipmap, repeat_disable;
 
+const int WIDE = 2048;
+const int LANDS = 14;
 const float ROOT7 = 2.6457513;
 const vec2 ZOOM = vec2(2.5, 0.8660254);
 const ivec2 PETALS[7] = { ivec2(0, 0), ivec2(1, 0), ivec2(0, 1), ivec2(-1, 1), ivec2(-1, 0), ivec2(0, -1), ivec2(1, -1) };
 const int PETAL_BY_RESIDUE[7] = { 0, 1, 5, 6, 3, 2, 4 };
 // Shown where the art is see-through.
-const vec3 BASE[12] = {
-	vec3(0.06, 0.28, 0.38), vec3(0.16, 0.44, 0.48), vec3(0.30, 0.52, 0.53), vec3(0.84, 0.68, 0.49),
-	vec3(0.83, 0.64, 0.43), vec3(0.51, 0.57, 0.24), vec3(0.51, 0.57, 0.20), vec3(0.45, 0.50, 0.18),
-	vec3(0.69, 0.55, 0.36), vec3(0.54, 0.40, 0.26), vec3(0.50, 0.38, 0.26), vec3(0.80, 0.80, 0.80) };
+const vec3 BASE[14] = { // the average colour of each picture
+	vec3(0.09, 0.19, 0.31), vec3(0.23, 0.46, 0.64), vec3(0.29, 0.68, 0.65), vec3(0.94, 0.83, 0.57),
+	vec3(0.98, 0.71, 0.37), vec3(0.53, 0.66, 0.38), vec3(0.42, 0.59, 0.24), vec3(0.40, 0.60, 0.24),
+	vec3(0.65, 0.55, 0.38), vec3(0.42, 0.34, 0.28), vec3(0.43, 0.47, 0.51), vec3(0.83, 0.95, 0.98),
+	vec3(0.25, 0.41, 0.22), vec3(0.33, 0.34, 0.18) };
 
 vec2 times(vec2 a, vec2 b) { return vec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
 vec2 over(vec2 a, vec2 b) { return times(a, vec2(b.x, -b.y)) / dot(b, b); }
@@ -54,22 +58,57 @@ ivec2 parent_of(ivec2 h) {
 	return ivec2((3 * c.x + c.y) / 7, (2 * c.y - c.x) / 7);
 }
 
-// A hex's land and number.
-ivec2 hex_info(ivec2 h, int on) {
-	int far = reach[on - 1];
-	ivec2 t = clamp(h + ivec2(far), ivec2(0), ivec2(2 * far));
-	vec3 texel;
-	if (on == 1) texel = texelFetch(land1, t, 0).rgb;
-	else if (on == 2) texel = texelFetch(land2, t, 0).rgb;
-	else if (on == 3) texel = texelFetch(land3, t, 0).rgb;
-	else texel = texelFetch(land4, t, 0).rgb;
-	ivec3 bytes = ivec3(texel * 255.0 + 0.5);
-	return ivec2(bytes.r, bytes.g + bytes.b * 256);
+int hex_length(ivec2 h) { return (abs(h.x) + abs(h.y) + abs(h.x + h.y)) / 2; }
+ivec2 hex_times(ivec2 a, ivec2 b) { return ivec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x + a.y * b.y); }
+
+int petal_of(ivec2 h) {
+	int residue = (h.x + 5 * h.y) % 7;
+	if (residue < 0) residue += 7;
+	return PETAL_BY_RESIDUE[residue];
 }
 
-int number_of_ancestor(ivec2 h, int from, int to) {
-	for (int i = from; i > to; i--) h = parent_of(h);
-	return hex_info(h, to).y;
+int spiral_index(ivec2 h) {
+	int ring = hex_length(h);
+	for (int side = 0; side < 6; side++) {
+		ivec2 corner = PETALS[side + 1] * ring;
+		int along = hex_length(h - corner);
+		if (along < ring && corner + PETALS[(side + 2) % 6 + 1] * along == h) return 3 * ring * (ring - 1) + 1 + side * ring + along;
+	}
+	return 0;
+}
+
+// A hex's number (see planet.gd), however far off the map it is.
+int number_of(ivec2 h, int on) {
+	int digits = 0;
+	int place = 1;
+	for (int i = on; i > 1; i--) {
+		digits += petal_of(h) * place;
+		place *= 7;
+		h = parent_of(h);
+	}
+	if (hex_length(h) > radius) {
+		ivec2 guess = hex_at(over(centre(h), period));
+		for (int k = 0; k < 7; k++) {
+			ivec2 moved = h - hex_times(guess + PETALS[k], period_hex);
+			if (hex_length(moved) <= radius) { h = moved; break; }
+		}
+	}
+	return spiral_index(h) * place + digits;
+}
+
+int land_of(int number, int on) {
+	ivec2 t = ivec2(number % WIDE, number / WIDE);
+	float value;
+	if (on == 1) value = texelFetch(land1, t, 0).r;
+	else if (on == 2) value = texelFetch(land2, t, 0).r;
+	else if (on == 3) value = texelFetch(land3, t, 0).r;
+	else value = texelFetch(land4, t, 0).r;
+	return int(value * 255.0 + 0.5);
+}
+
+int up(int number, int levels) {
+	for (int i = 0; i < levels; i++) number /= 7;
+	return number;
 }
 
 vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
@@ -81,30 +120,29 @@ vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
 	}
 	ivec2 h = hex_at(p);
 	vec2 off = p - centre(h);
-	ivec2 info = hex_info(h, on);
-	int land = min(info.x, 11);
+	int number = number_of(h, on);
+	int land = min(land_of(number, on), LANDS - 1);
 
 	// Each level's grid is turned, but the art is turned back so mountains point north.
-	vec2 up = times(off, vec2(turn.x, -turn.y));
-	vec2 uv = vec2(0.5) + vec2(up.x, -up.y * 0.883) * 0.84;
-	vec4 picture = textureLod(art, vec3(uv, float(land)), max(0.0, log2(215.0 / hex_px)));
+	vec2 turned = times(off, vec2(turn.x, -turn.y));
+	// The art fills its square with a hexagon squashed to fit, so stretch it back to a regular one.
+	vec2 uv = vec2(0.5) + vec2(turned.x, -turned.y * 0.866) * 0.98;
+	float lod = max(0.0, log2(256.0 / hex_px));
+	vec4 picture = textureLod(art, vec3(uv, float(land)), lod);
+	// Deeper levels are turned against the art, so their corners poke out past its hexagon. Fill them from further in.
+	if (picture.a < 0.99) picture = mix(textureLod(art, vec3(vec2(0.5) + (uv - vec2(0.5)) * 0.8, float(land)), lod), picture, picture.a);
 	vec3 colour = mix(BASE[land], picture.rgb, picture.a);
-	if (land == 11) colour = mix(colour, vec3(0.93, 0.96, 1.0), 0.5); // IceCap's art is the same as Peak's
-	colour *= 0.94 + 0.12 * fract(sin(float(info.y) * 12.9898) * 43758.5453);
+	colour *= 0.94 + 0.12 * fract(sin(float(number) * 12.9898) * 43758.5453);
 
 	// Which of the six sides is nearest, and how many pixels away?
 	int side = int(round(atan(off.y, off.x) / 1.0471976) + 6.0) % 6;
 	float edge = (0.5 - dot(off, vec2(cos(float(side) * 1.0471976), sin(float(side) * 1.0471976)))) * hex_px;
-	ivec2 next = h + PETALS[side + 1];
+	int next = number_of(h + PETALS[side + 1], on);
 
 	// The further out the two sides stay different, the bigger the border.
-	ivec2 a = h;
-	ivec2 b = next;
 	int biggest = on;
 	for (int l = on; l > 1; l--) {
-		a = parent_of(a);
-		b = parent_of(b);
-		if (a == b) break;
+		if (up(number, on - l + 1) == up(next, on - l + 1)) break;
 		biggest = l - 1;
 	}
 	int depth = on - biggest;
@@ -113,17 +151,17 @@ vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
 	colour *= 1.0 - dark * (1.0 - smoothstep(thick - 0.5, thick + 0.7, edge));
 
 	if (hover.y > 0 && hover.y <= on) {
-		if (number_of_ancestor(h, on, hover.y) == hover.x) {
+		if (up(number, on - hover.y) == hover.x) {
 			colour = colour * 1.12 + 0.05;
-			if (number_of_ancestor(next, on, hover.y) != hover.x) colour = mix(vec3(1.0), colour, smoothstep(1.5, 2.8, edge));
-		} else if (hover.y > 1 && number_of_ancestor(h, on, hover.y - 1) == hover_parent) {
+			if (up(next, on - hover.y) != hover.x) colour = mix(vec3(1.0), colour, smoothstep(1.5, 2.8, edge));
+		} else if (hover.y > 1 && up(number, on - hover.y + 1) == hover_parent) {
 			colour = colour * 1.05 + 0.02;
-			if (number_of_ancestor(next, on, hover.y - 1) != hover_parent)
+			if (up(next, on - hover.y + 1) != hover_parent)
 				colour = mix(mix(colour, vec3(1.0), 0.6), colour, smoothstep(1.0, 2.0, edge));
 		}
 	}
-	if (selected.y > 0 && selected.y <= on && number_of_ancestor(h, on, selected.y) == selected.x
-			&& number_of_ancestor(next, on, selected.y) != selected.x) {
+	if (selected.y > 0 && selected.y <= on && up(number, on - selected.y) == selected.x
+			&& up(next, on - selected.y) != selected.x) {
 		float glow = 0.8 + 0.2 * sin(seconds * 4.0);
 		colour = mix(vec3(1.0, 0.82, 0.25) * glow, colour, smoothstep(2.5, 4.0, edge));
 	}

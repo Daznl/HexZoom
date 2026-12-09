@@ -10,23 +10,23 @@ public static class PngMap
 {
     private static readonly (byte R, byte G, byte B) Outside = (24, 26, 32);
 
-    // Average colours of the Unity sprites, nudged apart where two sprites are nearly identical.
+    // The average colour of each picture in godot/art.
     private static (byte R, byte G, byte B) Colour(Land land) => land switch
     {
-        Land.DeepWater => (0x19, 0x55, 0x69),
-        Land.Water => (0x34, 0x7a, 0x7f),
-        Land.ShallowWater => (0x53, 0x83, 0x82),
-        Land.Sand => (0xd7, 0xaf, 0x7e),
-        Land.Dunes => (0xc2, 0x92, 0x5c),
-        Land.LowLand => (0x93, 0xa6, 0x4c),
-        Land.Land => (0x83, 0x92, 0x34),
-        Land.Hill => (0x6a, 0x74, 0x28),
-        Land.HighLand => (0xa0, 0x84, 0x5c),
-        Land.Mountain => (0x6f, 0x52, 0x36),
-        Land.Peak => (0x54, 0x3d, 0x2a),
-        Land.Forest => (0x3c, 0x5e, 0x2a),
-        Land.Swamp => (0x55, 0x60, 0x3e),
-        _ => (0xe6, 0xec, 0xf0)
+        Land.DeepWater => (0x18, 0x30, 0x4f),
+        Land.Water => (0x3b, 0x75, 0xa3),
+        Land.ShallowWater => (0x49, 0xad, 0xa6),
+        Land.Sand => (0xef, 0xd3, 0x92),
+        Land.Dunes => (0xfa, 0xb6, 0x5f),
+        Land.LowLand => (0x88, 0xa9, 0x60),
+        Land.Land => (0x6a, 0x97, 0x3e),
+        Land.Hill => (0x55, 0x80, 0x30), // darker than its picture, to tell it from Land
+        Land.HighLand => (0xa5, 0x8c, 0x61),
+        Land.Mountain => (0x6a, 0x56, 0x47),
+        Land.Peak => (0x6d, 0x77, 0x83),
+        Land.IceCap => (0xd3, 0xf3, 0xfb),
+        Land.Forest => (0x40, 0x69, 0x37),
+        _ => (0x55, 0x57, 0x2d)
     };
 
     /// <summary>The whole planet laid out flat. Opposite edges are really joined.</summary>

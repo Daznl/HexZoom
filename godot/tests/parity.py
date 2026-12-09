@@ -12,7 +12,8 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HEXZOOM = ROOT / "dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe"
 EDITS = [["9", "biome=Water"], ["9-2", "land=Peak"], ["9-21", "biome=Desert"], ["3", "altitude=High"],
-         ["4-1", "highlow=Low"], ["6-366", "land=IceCap"], ["7-12", "biome=Plains", "altitude=Low"], ["0", "biome=Plains"]]
+         ["4-1", "highlow=Low"], ["6-366", "land=IceCap"], ["7-12", "biome=Plains", "altitude=Low"], ["0", "biome=Plains"],
+         ["8-3", "biome=Swamp"], ["8-34", "land=Forest"]]
 
 
 def run(*command):
@@ -33,8 +34,8 @@ def from_godot(world):
 
 
 with tempfile.TemporaryDirectory() as folder:
-    for radius, seed, edits in ((1, 0, []), (3, 42, []), (3, 999999, EDITS), (5, 2147483647, EDITS)):
-        world = pathlib.Path(folder) / f"{seed}.json"
+    for radius, seed, edits in ((1, 0, []), (3, 42, []), (3, 999999, EDITS), (5, 2147483647, EDITS), (20, 42, EDITS)):
+        world = pathlib.Path(folder) / f"{radius}-{seed}.json"
         run(HEXZOOM, "new", "--radius", radius, "--seed", seed, "--world", world)
         for edit in edits:
             run(HEXZOOM, "set", *edit, "--world", world)
