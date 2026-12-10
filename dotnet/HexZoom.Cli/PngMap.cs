@@ -58,11 +58,33 @@ public static class PngMap
         return Tints[^1].Colour;
     }
 
+    private static (byte R, byte G, byte B) Blend((byte R, byte G, byte B) a, (byte R, byte G, byte B) b, double t)
+    {
+        t = Math.Clamp(t, 0, 1);
+        return ((byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
+    }
+
+    /// <summary>For the warmth map: blue below -10 C, white at 10 C, red above 30 C; the sea dimmer.</summary>
+    private static (byte R, byte G, byte B) Warmth(int tenths, bool sea)
+    {
+        double t = (tenths + 100) / 400.0;
+        var c = t < 0.5 ? Blend((40, 70, 200), (245, 245, 245), t * 2) : Blend((245, 245, 245), (210, 40, 30), t * 2 - 1);
+        return sea ? Blend(c, (20, 22, 30), 0.55) : c;
+    }
+
+    /// <summary>For the rain map: brown where dry, green, then blue where very wet; the sea dark.</summary>
+    private static (byte R, byte G, byte B) Rain(int rain, bool sea)
+    {
+        if (sea) return (20, 22, 30);
+        double t = Math.Sqrt(Math.Max(rain, 0) / 1600.0);
+        return t < 0.5 ? Blend((200, 160, 100), (70, 160, 60), t * 2) : Blend((70, 160, 60), (40, 80, 200), t * 2 - 1);
+    }
+
     /// <summary>The whole planet laid out flat. Opposite edges are really joined.</summary>
-    public static byte[] Flat(HexWorld world, int level, int size, bool height)
+    public static byte[] Flat(HexWorld world, int level, int size, string show)
     {
         double scale = (2 * world.Radius + 1.6) / size;
-        return Draw(world, level, size, size, height, 1 / scale, (x, y) =>
+        return Draw(world, level, size, size, show, 1 / scale, (x, y) =>
         {
             var spot = new Complex((x - size / 2.0) * scale, (size / 2.0 - y) * scale);
             Hex hex = Hex.At(spot * Complex.Pow(new Hex(2, 1).Position, level - 1));
@@ -71,10 +93,10 @@ public static class PngMap
     }
 
     /// <summary>The planet on a ball, showing this far from a spot.</summary>
-    public static byte[] Ball(HexWorld world, int level, Complex centre, double reach, int size, bool height)
+    public static byte[] Ball(HexWorld world, int level, Complex centre, double reach, int size, string show)
     {
         double ball = world.Planet.BallRadius, half = ball * Math.Sin(reach / ball) * 1.04;
-        return Draw(world, level, size, size, height, size / 2.0 / half, (x, y) =>
+        return Draw(world, level, size, size, show, size / 2.0 / half, (x, y) =>
         {
             var seen = new Complex((x / size * 2 - 1) * half, (1 - y / size * 2) * half);
             double across = seen.Magnitude / ball;
@@ -85,7 +107,7 @@ public static class PngMap
     private sealed record Look((byte R, byte G, byte B) Colour, PlanetCell[] Chain, int River);
 
     /// <summary>scale is how many pixels a level 1 hex is across, near the middle.</summary>
-    private static byte[] Draw(HexWorld world, int level, int width, int height, bool heights, double scale,
+    private static byte[] Draw(HexWorld world, int level, int width, int height, string show, double scale,
         Func<double, double, Complex?> spotAt)
     {
         WorldMap map = world.Map;
@@ -108,7 +130,12 @@ public static class PngMap
             {
                 Ground ground = map.GroundAt(level, number);
                 river = ground.RiverSides == 0 || land <= Land.ShallowWater ? 0 : map.Rivers[level][number];
-                if (heights)
+                if (show == "warmth" || show == "rain")
+                {
+                    bool sea = ground.Water == WaterKind.Ocean || land <= Land.ShallowWater;
+                    colour = show == "warmth" ? Warmth(ground.Temperature, sea) : Rain(ground.Rain, sea);
+                }
+                else if (show == "height")
                 {
                     // Lit from the upper left of the level's own grid: darker where the ground rises that way.
                     int n = (int)number;

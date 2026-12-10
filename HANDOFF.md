@@ -76,6 +76,7 @@ HZ=dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe
 $HZ new --seed 42 --world w.json                         # radius 20 unless --radius is given
 $HZ info --world w.json                                  # sea share, heights, weather, lakes, rivers, lands, resources, plates
 $HZ render --out map.png --level 2 --world w.json        # best overview of the generated map
+$HZ render --out t.png --level 2 --show warmth --world w.json   # also --show rain (or height)
 $HZ find Peak --level 2 --near 94 --world w.json         # where the mountains are
 
 py godot/tests/parity.py                                 # Godot vs hexzoom, 5 worlds, ~30 s
@@ -182,8 +183,14 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
    step that stamps or removes them. (Before this, 1-hex profile peaks and hotspot cones left 60-90 specks per world;
    a stamped 19-hex island fix was tried and rejected as "forced".)
 5. **Resources** (`PlaceResources`) by the rock's story, as listed in the README; salt on dry lake beds comes in step 8.
-6. **Weather** (`MakeWeather`): warmth at sea level 145 + noise (tenths of a degree, about -10 to 33 C), 6.5 C colder
-   per km. On level 2, 48 rounds of wind carrying water: one prevailing direction per world, bent +-60 degrees where
+6. **Weather** (`MakeWeather`): the wind's direction is rolled first. Then three **climate areas** (`PlaceClimateAreas`,
+   the owner's idea after the poles were dropped): a hot one (a warm pool of sea), a cold one (cold water welling up)
+   and a wet one (winds meeting over land), spread apart like the continent middles. The pools sit at sea within 12
+   hexes of a coast, the wet one on land 6+ hexes inland. Each covers about a tenth of the planet (`Patch`: radius
+   `isqrt(n * 10 / 314)` level 3 hexes, nearly full strength over most of it, ragged edge from `ClimateSalt` noise).
+   Warmth at sea level is 145 + noise (tenths of a degree), +8 C in the hot area, -10 C in the cold one, 6.5 C colder
+   per km. In the wet area the air drops up to 250 per thousand more of its water and plants give 300 more back. The
+   middles are `ClimateAreas` and are listed by `hexzoom info`. On level 2, 48 rounds of wind carrying water: one prevailing direction per world, bent +-60 degrees where
    noise says; sea adds water (more when warm), land rains 12 % plus more the more the air climbs, giving back 35 %.
    Rain goes down to level 3, blurred once, more where the ground climbs into the wind.
 7. **Erosion**, 6 passes (`Drain`, `Gather`, `Erode`): priority flood from the ocean with a bucket queue (first in,

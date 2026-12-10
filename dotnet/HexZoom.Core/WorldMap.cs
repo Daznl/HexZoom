@@ -66,6 +66,11 @@ namespace HexZoom
         public int WaterShare { get; private set; }
         /// <summary>The direction the wind mostly blows towards, 0 to 5 on the level 2 grid.</summary>
         public int Wind { get; private set; }
+        /// <summary>
+        /// The middles of the hot, cold and wet areas (level 3 hexes, in that order): a warm pool of sea, cold water welling
+        /// up off a coast, and a place where the winds meet.
+        /// </summary>
+        public int[] ClimateAreas { get; } = { -1, -1, -1 };
         public int OpenLakes { get; private set; }
         public int SaltLakes { get; private set; }
 
@@ -117,7 +122,13 @@ namespace HexZoom
 
         // Salts, so each kind of noise is different.
         private const int FertileSalt = 1, HeightSalt = 4, RuggedSalt = 7, WarmthSalt = 10, WindSalt = 13, ResourceSalt = 16,
-            DrySalt = 17, DetailSalt = 18, DepositSalt = 19, BeachSalt = 20, VolcanoSalt = 21, ArcSalt = 22;
+            DrySalt = 17, DetailSalt = 18, DepositSalt = 19, BeachSalt = 20, VolcanoSalt = 21, ArcSalt = 22, ClimateSalt = 23;
+
+        // The climate areas, at their middles (fading out to their edges).
+        private const int WarmPool = 80, ColdPool = -100; // how much warmer the sea and land are, in tenths of a degree
+        private const int WindsMeet = 250; // how much more of the air's water falls, per thousand, as the air is pushed up
+        private const int Recycled = 300; // how much more of the rain the forests breathe back into the air, per thousand
+        private const int PoolReach = 12; // the warm and cold pools lie at sea within this many level 3 hexes of a coast
 
         public WorldMap(int seed, Planet planet)
         {
@@ -535,20 +546,25 @@ namespace HexZoom
         /// </summary>
         private void MakeWeather(int[] height)
         {
+            Wind = _dice.Below(6);
+            int[][] areas = PlaceClimateAreas(height);
+            int[] hot = areas[0], cold = areas[1], meet = areas[2];
             int[] warmth = Noise(WarmthSalt, 2200, 900, 0);
-            for (int c = 0; c < _n; c++) _warmth[c] = 145 + warmth[c] * 2 / 11;
+            for (int c = 0; c < _n; c++) _warmth[c] = 145 + warmth[c] * 2 / 11 + (WarmPool * hot[c] + ColdPool * cold[c]) / 1000;
 
             int[] nb2 = Neighbours[2];
             int n2 = _n / 7;
             var high = new int[n2];
             var heat = new int[n2];
             var sea = new bool[n2];
+            var meeting = new int[n2];
             for (int x = 0; x < n2; x++)
             {
-                int sum = 0, warm = 0, wet = 0;
+                int sum = 0, warm = 0, wet = 0, met = 0;
                 for (int p = 0; p < 7; p++)
                 {
                     int c = x * 7 + p;
+                    met += meet[c];
                     sum += height[c];
                     warm += Temperature(_warmth[c], height[c]);
                     if (height[c] <= 0) wet++;
@@ -556,8 +572,8 @@ namespace HexZoom
                 high[x] = sum / 7;
                 heat[x] = warm / 7;
                 sea[x] = wet >= 4;
+                meeting[x] = met / 7;
             }
-            Wind = _dice.Below(6);
             int[] bend = Noise(WindSalt, 1000, 400);
             var wind = new int[n2];
             for (int x = 0; x < n2; x++) wind[x] = (Wind + (bend[x] < -60 ? 5 : bend[x] > 60 ? 1 : 0)) % 6;
@@ -579,9 +595,9 @@ namespace HexZoom
                         continue;
                     }
                     int climb = Math.Max(0, high[x] - Math.Max(high[up], 0));
-                    int share = Math.Min(900, 120 + climb * 1000 / 2500 + (heat[x] < 0 ? 80 : 0));
+                    int share = Math.Min(900, 120 + climb * 1000 / 2500 + (heat[x] < 0 ? 80 : 0) + WindsMeet * meeting[x] / 1000);
                     int rain = inflow * share / 1000;
-                    next[x] = inflow - rain + rain * 350 / 1000; // plants and lakes give some back
+                    next[x] = inflow - rain + rain * (350 + Recycled * meeting[x] / 1000) / 1000; // plants and lakes give some back
                     fallen[x] = rain;
                 }
                 water = next;
@@ -596,6 +612,111 @@ namespace HexZoom
                 int climb = Math.Max(0, height[c] - Math.Max(height[up], 0));
                 _rain[c] = height[c] > 0 ? smooth[c] * (1000 + Math.Min(climb, 2000) * 400 / 1000) / 1000 : 0;
             }
+        }
+
+        /// <summary>
+        /// Three areas with their own climate, spread well apart, each covering about a tenth of the planet and fading out
+        /// towards a ragged edge. Currents pile warm water up in one part of the sea (a warm pool, which warms the coasts
+        /// around it and gives the wind more water to carry), and in another cold water wells up from the deep along a coast.
+        /// In the third, winds from different ways meet over land and push the air up, so it rains far more there. Returns
+        /// how strongly each level 3 hex feels each area, per thousand.
+        /// </summary>
+        private int[][] PlaceClimateAreas(int[] height)
+        {
+            var land = new bool[_n];
+            var sea = new bool[_n];
+            for (int c = 0; c < _n; c++)
+            {
+                land[c] = height[c] > 0;
+                sea[c] = !land[c];
+            }
+            int[] toLand = Distances(land, null, PoolReach);
+            int[] toSea = Distances(sea, null, int.MaxValue);
+            var coastal = new bool[_n];
+            var inland = new bool[_n];
+            for (int c = 0; c < _n; c++)
+            {
+                coastal[c] = sea[c] && toLand[c] > 0;
+                inland[c] = land[c] && toSea[c] >= 6;
+            }
+            var chosen = new bool[_n];
+            int[] edge = Noise(ClimateSalt, 0, 900, 300);
+            int radius = Isqrt(_n * 10 / 314);
+            var areas = new int[3][];
+            for (int i = 0; i < 3; i++)
+            {
+                int middle = Pick(i < 2 ? coastal : inland, i < 2 ? sea : land, chosen);
+                chosen[middle] = true;
+                ClimateAreas[i] = middle;
+                areas[i] = Patch(middle, radius, edge);
+            }
+            return areas;
+        }
+
+        /// <summary>
+        /// A hex among the wanted ones (or, if there are none, among the fallback ones, or anywhere), as far as the dice allow
+        /// from the chosen ones.
+        /// </summary>
+        private int Pick(bool[] wanted, bool[] fallback, bool[] chosen)
+        {
+            int count = 0;
+            for (int c = 0; c < _n; c++) if (wanted[c]) count++;
+            if (count == 0)
+            {
+                wanted = fallback;
+                for (int c = 0; c < _n; c++) if (wanted[c]) count++;
+            }
+            if (count == 0)
+            {
+                wanted = new bool[_n];
+                Array.Fill(wanted, true);
+            }
+            int[] apart = Distances(chosen, null, int.MaxValue);
+            int furthest = -1;
+            for (int c = 0; c < _n; c++) if (wanted[c]) furthest = Math.Max(furthest, apart[c]);
+            var far = new List<int>();
+            for (int c = 0; c < _n; c++) if (wanted[c] && (furthest < 0 || apart[c] * 4 >= furthest * 3)) far.Add(c); // none chosen yet: any
+            return far[_dice.Below(far.Count)];
+        }
+
+        /// <summary>
+        /// How strongly each hex feels an area round centre, per thousand: nearly all of it over most of the area, fading
+        /// smoothly to nothing about radius hexes out, further or nearer where edge (per thousand) says, so the edge is ragged.
+        /// </summary>
+        private int[] Patch(int centre, int radius, int[] edge)
+        {
+            var strength = new int[_n];
+            long reach = radius * radius * 10000L;
+            int most = radius * 3 / 2 + 1;
+            var cells = new List<int> { centre };
+            var xs = new List<int> { 0 };
+            var ys = new List<int> { 0 };
+            var steps = new List<int> { 0 };
+            var seen = new bool[_n];
+            seen[centre] = true;
+            for (int i = 0; i < cells.Count; i++)
+            {
+                int cell = cells[i];
+                long away = (long)xs[i] * xs[i] + (long)ys[i] * ys[i];
+                long here = reach * (1000 + Math.Clamp(edge[cell], -500, 500)) / 1000;
+                if (away < here)
+                {
+                    long t = away * 1000 / here; // the distance out, squared, per thousand of the edge's
+                    strength[cell] = (int)(1000 - t * t / 1000);
+                }
+                if (steps[i] >= most) continue;
+                for (int d = 0; d < 6; d++)
+                {
+                    int next = _nb[cell * 6 + d];
+                    if (seen[next]) continue;
+                    seen[next] = true;
+                    cells.Add(next);
+                    xs.Add(xs[i] + SideX[d]);
+                    ys.Add(ys[i] + SideY[d]);
+                    steps.Add(steps[i] + 1);
+                }
+            }
+            return strength;
         }
 
         // ---- The water ----

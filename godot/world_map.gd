@@ -82,6 +82,14 @@ const DEPOSIT_SALT := 19
 const BEACH_SALT := 20
 const VOLCANO_SALT := 21
 const ARC_SALT := 22
+const CLIMATE_SALT := 23
+
+# The climate areas, at their middles (fading out to their edges).
+const WARM_POOL := 80 # how much warmer the sea and land are, in tenths of a degree
+const COLD_POOL := -100
+const WINDS_MEET := 250 # how much more of the air's water falls, per thousand, as the air is pushed up
+const RECYCLED := 300 # how much more of the rain the forests breathe back into the air, per thousand
+const POOL_REACH := 12 # the warm and cold pools lie at sea within this many level 3 hexes of a coast
 
 const EROSION_PASSES := 6
 const EROSION := 12
@@ -109,6 +117,9 @@ var resources: Array[PackedByteArray] = []
 var plates: Array[Dictionary] = []
 var water_share := 0
 var wind := 0
+## The middles of the hot, cold and wet areas (level 3 hexes, in that order): a warm pool of sea, cold water welling up
+## off a coast, and a place where the winds meet.
+var climate_areas := PackedInt32Array([-1, -1, -1])
 var open_lakes := 0
 var salt_lakes := 0
 var downstream := PackedInt32Array() # for each level 3 hex, where its river goes, or -1
@@ -462,8 +473,13 @@ static func _temperature(warmth: int, height: int) -> int:
 
 
 func _make_weather(height: PackedInt32Array) -> void:
+	wind = _below(6)
+	var areas := _place_climate_areas(height)
+	var hot: PackedInt32Array = areas[0]
+	var cold: PackedInt32Array = areas[1]
+	var meet: PackedInt32Array = areas[2]
 	var warmth := _noise(WARMTH_SALT, [2200, 900, 0])
-	for c in _n: _warmth[c] = 145 + warmth[c] * 2 / 11
+	for c in _n: _warmth[c] = 145 + warmth[c] * 2 / 11 + (WARM_POOL * hot[c] + COLD_POOL * cold[c]) / 1000
 
 	var nb2 := neighbours[2]
 	var n2 := _n / 7
@@ -473,19 +489,23 @@ func _make_weather(height: PackedInt32Array) -> void:
 	heat.resize(n2)
 	var sea := PackedByteArray()
 	sea.resize(n2)
+	var meeting := PackedInt32Array()
+	meeting.resize(n2)
 	for x in n2:
 		var total := 0
 		var warm := 0
 		var wet := 0
+		var met := 0
 		for p in 7:
 			var c := x * 7 + p
+			met += meet[c]
 			total += height[c]
 			warm += _temperature(_warmth[c], height[c])
 			if height[c] <= 0: wet += 1
 		high[x] = total / 7
 		heat[x] = warm / 7
 		sea[x] = 1 if wet >= 4 else 0
-	wind = _below(6)
+		meeting[x] = met / 7
 	var bend := _noise(WIND_SALT, [1000, 400])
 	var winds := PackedInt32Array()
 	winds.resize(n2)
@@ -507,9 +527,9 @@ func _make_weather(height: PackedInt32Array) -> void:
 				fallen[x] = 0
 				continue
 			var climb := maxi(0, high[x] - maxi(high[up], 0))
-			var share := mini(900, 120 + climb * 1000 / 2500 + (80 if heat[x] < 0 else 0))
+			var share := mini(900, 120 + climb * 1000 / 2500 + (80 if heat[x] < 0 else 0) + WINDS_MEET * meeting[x] / 1000)
 			var rain := inflow * share / 1000
-			next[x] = inflow - rain + rain * 350 / 1000
+			next[x] = inflow - rain + rain * (350 + RECYCLED * meeting[x] / 1000) / 1000
 			fallen[x] = rain
 		var swap := water
 		water = next
@@ -521,6 +541,94 @@ func _make_weather(height: PackedInt32Array) -> void:
 		var up := _nb[c * 6 + (winds[c / 7] + 3) % 6]
 		var climb := maxi(0, height[c] - maxi(height[up], 0))
 		_rain[c] = smooth[c] * (1000 + mini(climb, 2000) * 400 / 1000) / 1000 if height[c] > 0 else 0
+
+
+## Three areas with their own climate, spread well apart, each covering about a tenth of the planet and fading out towards
+## a ragged edge: a warm pool of sea, cold water welling up along a coast, and a place over land where the winds meet.
+## Returns how strongly each level 3 hex feels each area, per thousand. As in WorldMap.PlaceClimateAreas.
+func _place_climate_areas(height: PackedInt32Array) -> Array:
+	var land := PackedByteArray()
+	land.resize(_n)
+	var sea := PackedByteArray()
+	sea.resize(_n)
+	for c in _n:
+		land[c] = 1 if height[c] > 0 else 0
+		sea[c] = 1 - land[c]
+	var to_land := _distances(land, POOL_REACH)
+	var to_sea := _distances(sea, 1 << 30)
+	var coastal := PackedByteArray()
+	coastal.resize(_n)
+	var inland := PackedByteArray()
+	inland.resize(_n)
+	for c in _n:
+		coastal[c] = 1 if sea[c] and to_land[c] > 0 else 0
+		inland[c] = 1 if land[c] and to_sea[c] >= 6 else 0
+	var chosen := PackedByteArray()
+	chosen.resize(_n)
+	var edge := _noise(CLIMATE_SALT, [0, 900, 300])
+	var reach := _isqrt(_n * 10 / 314)
+	var areas := []
+	for i in 3:
+		var middle := _pick(coastal if i < 2 else inland, sea if i < 2 else land, chosen)
+		chosen[middle] = 1
+		climate_areas[i] = middle
+		areas.append(_patch(middle, reach, edge))
+	return areas
+
+
+## A hex among the wanted ones (or the fallback ones, or anywhere), as far as the dice allow from the chosen ones.
+func _pick(wanted: PackedByteArray, fallback: PackedByteArray, chosen: PackedByteArray) -> int:
+	var count := wanted.count(1)
+	if count == 0:
+		wanted = fallback
+		count = wanted.count(1)
+	if count == 0:
+		wanted = PackedByteArray()
+		wanted.resize(_n)
+		wanted.fill(1)
+	var apart := _distances(chosen, 1 << 30)
+	var furthest := -1
+	for c in _n:
+		if wanted[c]: furthest = maxi(furthest, apart[c])
+	var far := PackedInt32Array()
+	for c in _n:
+		if wanted[c] and (furthest < 0 or apart[c] * 4 >= furthest * 3): far.append(c)
+	return far[_below(far.size())]
+
+
+## How strongly each hex feels an area round centre, per thousand: nearly all of it over most of the area, fading smoothly
+## to nothing about radius hexes out, further or nearer where edge (per thousand) says.
+func _patch(centre: int, radius: int, edge: PackedInt32Array) -> PackedInt32Array:
+	var strength := PackedInt32Array()
+	strength.resize(_n)
+	var reach := radius * radius * 10000
+	var most := radius * 3 / 2 + 1
+	var cells := PackedInt32Array([centre])
+	var xs := PackedInt32Array([0])
+	var ys := PackedInt32Array([0])
+	var steps := PackedInt32Array([0])
+	var seen := PackedByteArray()
+	seen.resize(_n)
+	seen[centre] = 1
+	var i := 0
+	while i < cells.size():
+		var cell := cells[i]
+		var away := xs[i] * xs[i] + ys[i] * ys[i]
+		var here := reach * (1000 + clampi(edge[cell], -500, 500)) / 1000
+		if away < here:
+			var t := away * 1000 / here
+			strength[cell] = 1000 - t * t / 1000
+		if steps[i] < most:
+			for d in 6:
+				var next := _nb[cell * 6 + d]
+				if seen[next]: continue
+				seen[next] = 1
+				cells.append(next)
+				xs.append(xs[i] + SIDE_X[d])
+				ys.append(ys[i] + SIDE_Y[d])
+				steps.append(steps[i] + 1)
+		i += 1
+	return strength
 
 
 # ---- The water ----

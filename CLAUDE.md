@@ -37,7 +37,7 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
   per hex. The shader works numbers out per pixel and reads each level's lands from a texture by number.
 - The art in `godot/art` is a PixelLab set (pointy-top hexes squashed to fill 64x64), one picture per land.
 - Tests: `dotnet test dotnet/HexZoom.Net.sln`, and `godot/tests/drive.gd` plays the real game (give it a world copy).
-- `hexzoom render --show height --out h.png` draws the height map with rivers; `look` gives height, weather, river, resource.
+- `hexzoom render --show height --out h.png` draws the height map with rivers (`--show warmth` and `rain` the climate); `look` gives height, weather, river, resource.
 - Next ideas, not done yet: the tilting camera with tiles that really stand up (see HANDOFF.md), tuning the generator.
 
 ## Running the game

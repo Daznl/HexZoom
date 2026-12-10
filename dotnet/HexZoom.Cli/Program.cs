@@ -25,7 +25,7 @@ public static class Program
           path  <from> <to> [--by walk|sail|fly]
           set   <address> key=value ...         keys: biome altitude highlow land name note ("key=" clears one)
           clear <address>                       remove every edit on that hex
-          render --out map.png [--level N] [--size 1200] [--show land|height]    the whole planet, laid out flat
+          render --out map.png [--level N] [--size 1200] [--show land|height|warmth|rain]    the whole planet, laid out flat
           render <address> --out map.png [--level N] [--radius N]               the ball, or N hexes around an address
 
         Opposite edges of the map are joined, so going far enough any way brings you back.
@@ -136,6 +136,8 @@ public static class Program
         text.AppendLine($"  {map.OpenLakes} lakes that overflow, {map.SaltLakes} salt lakes or dry basins ({map.Waters[sim].Count(w => w == WaterKind.Lake):N0} level {sim} hexes of lake), {rivers:N0} with a river");
         text.AppendLine($"  Land on level {sim}: {string.Join(", ", map.Lands[sim].GroupBy(l => l).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"))}");
         text.AppendLine($"  Resources: {string.Join(", ", map.Resources[sim].Where(r => r != Resource.None).GroupBy(r => r).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"))}");
+        string Middle(int n) => n < 0 ? "none" : new HexAddress(n / 49, $"{n / 7 % 7}{n % 7}").ToString();
+        text.AppendLine($"  Climate areas, by their middles: hot (a warm pool of sea) {Middle(map.ClimateAreas[0])}, cold (cold water welling up) {Middle(map.ClimateAreas[1])}, wet (where the winds meet) {Middle(map.ClimateAreas[2])}");
         text.AppendLine($"  {map.Plates.Count} plates (drifting toward, in 30 degree steps anticlockwise from east, and speed):");
         foreach (Plate plate in map.Plates)
             text.AppendLine($"    Plate {plate.Id}: {plate.Size:N0} level {sim} hexes, {plate.Continental * 100 / Math.Max(1, plate.Size)}% continent, heading {plate.Heading * 30} at {plate.Speed}");
@@ -354,14 +356,13 @@ public static class Program
         int level = Number(options, "level", Math.Max(at?.Level ?? 1, Math.Min(4, world.Levels)), at?.Level ?? 1, world.Levels);
         int size = Number(options, "size", at == null ? 1200 : 900, 64, 4000);
         string show = options.GetValueOrDefault("show", "land");
-        if (show is not ("land" or "height")) throw new UsageException("--show must be land or height.");
-        bool height = show == "height";
-        if (at == null) File.WriteAllBytes(path, PngMap.Flat(world, level, size, height));
+        if (show is not ("land" or "height" or "warmth" or "rain")) throw new UsageException("--show must be land, height, warmth or rain.");
+        if (at == null) File.WriteAllBytes(path, PngMap.Flat(world, level, size, show));
         else
         {
             double reach = Math.PI / 2 * world.Planet.BallRadius;
             if (options.ContainsKey("radius")) reach = Math.Min(reach, (Number(options, "radius", 1, 0, 200) + 0.6) / Math.Pow(7, (at.Level - 1) / 2.0));
-            File.WriteAllBytes(path, PngMap.Ball(world, level, world.Planet.Position(world.Planet.Find(at)!.Value), reach, size, height));
+            File.WriteAllBytes(path, PngMap.Ball(world, level, world.Planet.Position(world.Planet.Find(at)!.Value), reach, size, show));
         }
         return $"Drew level {level} to {Path.GetFullPath(path)}";
     }
