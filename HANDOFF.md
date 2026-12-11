@@ -32,7 +32,13 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where things are
 
-**Nothing is half done.** The last three stages are all approved and on `main`.
+**Waiting for the owner's eye:** branch `family-borders` (from `main`, not pushed). They asked for it to be clearer which hexes
+belong to which parents. Hovering a hex now also lights its cousins (same grandparent) more faintly than its siblings, whose
+effect is unchanged, and outlines the level 2 hex it's in (violet) and the level 1 hex (orange-red). `outline()` and
+`FAMILY` (the colours) in `hex_map.gdshader`. `drive.gd` ALL PASSED. Picture, before above after:
+`..\HexZoomWorld\preview-borders.png`. If they approve, fast-forward `main` to it and push.
+
+Everything before that is approved and on `main`.
 
 **Next, offered to the owner and not answered yet** (ask which; none is started):
 
@@ -172,7 +178,7 @@ powershell -File C:\Users\danie\Desktop\Gamemaker\2d-map-generator\godot-2d-map-
 **Screenshots for checking the look:** `godot/tests/shot.gd` saves the real game from chosen places and times the frames:
 
 ```sh
-$G --path godot -s tests/shot.gd -- --world COPY.json --out FOLDER peaks:206-030:3:40:1.1:0.9   # name:hex:level:hex px:tilt:turn
+$G --path godot -s tests/shot.gd -- --world COPY.json --out FOLDER peaks:206-030:3:40:1.1:0.9   # name:hex:level:hex px:tilt:turn. --hover hovers the middle hex
 ```
 
 Good spots in the approved map (`preview-radius30.json`): 206-030 (a range by the sea, the best for heights), and the zone middles

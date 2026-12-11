@@ -63,6 +63,8 @@ const vec3 RESOURCE[11] = {
 	vec3(0.0), vec3(0.93, 0.92, 0.88), vec3(1.0, 1.0, 1.0), vec3(0.12, 0.12, 0.12), vec3(0.62, 0.32, 0.2),
 	vec3(0.68, 0.72, 0.75), vec3(0.85, 0.48, 0.2), vec3(0.05, 0.05, 0.1), vec3(0.82, 0.85, 0.9), vec3(1.0, 0.8, 0.1),
 	vec3(0.75, 0.2, 0.95) };
+// The outlines round the level 1 and level 2 hexes the mouse is in. No land is these colours.
+const vec3 FAMILY[2] = { vec3(1.0, 0.3, 0.1), vec3(0.74, 0.42, 1.0) };
 const vec3 RIVER = vec3(0.2, 0.47, 0.86);
 
 vec2 times(vec2 a, vec2 b) { return vec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
@@ -259,6 +261,27 @@ vec2 side_way(int side) { return vec2(cos(float(side) * 1.0471976), sin(float(si
 
 bool inside(int number, int on, ivec2 hex) { return hex.y > 0 && hex.y <= on && up(number, on - hex.y) == hex.x; }
 
+// Is this hex in the same level k hex as the one under the mouse?
+bool related(int number, int on, int k) { return hover.y >= k && on >= k && up(number, on - k) == up(hover.x, hover.y - k); }
+
+// The outlines of the level 1 and level 2 hexes the mouse is in. Both sides of a border draw half of it, so a hex standing
+// in front of one side doesn't hide it. Where the two share a border, level 2's goes just inside level 1's, so both are
+// whole. e is how many pixels away the border between number and other is.
+vec3 outline(vec3 colour, int number, int other, int on, float e, float hex_px) {
+	float scale = clamp(hex_px / 60.0, 0.6, 1.3);
+	float from = 0.0;
+	for (int k = 1; k <= min(2, hover.y - 1); k++) {
+		bool ours = related(number, on, k);
+		if (ours == related(other, on, k) || (from > 0.0 && !ours)) continue;
+		float to = from + (k == 1 ? 3.2 : 2.4) * scale;
+		float past = smoothstep(from - 0.5, from + 0.5, e + (from > 0.0 ? 0.0 : 1.0));
+		colour = mix(colour, vec3(0.03), past * 0.7 * (1.0 - smoothstep(to + 0.8, to + 2.2, e))); // a dark rim
+		colour = mix(colour, FAMILY[k - 1], past * (1.0 - smoothstep(to - 0.5, to + 0.5, e)));
+		from = to;
+	}
+	return colour;
+}
+
 // The top of a column. sun is the way to the sun across this level's grid, and shade how much of its light gets here.
 vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, float shade, float slant, float seconds) {
 	int land = min(land_of(number, on), LANDS - 1);
@@ -342,6 +365,12 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 	float edge = (0.5 - dot(off, side_way(side))) * hex_px;
 	int next = number_of(h + PETALS[side + 1], on);
 
+	if (hover.y > 1) {
+		for (int s = 0; s < 6; s++) {
+			float e = (0.5 - dot(off, side_way(s))) * hex_px;
+			if (e < 10.0) colour = outline(colour, number, number_of(h + PETALS[s + 1], on), on, e, hex_px);
+		}
+	}
 	if (inside(number, on, hover)) {
 		colour = colour * 1.12 + 0.05;
 		if (!inside(next, on, hover)) colour = mix(vec3(1.0), colour, smoothstep(1.5, 2.8, edge));
@@ -349,6 +378,9 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 		colour = colour * 1.05 + 0.02;
 		if (!inside(next, on, ivec2(hover_parent, hover.y - 1)))
 			colour = mix(mix(colour, vec3(1.0), 0.6), colour, smoothstep(1.0, 2.0, edge));
+	} else if (hover.y > 2 && related(number, on, hover.y - 2)) { // cousins: the same, but fainter
+		colour = colour * 1.04 + 0.015;
+		if (up(number, 1) != up(next, 1) && related(next, on, hover.y - 2)) colour = mix(mix(colour, vec3(1.0), 0.35), colour, smoothstep(1.0, 2.0, edge));
 	}
 	if (inside(number, on, selected) && !inside(next, on, selected)) {
 		float glow = 0.8 + 0.2 * sin(seconds * 4.0);
@@ -363,7 +395,8 @@ vec3 draw_wall(ivec2 h, vec2 off, int number, float metres, float hex_px, int on
 	int side = side_of(off);
 	float top = height_of(number, on);
 	float below = (top - metres) * lift * pow(ROOT7, float(on - 1)); // how far down from the top, in hexes
-	float foot = (metres - height_of(number_of(h + PETALS[side + 1], on), on)) * lift * pow(ROOT7, float(on - 1));
+	int other = number_of(h + PETALS[side + 1], on);
+	float foot = (metres - height_of(other, on)) * lift * pow(ROOT7, float(on - 1));
 	vec3 rock = mix(vec3(0.46, 0.36, 0.27), vec3(0.47, 0.45, 0.44), smoothstep(800.0, 3200.0, metres));
 	if (land == 3 || land == 4) rock = vec3(0.72, 0.54, 0.33);
 	else if (land == 11) rock = mix(rock, vec3(0.68, 0.8, 0.88), 0.75);
@@ -391,6 +424,7 @@ vec3 draw_wall(ivec2 h, vec2 off, int number, float metres, float hex_px, int on
 	colour *= 1.0 - 0.4 * seen * (1.0 - smoothstep(0.3, 1.3, corner));
 	colour *= 1.0 - 0.35 * seen * (1.0 - smoothstep(0.3, 1.3, below * hex_px * upright));
 	if (inside(number, on, hover)) colour = colour * 1.12 + 0.05;
+	if (hover.y > 1) colour = outline(colour, number, other, on, below * hex_px * upright, hex_px);
 	if (inside(number, on, selected)) colour = mix(colour, vec3(1.0, 0.82, 0.25), 0.25);
 	return colour;
 }

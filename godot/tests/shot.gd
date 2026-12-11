@@ -1,8 +1,9 @@
 extends SceneTree
 ## Saves pictures of the real game from chosen places, and says how long frames take. Needs a display, not --headless.
-##   godot --path godot -s tests/shot.gd -- --world FILE --out FOLDER [--size 2560x1400] NAME:HEX:LEVEL:HEX_PX:TILT:TURN ...
+##   godot --path godot -s tests/shot.gd -- --world FILE --out FOLDER [--size 2560x1400] [--hover] NAME:HEX:LEVEL:HEX_PX:TILT:TURN ...
 ## HEX is an address to put in the middle, HEX_PX how big that level's hexes should be (0 for the whole planet), and TILT and
 ## TURN are in radians. For example: peaks:206-030:3:40:1.1:0.9
+## --hover puts the mouse in the middle, so the families of the hex there light up.
 
 func _initialize() -> void:
 	var arguments := OS.get_cmdline_user_args()
@@ -29,7 +30,8 @@ func _initialize() -> void:
 		main._target_px = main.px
 		var spot := planet.position_of(hex)
 		main.bring(Vector3(spot.x, spot.y, main.top_of(hex)), main.size / 2.0)
-		main._mouse_over = false
+		main._mouse_over = "--hover" in arguments
+		main._mouse = main.size / 2.0
 		for i in 3: await process_frame
 		var started := Time.get_ticks_usec()
 		for i in 30: await process_frame
