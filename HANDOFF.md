@@ -2,8 +2,8 @@
 
 **Written:** 2026-12-11, by Claude (Opus 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
-**Branch:** `climate-areas` (from `main`). **Not approved by the owner yet**, so not pushed to `main`. Per the owner's
-rules, `main` only gets finished stages.
+**Branch:** `climate-areas`. The owner approved this stage ("This looks amazing ... a real checkpoint"), so `main` was
+fast-forwarded to it and pushed. Per the owner's rules, `main` only gets finished stages; start the next on a new branch.
 **Engines:** Godot 4.6.3 standard build at `C:\Tools\Godot`, .NET 9 SDK. Python is `py` on this PC (`python` is the
 Microsoft Store stub).
 
@@ -32,7 +32,7 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where this stage got to
 
-**Waiting for the owner: bigger worlds and climate zones.** The owner asked for a bigger world so zones aren't next to each
+**Done and approved: bigger worlds and climate zones.** The owner asked for a bigger world so zones aren't next to each
 other, zones made of 7 level 1 hexes (one and the 6 round it) at the middle of each landmass, realistic deserts instead of
 deserts everywhere, and to **always compare with the real Earth**.
 
