@@ -2,8 +2,8 @@
 
 **Written:** 2026-12-11, by Claude (Opus 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
-**Branch:** `wave-coasts`, from `main`, not pushed. The stage is built but not approved (section 0). Per the owner's rules, `main` only gets finished
-stages: when they approve it, fast-forward `main` to it and push.
+**Branch:** `wave-coasts`. The owner approved this stage ("That looks great"), so `main` was fast-forwarded to it and pushed. Per
+the owner's rules, `main` only gets finished stages; start the next on a new branch from `main`.
 **Engines:** Godot 4.6.3 standard build at `C:\Tools\Godot`, .NET 9 SDK. Python is `py` on this PC (`python` is the
 Microsoft Store stub).
 
@@ -32,39 +32,7 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where things are
 
-**Built, not approved yet: coasts, on the branch `wave-coasts`** (2026-12-11). `main` has everything up to the gorges, all approved. The owner asked
-for "nicer beaches using some sort of wave effect ... a wave map generation stage ... that does weathering and also creates beaches and cliffs
-just like the real world", and approved a plan in two steps:
-
-- **Step 1, the generator**, and **step 2, drawing the sand and surf**, are both built and committed. **Waiting for the owner to approve the
-  look.** Then fast-forward `main` to the branch and push. After step 1 alone they asked "by beaches do you just mean shallow water?
-  because I don't see sandy beaches": only whole Sand hexes showed, and the old ShallowWater picture had sand painted in a corner.
-
-### Coasts, step 2: how it's drawn (not approved yet)
-
-- `draw_shore` in `hex_map.gdshader`, from `draw_top`, for any hex beside a different water or a shore. It works from the distance to the nearest
-  land/sea border (only neighbours matter within half a hex). Sand lies on both sides of it, only on the sea side under a cliff (land 40 m up or more).
-  Sand, waves and water colour blend across borders by distance, so nothing steps from hex to hex. Waves wash up and down the sand, and lines of foam roll
-  in (hidden under ~14 px a hex). Close up it's snapped to the art's pixels.
-- The sand and wave bits travel in the top 4 bits of `extraN`'s resource byte. Only sea hexes' bits are used.
-- `Shores` now covers levels 1-2 too, for sea hexes: summed up in `SumUp` from the level 3 sea inside.
-- `ShallowWater.png` is now `Water.png` recoloured turquoise, so no shore is painted in it. The old one is in git before this stage.
-- Neighbours are only looked up within reach (40 px or half a hex). Frames: 1280x800 about the same (4-6 ms); 2560x1400 over the sea about 16-17 ms, against 12-16
-  before (timings there vary from run to run). The game halves its smoothing if frames stay over 20 ms.
-
-### Coasts, step 1: the generator (not approved yet)
-
-- `WearCoasts` / `_wear_coasts` was replaced, in the same place in the water phase (section 5, step 7), and `ShapeShores` shapes level 4. `Shores` holds
-  sand, waves and cliffs. The old beaches were a 1 in 3 roll on warm low shores.
-- Six seeds: beaches 31 % of the coast (Earth 31, Luijendijk 2018), cliffs 44 % (Earth 52, Young & Carilli 2019). "Cliff" here means a shore
-  at least 40 m high (`CliffLow`) with strong waves, so the two cliff figures aren't measured quite the same way. Both are in `hexzoom compare`.
-- Found on the way: without waves closing in on land that sticks out, tiny islands went from 8 to 20 per world, which the owner doesn't want. Fixed at
-  the cause; now about 8 again. **Check that after any change here.** Silting up was added because the waves ate too much low coast (plains).
-- `compare` no longer counts the generator's beaches as desert, as the Earth's figures don't have any.
-- Climate zones stay put on the owner's world and on seeds 7 and 42. Plains 31.1 -> 30.2 % (Earth 32.8).
-- Pictures: `..\HexZoomWorld\preview-coasts.png` (the owner's world, before and after: 718-200, 338-300, 41-400, 718-20) and `preview-waves.png`.
-- About 1-2 s more to load at radius 30 (10 -> 11-12 s).
-- Verified: `dotnet test` 42/42, `parity.py` all hexes match on 7 worlds, `drive.gd` ALL PASSED. Frame times unchanged.
+**Nothing is half done.** Everything is approved and on `main`, pushed.
 
 **Next, offered to the owner and not answered yet** (ask which; none is started):
 
@@ -77,11 +45,45 @@ just like the real world", and approved a plan in two steps:
    looks different (5 zones, not 8, and its wet and dry continents swapped in the oceans stage). Names and edits carry over.
 2. **How tall the land stands.** They were asked to try `-` / `+` and say what looks right; "looks great" was the answer, so
    `LIFT` stays as it is unless they say.
-3. (Sea colours: done in the coasts stage.)
-4. **Rivers on flat land** run side by side in straight parallel lines instead of joining up (section 6.2, item 2).
-5. **More of the 3D map** (section 6.1), and **loading time**, ~9 s at radius 30 (section 6.2, item 5).
+3. **Rivers on flat land** run side by side in straight parallel lines instead of joining up (section 6.2, item 2).
+4. **More of the 3D map** (section 6.1), and **loading time**, ~11 s at radius 30 (section 6.2, item 5).
 
-### Gorges (approved, this stage)
+### Coasts (approved, this stage)
+
+The owner asked for "nicer beaches using some sort of wave effect ... a wave map generation stage in the water stage that does weathering and
+also creates beaches and cliff just like the real world does", approved a plan in two steps, and after both said "That looks great". After step 1
+alone, the generator, they asked "by beaches do you just mean shallow water? because I don't see sandy beaches": only whole Sand hexes
+showed. Lesson: don't ask them to judge something the game doesn't draw yet.
+
+**How it's drawn:**
+
+- `draw_shore` in `hex_map.gdshader`, from `draw_top`, for any hex beside a different water or a shore. It works from the distance to the nearest
+  land/sea border (only neighbours matter within half a hex). Sand lies on both sides of it, only on the sea side under a cliff (land 40 m up or more).
+  Sand, waves and water colour blend across borders by distance, so nothing steps from hex to hex. Waves wash up and down the sand, and lines of foam roll
+  in (hidden under ~14 px a hex). Close up it's snapped to the art's pixels.
+- The sand and wave bits travel in the top 4 bits of `extraN`'s resource byte. Only sea hexes' bits are used.
+- `Shores` now covers levels 1-2 too, for sea hexes: summed up in `SumUp` from the level 3 sea inside.
+- `ShallowWater.png` is now `Water.png` recoloured turquoise, so no shore is painted in it. The old one is in git before this stage.
+- Neighbours are only looked up within reach (40 px or half a hex). Frames: 1280x800 about the same (4-6 ms); 2560x1400 over the sea about 16-17 ms, against 12-16
+  before (timings there vary from run to run). The game halves its smoothing if frames stay over 20 ms.
+
+**The generator:**
+
+- `WearCoasts` / `_wear_coasts` was replaced, in the same place in the water phase (section 5, step 7), and `ShapeShores` shapes level 4. `Shores` holds
+  sand, waves and cliffs. The old beaches were a 1 in 3 roll on warm low shores.
+- Six seeds: beaches 31 % of the coast (Earth 31, Luijendijk 2018), cliffs 44 % (Earth 52, Young & Carilli 2019). "Cliff" here means a shore
+  at least 40 m high (`CliffLow`) with strong waves, so the two cliff figures aren't measured quite the same way. Both are in `hexzoom compare`.
+- Found on the way: without waves closing in on land that sticks out, tiny islands went from 8 to 20 per world, which the owner doesn't want. Fixed at
+  the cause; now about 8 again. **Check that after any change here.** Silting up was added because the waves ate too much low coast (plains).
+- `compare` no longer counts the generator's beaches as desert, as the Earth's hexes are too big to
+  show any. The Earth's own figures were recounted without the old dice-roll beaches (desert 12.2 -> 12.0 %).
+- Climate zones stay put on the owner's world and on seeds 7 and 42. Plains 31.1 -> 30.2 % (Earth 32.8).
+- Pictures: `..\HexZoomWorld\preview-coasts.png` (the owner's world, before and after: 718-200, 338-300, 41-400, 718-20) and `preview-waves.png`.
+- About 1-2 s more to load at radius 30 (10 -> 11-12 s).
+- Verified: `dotnet test` 42/42, `parity.py` all hexes match on 7 worlds, `drive.gd` ALL PASSED.
+- If the shore or wave bits change, `--show waves` is the quickest way to see them.
+
+### Gorges (approved, the stage before)
 
 The owner asked whether plateaus would make gorges "slightly more significant". Measured: at level 3 valleys are already as deep as the
 Earth's, but a level 3 hex (~60 km) is wider than any gorge. A level 4 hex (~23 km) fits one, and there `AddDetail` put rivers at the level 3
@@ -101,7 +103,7 @@ Verified: `dotnet test` 40/40, `parity.py` all hexes match on 7 worlds. `drive.g
 three times running; the same one-off as in the mountain rivers stage, probably the real pointer. Picture: `..\HexZoomWorld\preview-gorges.png`. Good
 spots, level 4: 1842-020 (plateau to sea), 2721-451 (below a lake), 1550-015.
 
-### Plains and plateaus (approved, the stage before)
+### Plains and plateaus (approved, before that)
 
 The owner: "make sure there are plains and plateaus similar to real life ... the current level is still quite flat ... I am not
 looking for extremes". The real Earth, cut into our hexes, showed what was wrong: our heights were about right overall, but all our high
@@ -303,10 +305,10 @@ Good spots in the approved map (`preview-radius30.json`): 206-030 (a range by th
 - **Height scale:** `LIFT` x `ball` per metre, the same on every level, so mountains don't move when the level changes. An 8 km
   peak sticks out 4 % of the ball's radius, about 35 times the real Earth's.
 - **Smooth edges:** 4 looks per pixel (`samples`); `_process` halves that if frames stay over 20 ms for 2 s.
-- **Drawing a hit:** `draw_top` (art, borders, river, resource, hover) or `draw_wall` (layers of rock at the same heights all
+- **Drawing a hit:** `draw_top` (art, `draw_shore`'s sand and surf, borders, river, resource, hover) or `draw_wall` (layers of rock at the same heights all
   over the planet, the land's colour hanging over the edge, a waterfall where a river crosses that side).
 - **Textures per level** (hex n at `(n % 2048, n / 2048)`): `landN` (R8, the land, re-sent after every edit),
-  `extraN` (RG8: river byte, resource; sent only when the generated world changes, `_sent_map`) and `heightN` (RGBA8: the
+  `extraN` (RG8: river byte, resource and shore bits; sent only when the generated world changes, `_sent_map`) and `heightN` (RGBA8: the
   bytes of the surface height in metres, straight from a PackedInt32Array; re-sent after edits). Plus `roofs`. 14 samplers
   with the art; the compatibility renderer allows 16.
 - **Rivers and resources:** a river byte is bits 0-5 for the sides it crosses and bits 6-7 for its size (stream, river,

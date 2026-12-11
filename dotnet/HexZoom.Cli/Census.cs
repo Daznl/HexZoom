@@ -15,8 +15,8 @@ public sealed class Census
     /// <summary>The real Earth's figures, in the order of Figures(). Print them again with: hexzoom compare --earth FILE</summary>
     private static readonly double[] Earth =
     {
-        30.0, 4.0, -14.7, -0.9, 14.9, 26.6, 69.0, 224.0, 508.0, 1066.0, 1768.0, 12.2, 4.0, 6.2, 7.6, 0.0, 0.0, 1.2, 10.0, 2.0, 7.6,
-        16.5, 6.3, 4.5, 14.0, 23.5, 5.3, 4.8, 8.6, 135.0, 111.0, 0.6, 14.2, 15.1, 11.6, 16.5, 364.0, 1402.0, 32.8, 11.4,
+        30.0, 4.0, -14.7, -0.9, 14.9, 26.6, 69.0, 224.0, 508.0, 1066.0, 1768.0, 12.0, 4.0, 6.2, 5.6, 0.0, 0.0, 0.3, 10.0, 2.0, 7.6,
+        16.5, 6.3, 4.5, 14.3, 23.5, 5.3, 4.8, 8.6, 135.0, 111.0, 0.6, 14.2, 15.1, 11.6, 16.5, 364.0, 1402.0, 32.8, 11.4,
         3.4, 30.0, 11.5,
         // Not from earth.py, whose hexes are too big to see a beach: Luijendijk 2018 (satellite pictures) and Young & Carilli 2019.
         31.0, 52.0
