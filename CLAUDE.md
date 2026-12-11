@@ -41,7 +41,9 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
 - **Always check a world against the real Earth**, as the user asked: `hexzoom compare` prints its figures beside the
   Earth's (desert, ice, rain, what lies beside what) and `py dotnet/earth/earth.py FOLDER` draws the Earth in the same
   hexes and colours. Look at several seeds side by side with it after any change to the generator.
-- Next ideas, not done yet: the tilting camera with tiles that really stand up (see HANDOFF.md), tuning the generator.
+- The game draws every hex as a column at its real height, traced per pixel in `hex_map.gdshader`. `main.gd`'s `pick` and
+  `to_screen` do the same maths for the mouse: change them together, and `drive.gd` checks they agree.
+- Painted land gets a height that suits it: `TerrainRules.Reshape` and `STANDS` in `hex_world.gd` must match.
 
 ## Running the game
 

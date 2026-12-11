@@ -1,14 +1,25 @@
 shader_type canvas_item;
 // Works out which hex each pixel of the planet is in, so zooming is smooth and no hex ever needs its own node.
+// Every hex is a column standing up from the ball to its real height. Each pixel's line of sight is followed in from above
+// the highest peak until it runs into the top or the side of one. main.gd's pick() does the same to find what's under the mouse.
+//
+// Space is measured in level 1 hexes from the ball's centre. +z comes out through cam (see below), +y is away from us when
+// the view is tilted, and +x is to the right.
 
 uniform vec2 size = vec2(1280.0, 800.0);
 uniform float px = 300.0;      // the ball's radius in pixels
 uniform float ball = 2.0;      // the ball's radius in level 1 hexes
-uniform vec2 cam;              // what's in the middle of the screen. Level 1 hexes, +y is north.
+uniform vec2 cam;              // the spot on the map at the top of +z. Level 1 hexes, +y is north.
+uniform float tilt = 0.0;      // how far the view leans over from looking straight down, in radians
+uniform vec2 turn = vec2(1.0, 0.0); // how far it's turned round: cosine and sine
+uniform float pivot = 1.0;     // the point in the middle of the screen: 0 is the ball's centre, 1 its surface at cam
+uniform float lift = 0.0001;   // how far out a metre of height is
+uniform float tallest = 9000.0; // the highest and lowest tops on this level, in metres
+uniform float lowest = 0.0;
 uniform vec2 period = vec2(10.0, 0.0); // how far apart copies of the map are
 
 uniform int level = 1;
-uniform float fade = 0.0;      // how far through the change to the next level in
+uniform int samples = 4;       // looks per pixel, 1 to 4
 uniform ivec2 hover;           // hex number, level. Level 0 means none.
 uniform int hover_parent = -1;
 uniform ivec2 selected;
@@ -16,8 +27,8 @@ uniform ivec2 selected;
 uniform int radius = 5;         // rings of level 1 hexes round hex 0
 uniform ivec2 period_hex = ivec2(6, 5); // period as a level 1 hex
 // Every hex, by number: hex n is at (n % 2048, n / 2048). landN is its land. In extraN, red is its river (bits 0-5 the
-// sides it runs through, bits 6-7 how big) and green its resource. In heightN, red and green are the height of its surface
-// in metres, plus 32768.
+// sides it runs through, bits 6-7 how big) and green its resource. In heightN, red and green are the low and high
+// bytes of the height of its surface in metres, and alpha is above 0 if that is below the sea.
 uniform sampler2D land1 : filter_nearest, repeat_disable;
 uniform sampler2D land2 : filter_nearest, repeat_disable;
 uniform sampler2D land3 : filter_nearest, repeat_disable;
@@ -30,6 +41,8 @@ uniform sampler2D height1 : filter_nearest, repeat_disable;
 uniform sampler2D height2 : filter_nearest, repeat_disable;
 uniform sampler2D height3 : filter_nearest, repeat_disable;
 uniform sampler2D height4 : filter_nearest, repeat_disable;
+// For each level 2 hex, how high the tallest top in and around it reaches, packed the same way. Above that there's only air.
+uniform sampler2D roofs : filter_nearest, repeat_disable;
 uniform sampler2DArray art : filter_linear_mipmap, repeat_disable;
 
 const int WIDE = 2048;
@@ -134,15 +147,17 @@ ivec2 extra_of(int number, int on) {
 	return ivec2(v * 255.0 + 0.5);
 }
 
+float metres(vec4 v) { return floor(v.r * 255.0 + 0.5) + floor(v.g * 255.0 + 0.5) * 256.0 - (v.a > 0.5 ? 65536.0 : 0.0); }
+
 // Metres above sea level of the surface: the ground, or the water on it.
 float height_of(int number, int on) {
 	ivec2 t = ivec2(number % WIDE, number / WIDE);
-	vec2 v;
-	if (on == 1) v = texelFetch(height1, t, 0).rg;
-	else if (on == 2) v = texelFetch(height2, t, 0).rg;
-	else if (on == 3) v = texelFetch(height3, t, 0).rg;
-	else v = texelFetch(height4, t, 0).rg;
-	return floor(v.r * 255.0 + 0.5) * 256.0 + floor(v.g * 255.0 + 0.5) - 32768.0;
+	vec4 v;
+	if (on == 1) v = texelFetch(height1, t, 0);
+	else if (on == 2) v = texelFetch(height2, t, 0);
+	else if (on == 3) v = texelFetch(height3, t, 0);
+	else v = texelFetch(height4, t, 0);
+	return metres(v);
 }
 
 int up(int number, int levels) {
@@ -150,28 +165,111 @@ int up(int number, int levels) {
 	return number;
 }
 
-vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
-	vec2 sun = normalize(vec2(-1.0, 1.0)); // from the upper left, like the light on the ball. Turned with each level.
-	for (int i = 1; i < on; i++) {
-		p = times(p, ZOOM);
-		sun = times(sun, ZOOM / ROOT7);
-		hex_px /= ROOT7;
+// Which spot on the map a point in space is over: straight out from cam, measured along the ball's surface.
+vec2 spot_of(vec3 at) {
+	float out_by = length(at.xy);
+	float angle = atan(out_by, at.z);
+	return cam + times(at.xy * (out_by < 1e-5 ? 1.0 / at.z : angle / out_by), turn) * ball;
+}
+
+// How far along a line it first meets a ball of some size round the centre, or last leaves it. Far off if it never does.
+float meets(vec3 from, vec3 way, float size_of, float which) {
+	float b = dot(from, way);
+	float far = length(from);
+	float under = b * b - (far - size_of) * (far + size_of);
+	return under < 0.0 ? 1e9 : -b + which * sqrt(under);
+}
+
+struct Hit {
+	bool any;
+	bool wall;    // the side of a column, not its top
+	float along;  // how far along the line
+	ivec2 hex;    // on the shown level's grid
+	int number;
+	vec2 off;     // from the middle of the hex, in hexes of this level
+};
+
+// How far along a line leaves the hex it's in, as a share of the way to a spot so far over. At most 1.
+float leaves(vec2 off, vec2 over_there) {
+	float share = 1.0;
+	for (int s = 0; s < 6; s++) {
+		vec2 outward = vec2(cos(float(s) * 1.0471976), sin(float(s) * 1.0471976));
+		float speed = dot(over_there, outward);
+		if (speed > 1e-5) share = min(share, max(0.0, 0.5 - dot(off, outward)) / speed);
 	}
-	ivec2 h = hex_at(p);
-	vec2 off = p - centre(h);
-	int number = number_of(h, on);
+	return share;
+}
+
+// Follows a line through the columns until it runs into one, going from each hex straight to the next one it crosses.
+// most is how many moves it may take: if that might not get it to the end, it makes longer ones and misses some corners.
+// grid turns level 1 hexes into this level's, and copy is how far over the copy of the map we're looking at is.
+Hit follow(vec3 from, vec3 way, float far, float hex_wide, int most, int on, vec2 grid, vec2 copy) {
+	float shortest = far / hex_wide * 2.2 < float(most) ? 0.0 : far / float(most);
+	Hit hit;
+	hit.any = false;
+	hit.wall = false;
+	hit.along = 0.0;
+	for (int i = 0; i <= most; i++) {
+		vec3 at = from + way * hit.along;
+		vec2 here = spot_of(at) - copy;
+		if (on > 2) {
+			// High above everything nearby, it can go straight to the next level 2 hex, or down to the highest top in this one.
+			vec2 wide_spot = times(here, ZOOM);
+			ivec2 wide_hex = hex_at(wide_spot);
+			int number = number_of(wide_hex, 2);
+			float roof = ball + (metres(texelFetch(roofs, ivec2(number % WIDE, number / WIDE), 0)) + 5.0) * lift;
+			if (length(at) > roof) {
+				vec2 wide_over = times(spot_of(at + way / ROOT7) - copy, ZOOM) - wide_spot;
+				float next = hit.along + max((leaves(wide_spot - centre(wide_hex), wide_over) + 0.002) / ROOT7, shortest);
+				float down = meets(from, way, roof, -1.0);
+				if (down < 1e8 && down > hit.along) next = min(next, down + 0.001 * hex_wide);
+				if (next >= far) return hit;
+				hit.along = next;
+				continue;
+			}
+		}
+		vec2 spot = times(here, grid);
+		hit.hex = hex_at(spot);
+		hit.off = spot - centre(hit.hex);
+		hit.number = number_of(hit.hex, on);
+		float top = ball + height_of(hit.number, on) * lift;
+		if (length(at) <= top) { // it's already below the top, so it came in through the side
+			hit.any = true;
+			hit.wall = i > 0;
+			return hit;
+		}
+		// Where does it leave this hex? Over such a short way the map is as good as flat.
+		vec2 over_there = times(spot_of(at + way * hex_wide) - copy, grid) - spot;
+		float next = min(hit.along + max((leaves(hit.off, over_there) + 0.004) * hex_wide, shortest), far);
+		if (length(from + way * next) <= top) { // it comes down on the top before then
+			float exact = meets(from, way, top, -1.0);
+			hit.any = true;
+			hit.along = exact < 1e8 ? clamp(exact, hit.along, next) : next;
+			hit.off = times(spot_of(from + way * hit.along) - copy, grid) - centre(hit.hex);
+			return hit;
+		}
+		if (next >= far) return hit;
+		hit.along = next;
+	}
+	return hit;
+}
+
+int side_of(vec2 off) { return int(round(atan(off.y, off.x) / 1.0471976) + 6.0) % 6; }
+vec2 side_way(int side) { return vec2(cos(float(side) * 1.0471976), sin(float(side) * 1.0471976)); }
+
+bool inside(int number, int on, ivec2 hex) { return hex.y > 0 && hex.y <= on && up(number, on - hex.y) == hex.x; }
+
+// The top of a column. sun is the way to the sun across this level's grid, and shade how much of its light gets here.
+vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, float shade, float slant, float seconds) {
 	int land = min(land_of(number, on), LANDS - 1);
 	ivec2 extra = extra_of(number, on);
 	int river = extra.x;
 	int resource = min(extra.y, 10);
-	// Heights in "steps": a drop of this many metres between neighbours looks as steep on every level, since deeper hexes
-	// are closer together.
-	float steps = pow(ROOT7, float(on - 3)) / 600.0;
 
 	// The art turns with its hex, as in the original: each level is the one above turned 19.1 degrees, pictures and all.
 	// The art fills its square with a hexagon squashed to fit, so stretch it back to a regular one.
 	vec2 uv = vec2(0.5) + vec2(off.x, -off.y * 0.866) * 0.98;
-	float lod = max(0.0, log2(256.0 / hex_px));
+	float lod = max(0.0, log2(256.0 / (hex_px * sqrt(max(slant, 0.1)))));
 	vec4 picture = textureLod(art, vec3(uv, float(land)), lod);
 	vec3 colour = mix(BASE[land], picture.rgb, picture.a);
 	colour *= 0.94 + 0.12 * fract(sin(float(number) * 12.9898) * 43758.5453);
@@ -179,29 +277,22 @@ vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
 	// Borders show the family tree. Every side is checked, not just the nearest, so corners where a thin border meets
 	// a thick one come out right. Hexes with the same parent get a faint line. Where the parents differ, the border is
 	// thicker the further up the two sides stay different, with a soft shadow inside it so each family reads as a tile.
-	// Height, for a 3D look: a hex higher than its neighbour slopes down to it, lit on the side facing the sun and
-	// darker on the far side, and a lower hex lies in the shadow of a higher one between it and the sun.
 	float scale = clamp(hex_px / 150.0, 0.35, 1.0);
 	float line = 0.0;
 	float shadow = 0.0;
 	float light = 1.0;
-	float high = height_of(number, on) * steps;
+	float high = height_of(number, on);
+	float hex_wide = pow(ROOT7, -float(on - 1)); // in level 1 hexes
 	for (int s = 0; s < 6; s++) {
-		vec2 outward = vec2(cos(float(s) * 1.0471976), sin(float(s) * 1.0471976));
+		vec2 outward = side_way(s);
 		float e = (0.5 - dot(off, outward)) * hex_px;
 		if (e > max(40.0, 0.4 * hex_px)) continue;
 		int other = number_of(h + PETALS[s + 1], on);
-		float drop = high - height_of(other, on) * steps;
-		float facing = dot(outward, sun);
-		// Every land hex is a slightly raised tile, so even flat ground has a little bevel round its edge.
-		if (land > 2) light *= 1.0 + facing * 0.16 * (1.0 - smoothstep(0.0, 0.07 * hex_px, e));
-		if (drop > 0.0) {
-			float slope = min(0.08 + 0.045 * drop, 0.32) * hex_px;
-			light *= 1.0 + facing * min(0.3 + 0.08 * drop, 0.6) * (1.0 - smoothstep(0.0, slope, e));
-		} else if (drop < 0.0 && facing > 0.0) {
-			float cast = min(0.1 * -drop, 0.45) * hex_px * facing;
-			light *= 1.0 - min(0.25 + 0.06 * -drop, 0.5) * (1.0 - smoothstep(0.0, cast, e));
-		}
+		float drop = (high - height_of(other, on)) * lift / hex_wide; // in hexes
+		// Every land hex has a little bevel round its edge, lit on the side facing the sun, so even flat ground reads as tiles.
+		// It's stronger above a drop. At the foot of a higher neighbour it's a little darker, as less sky shines in there.
+		if (land > 2) light *= 1.0 + dot(outward, sun) * (0.16 + 0.2 * min(max(drop, 0.0), 1.0)) * (1.0 - smoothstep(0.0, 0.07 * hex_px, e));
+		if (drop < 0.0) light *= 1.0 - min(-drop, 1.0) * 0.35 * (1.0 - smoothstep(0.0, min(-drop, 1.0) * 0.4 * hex_px, e));
 		if (e > 40.0) continue;
 		int apart = 0; // how many levels up the two sides are still in different hexes
 		for (int k = 1; k < on; k++) {
@@ -220,7 +311,7 @@ vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
 	// Hexes only a few pixels across would be all border, so the borders fade out as they get that small.
 	float seen = smoothstep(3.0, 10.0, hex_px);
 	colour *= (1.0 - shadow * seen) * (1.0 - line * seen) * mix(1.0, light, seen);
-	if (land > 2) colour *= 0.9 + 0.03 * clamp(height_of(number, on) / 1000.0, 0.0, 5.0); // high ground a little brighter
+	if (land > 2) colour *= 0.9 + 0.03 * clamp(high / 1000.0, 0.0, 5.0); // high ground a little brighter
 
 	// Rivers run from the middle of the hex to the middle of each side they cross, wider for bigger ones.
 	if ((river & 63) != 0 && land > 2) {
@@ -228,7 +319,7 @@ vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
 		float near = 1.0;
 		for (int s = 0; s < 6; s++) {
 			if ((river & (1 << s)) == 0) continue;
-			vec2 end = 0.5 * vec2(cos(float(s) * 1.0471976), sin(float(s) * 1.0471976));
+			vec2 end = 0.5 * side_way(s);
 			vec2 along = end * clamp(dot(off, end) / 0.25, 0.0, 1.0);
 			near = min(near, length(off - along));
 		}
@@ -244,27 +335,63 @@ vec3 draw_level(vec2 p, float hex_px, int on, float seconds) {
 		colour = mix(colour, vec3(0.05), (1.0 - smoothstep(r, r + 1.2 / hex_px, d)) * seen_stone);
 		colour = mix(colour, RESOURCE[resource], (1.0 - smoothstep(r - 1.5 / hex_px, r - 0.5 / hex_px, d)) * seen_stone);
 	}
+	colour *= mix(0.58, 1.0, shade);
 
 	// Which of the six sides is nearest, and how many pixels away? (For the hover and selection outlines.)
-	int side = int(round(atan(off.y, off.x) / 1.0471976) + 6.0) % 6;
-	float edge = (0.5 - dot(off, vec2(cos(float(side) * 1.0471976), sin(float(side) * 1.0471976)))) * hex_px;
+	int side = side_of(off);
+	float edge = (0.5 - dot(off, side_way(side))) * hex_px;
 	int next = number_of(h + PETALS[side + 1], on);
 
-	if (hover.y > 0 && hover.y <= on) {
-		if (up(number, on - hover.y) == hover.x) {
-			colour = colour * 1.12 + 0.05;
-			if (up(next, on - hover.y) != hover.x) colour = mix(vec3(1.0), colour, smoothstep(1.5, 2.8, edge));
-		} else if (hover.y > 1 && up(number, on - hover.y + 1) == hover_parent) {
-			colour = colour * 1.05 + 0.02;
-			if (up(next, on - hover.y + 1) != hover_parent)
-				colour = mix(mix(colour, vec3(1.0), 0.6), colour, smoothstep(1.0, 2.0, edge));
-		}
+	if (inside(number, on, hover)) {
+		colour = colour * 1.12 + 0.05;
+		if (!inside(next, on, hover)) colour = mix(vec3(1.0), colour, smoothstep(1.5, 2.8, edge));
+	} else if (hover.y > 1 && inside(number, on, ivec2(hover_parent, hover.y - 1))) {
+		colour = colour * 1.05 + 0.02;
+		if (!inside(next, on, ivec2(hover_parent, hover.y - 1)))
+			colour = mix(mix(colour, vec3(1.0), 0.6), colour, smoothstep(1.0, 2.0, edge));
 	}
-	if (selected.y > 0 && selected.y <= on && up(number, on - selected.y) == selected.x
-			&& up(next, on - selected.y) != selected.x) {
+	if (inside(number, on, selected) && !inside(next, on, selected)) {
 		float glow = 0.8 + 0.2 * sin(seconds * 4.0);
 		colour = mix(vec3(1.0, 0.82, 0.25) * glow, colour, smoothstep(2.5, 4.0, edge));
 	}
+	return colour;
+}
+
+// The side of a column: bare earth and rock in layers, with the land's own colour hanging over the top of it.
+vec3 draw_wall(ivec2 h, vec2 off, int number, float metres, float hex_px, int on, float upright, float seconds) {
+	int land = min(land_of(number, on), LANDS - 1);
+	int side = side_of(off);
+	float top = height_of(number, on);
+	float below = (top - metres) * lift * pow(ROOT7, float(on - 1)); // how far down from the top, in hexes
+	float foot = (metres - height_of(number_of(h + PETALS[side + 1], on), on)) * lift * pow(ROOT7, float(on - 1));
+	vec3 rock = mix(vec3(0.46, 0.36, 0.27), vec3(0.47, 0.45, 0.44), smoothstep(800.0, 3200.0, metres));
+	if (land == 3 || land == 4) rock = vec3(0.72, 0.54, 0.33);
+	else if (land == 11) rock = mix(rock, vec3(0.68, 0.8, 0.88), 0.75);
+	else if (land <= 2) rock = BASE[land] * 0.9;
+	// Layers of rock, the same height all over the planet.
+	float layer = metres / 180.0;
+	float clear = clamp(180.0 * lift * px / ball * upright / 5.0, 0.0, 1.0); // they blur together when they get thin
+	rock *= 1.0 + (0.16 * fract(sin(floor(layer) * 78.233) * 43758.5453) - 0.08) * clear;
+	vec3 colour = mix(BASE[land] * 0.8, rock, smoothstep(0.05, 0.11, below));
+	colour *= 0.94 + 0.12 * fract(sin(float(number) * 12.9898) * 43758.5453);
+	float seen = smoothstep(3.0, 10.0, hex_px);
+	colour *= 1.0 - 0.35 * seen * (1.0 - smoothstep(0.0, 0.25, foot)); // darker at the foot
+
+	// A river that crosses this side falls down it.
+	int river = extra_of(number, on).x;
+	float across = dot(off, vec2(-side_way(side).y, side_way(side).x));
+	if ((river & (1 << side)) != 0 && land > 2) {
+		float wide = max(0.035 + 0.03 * float(river >> 6), 0.7 / hex_px);
+		float streak = 0.5 + 0.5 * sin(across * 160.0 + sin(below * 9.0 - seconds * 5.0) * 1.5);
+		colour = mix(colour, mix(RIVER, vec3(0.8, 0.9, 1.0), 0.25 + 0.3 * streak),
+			(1.0 - smoothstep(wide - 0.6 / hex_px, wide + 0.6 / hex_px, abs(across))) * smoothstep(2.0, 6.0, hex_px));
+	}
+	// Dark lines down the corners and along the top.
+	float corner = (0.2887 - abs(across)) * hex_px;
+	colour *= 1.0 - 0.4 * seen * (1.0 - smoothstep(0.3, 1.3, corner));
+	colour *= 1.0 - 0.35 * seen * (1.0 - smoothstep(0.3, 1.3, below * hex_px * upright));
+	if (inside(number, on, hover)) colour = colour * 1.12 + 0.05;
+	if (inside(number, on, selected)) colour = mix(colour, vec3(1.0, 0.82, 0.25), 0.25);
 	return colour;
 }
 
@@ -277,27 +404,80 @@ vec3 space(vec2 at, float from_middle) {
 	return vec3(0.025, 0.03, 0.055) + star * 0.8 + vec3(0.25, 0.5, 0.9) * air * 0.45;
 }
 
-void fragment() {
-	vec2 pixel = UV * size;
-	vec2 p = (pixel - size * 0.5) / px;
+vec3 look(vec2 pixel, float seconds) {
+	vec2 p = (pixel - size * 0.5) / px * ball;
 	p.y = -p.y;
-	float from_middle = length(p);
-	vec3 colour = vec3(0.0);
-	float rim = smoothstep(1.0, 1.0 - 1.5 / px, from_middle);
-	if (rim > 0.0) {
-		float depth = sqrt(max(0.0, 1.0 - from_middle * from_middle));
-		// Lay the flat map over the ball: straight out from the middle of the screen, measured along the ball's surface.
-		float curve = from_middle < 0.001 ? 1.0 : asin(min(from_middle, 1.0)) / from_middle;
-		vec2 spot = cam + p * curve * ball;
-		spot -= times(centre(hex_at(over(spot, period))), period);
-		float hex_px = px / ball / curve;
-		colour = draw_level(spot, hex_px, level, TIME);
-		if (fade > 0.0) colour = mix(colour, draw_level(spot, hex_px, level + 1, TIME), fade);
-		// Sunlight from over our left shoulder, and a haze towards the horizon.
-		float sun = dot(vec3(p, depth), normalize(vec3(-0.45, 0.45, 1.0)));
-		colour *= 0.35 + 0.75 * smoothstep(-0.15, 0.85, sun);
-		colour = mix(colour, vec3(0.45, 0.68, 0.95), pow(1.0 - depth, 3.0) * 0.55);
+	vec3 to_us = vec3(0.0, -sin(tilt), cos(tilt));
+	vec3 upward = vec3(0.0, cos(tilt), sin(tilt));
+	vec3 from = vec3(p.x, 0.0, ball * pivot) + upward * p.y;
+	float from_middle = length(vec2(p.x, p.y + ball * pivot * sin(tilt))) / ball;
+	vec3 nothing = space(pixel, max(1.0, from_middle));
+
+	float outer = ball + (tallest + 1.0) * lift;
+	float start = meets(from, -to_us, outer, -1.0);
+	if (start > 1e8) return nothing;
+	float far = min(meets(from, -to_us, ball + lowest * lift - 1e-5, -1.0), meets(from, -to_us, outer, 1.0)) - start;
+	from -= to_us * start;
+
+	vec2 grid = vec2(1.0, 0.0); // this level's grid is level 1's, stretched and turned
+	for (int i = 1; i < level; i++) grid = times(grid, ZOOM);
+	float hex_wide = 1.0 / length(grid);
+	vec2 copy = times(centre(hex_at(over(spot_of(from - to_us * far), period))), period);
+
+	Hit hit = follow(from, -to_us, far, hex_wide, 220, level, grid, copy);
+	if (!hit.any) return nothing;
+
+	vec3 at = from - to_us * hit.along;
+	float high = length(at);
+	vec3 ground = at / high; // straight up from here
+	float facing = dot(ground, to_us);
+	// Hexes are drawn wider than they are far from cam, since the flat map has to stretch to go round the ball.
+	float angle = atan(length(at.xy), at.z);
+	float hex_px = px / ball * hex_wide * (angle < 0.001 ? 1.0 : clamp(sin(angle) / angle, 0.1, 1.0));
+
+	// The sun is always over our left shoulder, so shadows fall the same way everywhere.
+	vec3 left = vec3(-0.86, 0.5, 0.0);
+	vec3 level_left = normalize(left - ground * dot(left, ground));
+	vec3 sun = normalize(level_left + ground * 0.95);
+	vec2 sun_flat = normalize(times(times(left.xy, turn), grid));
+
+	// Is anything between here and the sun?
+	vec3 outward = ground;
+	if (hit.wall) {
+		vec2 way = side_way(side_of(hit.off));
+		way = over(over(way, grid), turn) * length(grid);
+		vec3 across = vec3(way, 0.0);
+		outward = normalize(across - ground * dot(across, ground));
 	}
-	if (rim < 1.0) colour = mix(space(pixel, max(1.0, from_middle)), colour, rim);
-	COLOR = vec4(colour, 1.0);
+	float shade = clamp(dot(outward, sun) * 4.0, 0.0, 1.0);
+	float small = smoothstep(2.5, 6.0, hex_px);
+	if (shade > 0.0 && small > 0.0) {
+		vec3 begin = at + (outward * 0.02 + sun * 0.01) * hex_wide;
+		float until = (tallest * lift + ball - high) / dot(ground, sun);
+		if (until > 0.0) {
+			Hit block = follow(begin, sun, until, hex_wide, 60, level, grid, copy);
+			if (block.any) shade = 0.0;
+		}
+	}
+	shade = mix(1.0, shade, small);
+
+	vec3 colour;
+	if (hit.wall) {
+		colour = draw_wall(hit.hex, hit.off, hit.number, (high - ball) / lift, hex_px, level, sqrt(max(0.0, 1.0 - facing * facing)), seconds);
+		colour *= 0.64 + 0.5 * max(0.0, dot(outward, sun)) * shade;
+	} else colour = draw_top(hit.hex, hit.off, hit.number, hex_px, level, sun_flat, shade, facing, seconds);
+
+	// The ball as a whole is lit the same way, with a haze towards the horizon.
+	vec3 seen_from_here = vec3(ground.x, dot(ground, upward), facing);
+	float day = dot(seen_from_here, normalize(vec3(-0.45, 0.45, 1.0)));
+	colour *= 0.35 + 0.75 * smoothstep(-0.15, 0.85, day);
+	return mix(colour, vec3(0.45, 0.68, 0.95), pow(1.0 - clamp(facing, 0.0, 1.0), 3.0) * 0.55);
+}
+
+void fragment() {
+	// Several looks per pixel smooth the edges of the columns. main.gd asks for fewer if the game runs slowly.
+	const vec2 SPREAD[4] = { vec2(-0.125, -0.375), vec2(0.375, -0.125), vec2(-0.375, 0.125), vec2(0.125, 0.375) };
+	vec3 colour = vec3(0.0);
+	for (int i = 0; i < samples; i++) colour += look(UV * size + (samples == 1 ? vec2(0.0) : SPREAD[i]), TIME);
+	COLOR = vec4(colour / float(samples), 1.0);
 }

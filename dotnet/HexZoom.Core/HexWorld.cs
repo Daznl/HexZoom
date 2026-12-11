@@ -61,8 +61,16 @@ namespace HexZoom
             return new Terrain(terrain.Biome, terrain.Altitude, terrain.HighLow, SmoothedLand(cell));
         }
 
-        /// <summary>The height, water, weather, river and resource the generator worked out for a hex. Edits don't change them.</summary>
-        public Ground GroundAt(HexAddress address) => Map.GroundAt(address.Level, Planet.NumberOf(Planet.Find(address)!.Value));
+        /// <summary>
+        /// The height, water, weather, river and resource the generator worked out for a hex. Edits only change the height and
+        /// water, where they show another land: see TerrainRules.Reshape.
+        /// </summary>
+        public Ground GroundAt(HexAddress address) =>
+            GroundAt(address.Level, Planet.NumberOf(Planet.Find(address)!.Value), TerrainAt(address).Land);
+
+        /// <summary>The same, when the land it shows is already known.</summary>
+        public Ground GroundAt(int level, long number, Land shown) =>
+            TerrainRules.Reshape(Map.GroundAt(level, number), Map.LandAt(level, number), shown);
 
         /// <summary>
         /// A level 4 hex's land after both smoothing passes. The second pass looks at the first pass's answers for the

@@ -32,6 +32,17 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where this stage got to
 
+**Waiting for the owner to look: the 3D map** (branch `tilt-camera`, not on `main`). Every hex stands up from the ball as a
+column to its real height, with cliffs, cast shadows and rivers falling down the sides, and the view tilts and turns. How it
+works is in section 3. Things to ask them about: the height scale (`LIFT`; they can try `-` / `+`), and painted peaks, which
+are honest towers (4.5 km up, about 5 level 4 hexes tall) when only one small hex is painted. Painting while tilted hits a new
+tower's side, so hexes behind it can't be reached until the view is turned or `T` is pressed. Waterfalls move; nothing else does.
+
+Verified: `dotnet test` 40/40, `parity.py` all hexes match on 7 worlds, `drive.gd` ALL PASSED (it now tilts, turns and checks
+the screen maths at each). At 1280x800 frames take 2-6 ms on the owner's RX 9070 XT, at 2560x1400 2-23 ms.
+
+### The stage before that
+
 **Done and approved: clean oceans** (on `main`). The owner: the islands fix "created
 small patches of shallow water that stand out". Every world had 100-145 patches of lighter water in open ocean, in dashed
 lines along the plate edges. Two causes, both fixed in the land phase (section 5, step 3):
@@ -163,22 +174,30 @@ level's hexes should be on screen), waits, then saves `root.get_texture().get_im
 ## 3. Controls and drawing (Godot, `main.gd` + `hex_map.gdshader`)
 
 - **E / Q** change `level` (1-4). Nothing else moves. **Wheel** zooms (`zoom_by`, eased, anchored under the mouse),
-  from "whole planet fits" (`_whole_planet_px`) to deepest hexes ~320 px. **Drag / WASD** roll the planet. Click
-  inspects, Ctrl+Z undoes, Esc clears. The game starts on level 1 with the whole planet showing and slowly spinning.
-- `level_shown()` now just returns `level`; `fade` is always 0 (the cross-fade between levels is unused).
-- **The view is a fake sphere:** the flat map is laid round the ball from `cam` outward (azimuthal equidistant):
-  a screen point at distance `out` from the middle (in ball radii) is the map spot `cam + dir * asin(out) * ball`.
-  `to_map` / `to_screen` / `bring` in `main.gd` do the same maths as the shader's `fragment()`.
-- **Shader per pixel:** map spot → level coordinates (`times(p, ZOOM)` per level) → `hex_at` → `number_of` (petal
-  digits, parent chain, wrap the level 1 hex, spiral index) → land from the R8 texture → art (turned with the hex) →
-  borders and fake height from all 6 neighbours → hover/selection → sunlight from the upper left.
+  from "whole planet fits" (`_whole_planet_px`) to deepest hexes ~320 px. **Drag / WASD** roll the planet. **Right-drag, R / F
+  or the arrow keys** tilt and turn it (`orbit`), **T** looks straight down with north up and back, **- / +** make it flatter
+  or taller (`relief`, not saved). Click inspects, Ctrl+Z undoes, Esc clears. The game starts on level 1 with the whole planet
+  showing and slowly spinning.
+- **Space** is in level 1 hexes from the ball's centre: +z comes out through `cam`, +y is away from us when tilted, +x right.
+  The flat map is laid round the ball from `cam` outward (azimuthal equidistant): `spot_of` / `_over`. The camera is
+  orthographic. `leaning()` is the real tilt: at most 0.45 radians with the whole planet showing (there it would only roll it, and
+  the map stretches badly past the horizon), 1.2 close up. The screen's middle is the ball's centre from far away and its
+  surface at `cam` close up (`pivot` = `_nearness()`).
+- **Columns, traced per pixel** (`follow` in the shader): each line of sight starts above the tallest top and goes from each
+  hex straight to the next one it crosses, until it's under one's top: above the top at the way in means it hit the top,
+  otherwise the side. Over level 2 hexes it's well above (`roofs`: the highest top in and around each) it skips a whole
+  one at a time. A second line towards the sun makes the shadows. `pick()` in `main.gd` does the same for the mouse (without
+  the skipping) and gives east, north and height; `bring()` puts something picked at a screen point, exactly; `to_screen()`
+  is the way back. Change these together; `drive.gd` checks they agree.
+- **Height scale:** `LIFT` x `ball` per metre, the same on every level, so mountains don't move when the level changes. An 8 km
+  peak sticks out 4 % of the ball's radius, about 35 times the real Earth's.
+- **Smooth edges:** 4 looks per pixel (`samples`); `_process` halves that if frames stay over 20 ms for 2 s.
+- **Drawing a hit:** `draw_top` (art, borders, river, resource, hover) or `draw_wall` (layers of rock at the same heights all
+  over the planet, the land's colour hanging over the edge, a waterfall where a river crosses that side).
 - **Textures per level** (hex n at `(n % 2048, n / 2048)`): `landN` (R8, the land, re-sent after every edit),
-  `extraN` (RG8: river byte, resource) and `heightN` (RG8: surface height in metres + 32768). The last two are sent only
-  when the generated world changes (`_sent_map`). 13 samplers with the art; the compatibility renderer allows 16.
-- **Fake height:** real surface heights (sea 0, lakes their level), in "steps" of 600 m at level 3, scaled by
-  `ROOT7^(level-3)` so the same drop looks as steep on every level. A hex higher than a neighbour gets a slope lit or
-  shaded by the sun; a lower one a shadow from a higher neighbour on the sun side; land hexes a small raised-tile bevel.
-  The sun vector is turned with each level so it stays upper-left on screen. Borders and height fade out under ~10 px.
+  `extraN` (RG8: river byte, resource; sent only when the generated world changes, `_sent_map`) and `heightN` (RGBA8: the
+  bytes of the surface height in metres, straight from a PackedInt32Array; re-sent after edits). Plus `roofs`. 14 samplers
+  with the art; the compatibility renderer allows 16.
 - **Rivers and resources:** a river byte is bits 0-5 for the sides it crosses and bits 6-7 for its size (stream, river,
   big, great). Drawn from the hex's middle to each side's middle. Resource markers only on levels 3-4 (levels 1-2 store
   the best resource inside, which would be on nearly every hex).
@@ -275,6 +294,9 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
     crossing between them of size 1+ (level 2) or 2+ (level 1).
 
 ### Edits, `HexWorld.RawTerrainAt` / `hex_world._work_out`
+- **Heights follow edits:** where an edit shows another land than the generator made, the ground is raised or lowered just enough
+  to suit it (`TerrainRules.Reshape`, `hex_world._raise_all`, the table `Stands`/`STANDS`); water put on land is a lake at
+  that height. Godot keeps the results in `tops`. `parity.py` checks them.
 - Painted land wins. Otherwise generated land, unless a Biome/Altitude/HighLow edit applies: then biome and altitude
   start from the generated land's (`BiomeOf`, `AltitudeOf`), the edit overrides them, and land is rolled from the old
   `Terrain.cs` weights at level 4 (`Overview` above it). High/low is still rolled at level 3 for that.
@@ -283,19 +305,10 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
 
 ## 6. Open items, in priority order
 
-### 6.1 Tilting camera and real elevation (asked for before this stage, not started)
+### 6.1 The 3D map, next steps
 
-The owner wants to angle the camera and have tiles really stand up from the sphere's centre. Real heights now exist
-(`heightN` textures, `WorldMap.Surfaces`), so tiles can stand at their real surface height instead of a height per
-land type. The earlier plan still holds: ray-march in the existing shader; world space in map units with the ball's
-centre at the origin and the focus point at `(0, 0, ball)`; an orthographic camera tilted about x (hold R / F, 0-65
-degrees), pivoting on the focus when zoomed in and the ball's centre when the whole planet shows; `lift` about 0.1 x
-the shown level's hex size per "step" of height, faded to 0 under ~4-12 px hexes; march the shell between the sea
-sphere and the highest top in ~0.3 hex steps (cap ~160), bisecting ~7 times at a hex change to tell walls from tops;
-tops drawn by `draw_level` lit by the sphere normal, walls in the land's `BASE` colour lit by the side's normal and
-darker lower down; `to_map`/`to_screen` in GDScript must march the same way (≤160 `planet.at` calls); `drive.gd`'s
-round-trip check must skip wall hits; space glow from the ray's closest approach. Heights now come from textures, so
-`main.gd` needs the surfaces (from `world.map.surfaces`) for picking.
+Not done: perspective (it's orthographic, so far hexes are as big as near ones), trees or other models standing on tiles, water
+that sits a little below its shore, the sea floor seen through water, saving the tilt and relief, and a touch or on-screen control.
 
 ### 6.2 The rest
 

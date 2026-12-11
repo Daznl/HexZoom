@@ -30,6 +30,12 @@ const ROLLS := [
 # How a hex above level 4 looks, by biome, then altitude + 1 (0 means no altitude). The same as TerrainRules.Overview.
 const OVERVIEW := [[9, 8, 9, 10], [6, 5, 6, 7], [3, 3, 4, 8], [1, 0, 1, 2], [12, 12, 12, 7], [13, 13, 13, 5]]
 
+# How high each land stands where the generator made something else, as in TerrainRules.Reshape: the lowest and highest, in
+# metres. For water, how deep it is.
+const STANDS := [[300, 300], [80, 80], [10, 10], [10, 1000], [40, 1000], [20, 500], [60, 1200], [500, 1800], [1000, 2500],
+	[2200, 4400], [4500, 9000], [50, 9000], [60, 1800], [10, 300], [60, 1200], [50, 2000]]
+const CHUNK := 2048
+
 const EDITED := 1 # a biome, altitude or high/low edit applies, so the land is rolled from those
 const SMOOTH_LEVEL := 4 # the level whose land is smoothed: see _vote
 
@@ -38,6 +44,10 @@ var data: Dictionary
 var planet: Planet
 var map: WorldMap
 var lands: Array[PackedByteArray] = [] # for each level, the land of every hex by number
+var tops: Array[PackedInt32Array] = [] # and how many metres above the sea its surface is, where edits have changed it too
+var tallest := PackedInt32Array() # each level's highest and lowest tops
+var lowest := PackedInt32Array()
+var roofs := PackedInt32Array() # the highest top in and around each level 2 hex, for the shader to skip empty air
 
 # Everything decided about each hex so far, for each level, by number. -1 means not decided.
 var _random: Array[PackedInt64Array] = []
@@ -52,6 +62,7 @@ var _unsmoothed := PackedByteArray() # level 4's land before smoothing
 var _first := PackedByteArray() # level 4's land after the first smoothing pass
 var _around := PackedInt32Array() # level 4's neighbours: see Planet.neighbours_on
 var _digest := ""
+var _peaks := PackedInt32Array() # each level's highest top before any edits
 
 
 # ---- Loading and saving ----
@@ -78,6 +89,15 @@ func reload() -> bool:
 		map = WorldMap.new(data["Seed"], planet)
 		_index_edits()
 		_fill_all()
+		_peaks.clear()
+		lowest.clear()
+		for level in range(1, levels + 1):
+			var sorted: PackedInt32Array = map.surfaces[level].duplicate()
+			sorted.sort()
+			lowest.append(sorted[0])
+			_peaks.append(sorted[-1])
+		_find_roofs()
+		_raise_all()
 		return true
 	# Same planet: only work out again what's inside edits that changed.
 	_index_edits()
@@ -89,6 +109,7 @@ func reload() -> bool:
 	if changed.size() > 50: _fill_all()
 	else:
 		for address in changed: _fill_inside(address)
+	_raise_all()
 	return true
 
 
@@ -120,6 +141,7 @@ func set_edit(address: String, edit: Dictionary) -> bool:
 	else: data["Edits"][address] = edit
 	_index_edits()
 	_fill_inside(address)
+	_raise_all()
 	return save()
 
 
@@ -149,12 +171,18 @@ func terrain(address: String) -> Array:
 
 
 ## What the generator worked out for a hex: {"height", "surface", "water", "temperature", "rain", "sides", "size",
-## "resource"}. See the Ground struct in the .NET version. Edits don't change it.
+## "resource"}. See the Ground struct in the .NET version. Edits only change the height and water, where they show another land.
 func ground(hex: Vector2i) -> Dictionary:
 	var l := hex.y
 	var n := hex.x
 	var river: int = map.rivers[l][n]
-	return {"height": map.heights[l][n], "surface": map.surfaces[l][n], "water": map.waters[l][n],
+	var height: int = map.heights[l][n]
+	var water: int = map.waters[l][n]
+	var shown: int = lands[l - 1][n]
+	if shown != map.lands[l][n] and (shown > 2 or map.lands[l][n] > 2):
+		height = tops[l - 1][n] - (0 if shown > 2 else STANDS[shown][0])
+		water = 0 if shown > 2 else WorldMap.LAKE
+	return {"height": height, "surface": tops[l - 1][n], "water": water,
 		"temperature": map.temperatures[l][n], "rain": map.rains[l][n], "sides": river & 63, "size": river >> 6,
 		"resource": map.resources[l][n]}
 
@@ -165,6 +193,55 @@ static func altitude_of(land: int, height: int) -> int:
 	if land == 1: return 1
 	if land == 2: return 2
 	return 0 if height < 300 else 1 if height < 1500 else 2
+
+
+## Works out how high every hex stands: where the generator put it, or wherever suits the land an edit shows instead.
+## Most of the world is the generator's, so it's copied whole and only the stretches with other land are gone through.
+@warning_ignore("integer_division")
+func _raise_all() -> void:
+	tops.clear()
+	tallest.clear()
+	for i in planet.levels:
+		var top: PackedInt32Array = map.surfaces[i + 1].duplicate()
+		var most: int = _peaks[i]
+		var made := map.lands[i + 1]
+		var shown := lands[i]
+		for start in range(0, top.size(), CHUNK):
+			var end := mini(start + CHUNK, top.size())
+			if made.slice(start, end) == shown.slice(start, end): continue
+			for n in range(start, end):
+				if made[n] == shown[n] or shown[n] <= 2: continue
+				top[n] = clampi(top[n], STANDS[shown[n]][0], STANDS[shown[n]][1])
+				most = maxi(most, top[n])
+				if i >= 2: _lift_roof(n / (7 if i == 2 else 49), top[n])
+		tops.append(top)
+		tallest.append(most)
+
+
+func _find_roofs() -> void:
+	roofs.clear()
+	if planet.levels < 3: return
+	var highest := PackedInt32Array()
+	highest.resize(planet.count(2))
+	highest.fill(-32768)
+	for level in range(3, planet.levels + 1):
+		var top := map.surfaces[level]
+		var span := 7 if level == 3 else 49
+		for x in highest.size():
+			var inside := top.slice(x * span, (x + 1) * span)
+			inside.sort()
+			highest[x] = maxi(highest[x], inside[-1])
+	roofs = highest.duplicate()
+	var around := map.neighbours[2]
+	for x in roofs.size():
+		for d in 6: roofs[x] = maxi(roofs[x], highest[around[x * 6 + d]])
+
+
+## Makes room for a painted hex. It isn't lowered again when the paint goes: too high is only a little slower.
+func _lift_roof(x: int, top: int) -> void:
+	if top <= roofs[x]: return
+	roofs[x] = top
+	for d in 6: roofs[map.neighbours[2][x * 6 + d]] = maxi(roofs[map.neighbours[2][x * 6 + d]], top)
 
 
 func _fill_all() -> void:

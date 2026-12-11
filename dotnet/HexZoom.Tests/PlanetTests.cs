@@ -338,6 +338,23 @@ public class WorldTests
     }
 
     [Fact]
+    public void Painted_land_stands_at_a_height_that_suits_it()
+    {
+        var world = new HexWorld { Seed = 7 };
+        Planet planet = world.Planet;
+        var sea = planet.AllAt(3).First(h => world.Map.Lands[3][planet.NumberOf(h.Cell)] == Land.DeepWater).Address;
+        var peak = planet.AllAt(3).First(h => world.Map.Lands[3][planet.NumberOf(h.Cell)] >= Land.Mountain).Address;
+        Ground before = world.GroundAt(peak);
+        world.Edits[sea.ToString()] = new HexEdit { Land = Land.Peak };
+        world.Edits[peak.ToString()] = new HexEdit { Land = Land.Water };
+        Assert.Equal((4500, 4500, WaterKind.None), (world.GroundAt(sea).Height, world.GroundAt(sea).Surface, world.GroundAt(sea).Water));
+        Assert.Equal((before.Surface, WaterKind.Lake), (world.GroundAt(peak).Surface, world.GroundAt(peak).Water)); // a lake up there
+        Assert.Equal(before.RiverSides, world.GroundAt(peak).RiverSides);
+        world.Edits.Clear();
+        Assert.Equal(before, world.GroundAt(peak));
+    }
+
+    [Fact]
     public void An_island_cannot_be_walked_off()
     {
         var world = new HexWorld();

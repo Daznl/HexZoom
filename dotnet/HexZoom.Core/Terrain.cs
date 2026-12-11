@@ -158,6 +158,28 @@ namespace HexZoom
             _ => height < 300 ? Altitude.Low : height < 1500 ? Altitude.Middle : Altitude.High,
         };
 
+        // How high each land stands when it's put somewhere the generator made something else: the lowest and highest, in metres.
+        // For water, how deep it is.
+        private static readonly (int Low, int High)[] Stands =
+        {
+            (300, 300), (80, 80), (10, 10), (10, 1000), (40, 1000), (20, 500), (60, 1200), (500, 1800), (1000, 2500), (2200, 4400),
+            (4500, 9000), (50, 9000), (60, 1800), (10, 300), (60, 1200), (50, 2000)
+        };
+
+        /// <summary>
+        /// The ground where an edit shows another land than the generator made. Land is raised or lowered just enough to suit
+        /// it, so a peak painted in the sea stands out of it. Water put on land lies at the height the land was.
+        /// </summary>
+        public static Ground Reshape(Ground ground, Land made, Land shown)
+        {
+            if (made == shown || (made <= Land.ShallowWater && shown <= Land.ShallowWater)) return ground;
+            var (low, high) = Stands[(int)shown];
+            bool wet = shown <= Land.ShallowWater;
+            int surface = wet ? ground.Surface : Math.Clamp(ground.Surface, low, high);
+            return new Ground(wet ? surface - low : surface, surface, wet ? WaterKind.Lake : WaterKind.None, ground.Temperature,
+                ground.Rain, (byte)(ground.RiverSides | ground.RiverSize << 6), ground.Resource);
+        }
+
         public static IReadOnlyList<(Land Land, int Weight)> Options(Biome biome, Altitude altitude, HighLow highLow) =>
             Weights[(biome, altitude, highLow)];
 

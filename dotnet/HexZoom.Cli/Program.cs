@@ -278,7 +278,7 @@ public static class Program
         foreach (var (address, cell) in world.Planet.AllAt(level))
         {
             Complex spot = world.Planet.Position(cell);
-            Ground ground = world.Map.GroundAt(level, world.Planet.NumberOf(cell));
+            Ground ground = world.GroundAt(level, world.Planet.NumberOf(cell), lands[world.Planet.NumberOf(cell)]);
             int river = ground.RiverSides == 0 ? 0 : ground.RiverSides | ground.RiverSize << 6;
             text.AppendLine($"{address}\t{spot.Real:0.000}\t{spot.Imaginary:0.000}\t{lands[world.Planet.NumberOf(cell)]}\t{ground.Surface}\t{river}\t{ground.Resource}{Name(world, address)}");
         }

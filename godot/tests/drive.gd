@@ -31,19 +31,12 @@ func _play() -> void:
 		main.cam.x = float(OS.get_cmdline_user_args()[OS.get_cmdline_user_args().find("--facing") + 1])
 		main.cam.y = main.cam.x * 0.7
 	check(main.selected == Vector2i.ZERO and not main._spinning, "clicking space selects nothing and stops it turning")
-	var wrong := 0
-	for x in range(380, 900, 13):
-		for y in range(140, 660, 13):
-			var there: Vector2 = main.to_map(Vector2(x, y))
-			if not there.is_finite(): continue
-			var back: Vector3 = main.to_screen(there)
-			if Vector2(back.x, back.y).distance_to(Vector2(x, y)) > 0.05 or back.z <= 0: wrong += 1
-	check(wrong == 0, "screen positions round trip, %d wrong" % wrong)
+	check(round_trips() == 0, "screen positions round trip")
 
 	# Scrolling zooms on the spot under the mouse, and never changes the level.
 	var spot := main.size / 2.0 + Vector2(150, -90)
 	move(spot)
-	var before: Vector2 = main.to_map(spot)
+	var before: Vector3 = main.pick(spot)
 	var px_before: float = main.px
 	for i in 6:
 		wheel(spot, MOUSE_BUTTON_WHEEL_UP)
@@ -51,8 +44,7 @@ func _play() -> void:
 	await wait(0.8)
 	check(main.px > px_before * 3.0, "scrolling zooms in, %.0f px to %.0f px" % [px_before, main.px])
 	check(main.level == 1, "zooming doesn't change the level, got %d" % main.level)
-	var drift: float = main.world.planet.way(main.to_map(spot), before).length()
-	check(drift < 0.005, "zooming kept its place, drifted %.4f hexes" % drift)
+	check(off_by(before, spot) < 1.5, "zooming kept its place, drifted %.2f px" % off_by(before, spot))
 
 	# E and Q change the level at once, and don't move or zoom the view at all.
 	var cam_before: Vector2 = main.cam
@@ -77,8 +69,9 @@ func _play() -> void:
 		await wait(0.03)
 	await wait(1.0)
 	check(main.level == 4, "%d scrolls later it's still level 4" % scrolls)
+	check(round_trips() == 0, "screen positions round trip close up, tilted")
+	await shot("3-tilted")
 	var hex: Vector2i = main.hex_under(spot)
-	spot = middle_of(hex)
 	main._mouse_over = true # the real pointer may be outside the window, which would switch hovering off
 	move(spot)
 	await wait(0.1)
@@ -92,11 +85,32 @@ func _play() -> void:
 	main._name.grab_focus()
 	main._name.text = "Testville"
 	var below: Vector2i = main.hex_under(spot + Vector2(0, 170))
-	click(middle_of(below))
+	click(spot + Vector2(0, 170))
 	await wait(0.1)
 	check(main.selected == below and below != hex, "clicking another selects that instead")
 	check(saved().get(address, {}).get("Name") == "Testville", "the name was saved on the right hex")
 	check(main._name.text == "", "the name box moved on to the new hex")
+
+	# Tilting and turning goes round what's in the middle, and T looks straight down and back.
+	var middle := main.size / 2.0
+	var there: Vector3 = main.pick(middle)
+	press(middle, true, MOUSE_BUTTON_RIGHT)
+	for i in 20: move(middle + Vector2(i * 8, i * 4), MOUSE_BUTTON_MASK_RIGHT, Vector2(8, 4))
+	press(middle + Vector2(152, 76), false, MOUSE_BUTTON_RIGHT)
+	await wait(1.0)
+	check(main.turn > 0.8 and main.tilt < 0.6, "right-dragging turns and tilts, %.2f and %.2f" % [main.turn, main.tilt])
+	check(off_by(there, middle) < 1.5, "the middle stayed put, moved %.2f px" % off_by(there, middle))
+	check(round_trips() == 0, "screen positions round trip, turned")
+	await shot("3-turned")
+	key(KEY_T)
+	await wait(1.0)
+	check(main.leaning() < 0.01 and absf(main.turn) < 0.01, "T looks straight down with north up")
+	key(KEY_EQUAL)
+	check(main.relief > 1.2, "+ makes it taller")
+	key(KEY_MINUS)
+	key(KEY_T)
+	await wait(1.0)
+	check(main.leaning() > 0.8, "T tilts it back")
 
 	# Paint a stroke, then undo it all.
 	var original := saved()
@@ -110,6 +124,8 @@ func _play() -> void:
 	await wait(0.2)
 	var painted: int = main._undo.size() - history
 	check(painted >= 2 and saved() != original, "painting made %d edits" % painted)
+	var peak: Vector2i = main.world.planet.find(main._undo[-1][0])
+	check(main.world.tops[peak.y - 1][peak.x] >= 4500, "a painted peak stands %d m up" % main.world.tops[peak.y - 1][peak.x])
 	var after_paint: PackedByteArray = main.world.lands[-1].duplicate()
 	main.world._fill_all()
 	check(main.world.lands[-1] == after_paint, "redoing just around the paint matches redoing everything")
@@ -124,12 +140,12 @@ func _play() -> void:
 
 	# Dragging moves the map and must not select.
 	var chosen: Vector2i = main.selected
-	var held: Vector2 = main.to_map(spot)
+	var held: Vector3 = main.pick(spot)
 	press(spot, true)
 	for x in range(0, 100, 10): move(spot + Vector2(x, 0), MOUSE_BUTTON_MASK_LEFT, Vector2(10, 0))
 	press(spot + Vector2(90, 0), false)
 	await wait(0.1)
-	check(main.world.planet.way(main.to_map(spot + Vector2(90, 0)), held).length() < 0.001 and main.selected == chosen, "dragging holds its spot and doesn't select")
+	check(off_by(held, spot + Vector2(90, 0)) < 0.5 and main.selected == chosen, "dragging holds its spot and doesn't select")
 
 	# An outside change appears by itself.
 	var file := FileAccess.get_file_as_string(main.world.path)
@@ -179,9 +195,21 @@ func check(ok: bool, what: String) -> void:
 	if not ok: failures += 1
 
 
-func middle_of(hex: Vector2i) -> Vector2:
-	var on_screen: Vector3 = main.to_screen(main.world.planet.position_of(hex))
-	return Vector2(on_screen.x, on_screen.y)
+## How many pixels something pick() found is from a point on the screen.
+func off_by(there: Vector3, screen: Vector2) -> float:
+	var on_screen: Vector3 = main.to_screen(Vector2(there.x, there.y), there.z)
+	return Vector2(on_screen.x, on_screen.y).distance_to(screen)
+
+
+## How many of a grid of points on the screen aren't where what's found there would be drawn.
+func round_trips() -> int:
+	var wrong := 0
+	for x in range(380, 900, 13):
+		for y in range(140, 660, 13):
+			var there: Vector3 = main.pick(Vector2(x, y))
+			if there.is_finite() and off_by(there, Vector2(x, y)) > 0.2: wrong += 1
+	if wrong > 0: print("      %d wrong" % wrong)
+	return wrong
 
 
 func wait(seconds: float) -> void:
