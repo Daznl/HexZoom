@@ -1,8 +1,8 @@
-# Handoff: Hex Zoom, the 3D map
+# Handoff: Hex Zoom, rivers from the mountains
 
 **Written:** 2026-12-11, by Claude (Opus 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
-**Branch:** `tilt-camera`. The owner approved this stage ("looks great"), so `main` was fast-forwarded to it and pushed. Per
+**Branch:** `mountain-streams`. The owner approved this stage ("perfect"), so `main` was fast-forwarded to it and pushed. Per
 the owner's rules, `main` only gets finished stages; start the next on a new branch from `main`.
 **Engines:** Godot 4.6.3 standard build at `C:\Tools\Godot`, .NET 9 SDK. Python is `py` on this PC (`python` is the
 Microsoft Store stub).
@@ -32,24 +32,13 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where things are
 
-**Waiting for the owner's eye:** branch `mountain-streams` (from `main`, not pushed). They asked why water mostly doesn't flow from
-the tops of mountains: a river needed 12,000 mm of rain from upstream, about 14 hexes' worth, and nothing drains into a summit.
-The first try started a stream on any steep hex and wherever ice ended. The owner: "way too many", and they were right: 46 % of
-the land over 1500 m had one. Measured on the real Earth (Natural Earth's 1:50 million rivers on our hexes, now in `earth.py` and
-`hexzoom compare`), 14 % of the land that isn't ice has a river, and 16 % of it over 1500 m: an atlas shows few rivers but follows
-each to its source. `RunRivers` now does the same (section 5, step 8): 17-20 % overall and 13-22 % over 1500 m on six seeds.
-Level 3 heights, lakes and land types are unchanged; some level 4 hexes lost their bumps under a stream. The owner chose that ice
-has no rivers, only where it ends. `dotnet test` 40/40, `parity.py` matches on 7 worlds, `drive.gd` ALL PASSED. Picture, first try
-on the left: `..\HexZoomWorld\preview-mountain-streams.png`. If they approve, fast-forward `main` and push.
-
-Everything before that is approved and on `main`.
-
-**The newest stage, hover families** (branch `family-borders`, approved): hovering a hex also lights its cousins (same
-grandparent) more faintly than its siblings, and outlines the level 2 hex it's in (violet) and the level 1 hex (orange-red).
-`outline()` and `FAMILY` (the colours) in `hex_map.gdshader`. Picture: `..\HexZoomWorld\preview-borders.png`.
+**Nothing is half done.** Everything is approved and on `main`.
 
 **Next, offered to the owner and not answered yet** (ask which; none is started):
 
+0. **Waterfalls:** the owner's own note, in `TODO.md` (theirs, not committed; leave it alone). They haven't said more, so ask what they
+   picture. Today `draw_wall` in `hex_map.gdshader` paints a moving streak down a column's side where a river crosses it, and that
+   is all: no foam, spray or pool at the foot, and nothing marks a big fall. Mountain streams now cross many more cliffs.
 1. **Switch their `world.json` to radius 30** (ask first, keep a backup). The map they approve everything on is
    `..\HexZoomWorld\preview-radius30.json`, the same seed at the bigger size; `Play.cmd` still opens the radius 20 one, which
    looks different (5 zones, not 8, and its wet and dry continents swapped in the oceans stage). Names and edits carry over.
@@ -61,7 +50,32 @@ grandparent) more faintly than its siblings, and outlines the level 2 hex it's i
 4. **Rivers on flat land** run side by side in straight parallel lines instead of joining up (section 6.2, item 2).
 5. **More of the 3D map** (section 6.1), and **loading time**, ~9 s at radius 30 (section 6.2, item 5).
 
-### The 3D map (approved, this stage)
+### Rivers from the mountains (approved, this stage)
+
+The owner asked why water mostly doesn't flow from the tops of mountains. A river needed 12,000 mm of rain from upstream, about 14
+hexes' worth, and nothing drains into a summit, so none of 353 summits had one and rivers typically began at 244 m.
+
+- The first try started a stream on any steep hex and wherever ice ended. The owner: "way too many". They were right: 46 % of the
+  land over 1500 m had one.
+- So the real Earth was measured: Natural Earth's 1:50 million rivers on our hexes, now in `earth.py` and `hexzoom compare`. 14 % of
+  the land that isn't ice has a river, and 16 % of it over 1500 m. An atlas shows few rivers but follows each up to its source, and
+  `RunRivers` now does the same (section 5, step 8). Six seeds give 17-20 % overall and 13-22 % over 1500 m, a little over the
+  Earth. The owner approved this amount: **don't add streams back**. If it ever needs fewer, raise `SteepFlow` or `SourceFlow`.
+- Most single peaks have no stream of their own, and the owner was told. They chose that ice has no rivers, only where it ends.
+- River sizes moved up one to make room for thin, pale streams (size 0); the old biggest size hardly ever occurred.
+- Level 3 heights, lakes and land types didn't change. About 1 % of level 4 hexes did, as a stream smooths the ground under it.
+
+Verified: `dotnet test` 40/40, `parity.py` all hexes match on 7 worlds, `drive.gd` ALL PASSED. Two oddities, each seen once and never
+again: `drive.gd` failed 4 mouse checks (probably the real pointer), and headless Godot crashed starting `parity.py` (exit
+3228369023). Run them again before looking for a bug. Picture, first try on the left: `..\HexZoomWorld\preview-mountain-streams.png`.
+
+### Hover families (approved, the stage before)
+
+Hovering a hex also lights its cousins (same grandparent) more faintly than its siblings, and outlines the level 2 hex it's in
+(violet) and the level 1 hex (orange-red). `outline()` and `FAMILY` (the colours) in `hex_map.gdshader`. Picture:
+`..\HexZoomWorld\preview-borders.png`.
+
+### The 3D map (approved, before that)
 
 The owner asked how altitude worked, then to "see this altitude on a 3 dimensional map". Every hex stands up from the ball as a
 column to its real height, with cliffs, cast shadows and rivers falling down the sides, and the view tilts and turns. How it
@@ -73,7 +87,7 @@ Verified: `dotnet test` 40/40, `parity.py` all hexes match on 7 worlds, `drive.g
 the screen maths at each). At 1280x800 frames take 2-6 ms on the owner's RX 9070 XT, at 2560x1400 2-23 ms. Not tried on any
 weaker graphics card. Picture: `..\HexZoomWorld\preview-3d.png`.
 
-### Clean oceans (approved, the stage before)
+### Clean oceans (approved, before that)
 
 The owner: the islands fix "created
 small patches of shallow water that stand out". Every world had 100-145 patches of lighter water in open ocean, in dashed
