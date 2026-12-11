@@ -1307,11 +1307,50 @@ namespace HexZoom
             }
         }
 
+        // Gorges. A river can't keep a slope steeper than GorgeSlope / the square root of its water, in metres a level 3 hex, so
+        // above a drop it has cut down into the high ground. It has had time to cut GorgeCut / 100 times that root, or GorgeMost.
+        private const int GorgeSlope = 22000, GorgeCut = 240, GorgeMost = 1200;
+
+        /// <summary>
+        /// How high each river's bed is in the middle of each level 3 hex. Rivers wear their beds to an even slope, gentler the more
+        /// water they have, working back upstream from every drop. So where one leaves a plateau or crosses a range it runs in a
+        /// gorge, deepest at the edge and shallower upstream, and on a plain it hardly cuts at all. A bed never rises downstream.
+        /// Streams are too small to cut one, so they fall into it from its rim.
+        /// </summary>
+        private int[] RiverBeds()
+        {
+            int[] h3 = Heights[SimLevel], s3 = Surfaces[SimLevel];
+            WaterKind[] w3 = Waters[SimLevel];
+            var bed = new int[_n];
+            var done = new bool[_n];
+            var waiting = new Stack<int>();
+            for (int start = 0; start < _n; start++)
+            {
+                // Down to the first hex whose bed is known, then back up.
+                for (int c = start; c >= 0 && !done[c]; c = _down[c])
+                {
+                    done[c] = true;
+                    waiting.Push(c);
+                }
+                while (waiting.Count > 0)
+                {
+                    int c = waiting.Pop(), to = _down[c];
+                    bed[c] = w3[c] == WaterKind.None ? h3[c] : s3[c]; // water's bed is its surface here: what rivers meet
+                    if (w3[c] != WaterKind.None || to < 0 || RiverSize(_flow[c]) == 0) continue;
+                    int root = (int)Isqrt(_flow[c]);
+                    int lowest = h3[c] - Math.Min(root * GorgeCut / 100, GorgeMost);
+                    bed[c] = Math.Min(h3[c], Math.Max(Math.Max(bed[to] + GorgeSlope / root, lowest), bed[to]));
+                }
+            }
+            return bed;
+        }
+
         /// <summary>
         /// Level 4: each hex leans towards the level 3 neighbour it faces, with bumps as big as the ground round it is rough.
         /// Rivers run from the middle of one level 3 hex, through the small hex on its downstream side and the one facing it
-        /// across the border, to the middle of the next. Those hexes are the valley floor. A stream is too small to have made a
-        /// valley, so it just runs down the slope, over ground without bumps. A deposit lies under one small hex.
+        /// across the border, to the middle of the next. Those hexes are the valley floor, cut down to the river's bed. A stream is
+        /// too small to have made a valley, so it just runs down the slope, over ground without bumps. A deposit lies under one
+        /// small hex.
         /// </summary>
         private void AddDetail()
         {
@@ -1381,6 +1420,28 @@ namespace HexZoom
                     Rains[L][c] = _rain[a];
                 }
 
+            // The gorges. What grows beside one is what would without it, so land types still go by the ground as it was (uncut).
+            // A shore leans towards its lake's bottom, so where a river crosses one it's raised to the river.
+            var uncut = (int[])surface.Clone();
+            int[] bed = RiverBeds();
+            void Carve(int c, int to, int least)
+            {
+                if (water[c] != WaterKind.None) return;
+                if (height[c] < least) uncut[c] = Math.Max(least, 1);
+                height[c] = surface[c] = Math.Max(Math.Max(Math.Min(height[c], to), least), 1);
+                Temperatures[L][c] = Temperature(_warmth[c / 7], surface[c]);
+            }
+            for (int a = 0; a < _n; a++)
+            {
+                int b = _down[a];
+                if (b < 0) continue;
+                int outer = a * 7 + _downSide[a] + 1, inner = b * 7 + (_downSide[a] + 3) % 6 + 1, drop = bed[a] - bed[b];
+                Carve(a * 7, bed[a], bed[b]);
+                bool stream = RiverSize(_flow[a]) == 0;
+                Carve(outer, stream ? bed[a] : bed[a] - drop / 3, bed[b]);
+                Carve(inner, stream ? bed[a] : bed[a] - drop * 2 / 3, bed[b]);
+            }
+
             // River sides on level 4.
             void Join(int from, int to, int size, long through)
             {
@@ -1411,7 +1472,7 @@ namespace HexZoom
             ulong beach = Salt(BeachSalt + L);
             for (int c = 0; c < _n * 7; c++)
             {
-                var (rugged, summit, coast) = Around(c, surface, water, nb4);
+                var (rugged, summit, coast) = Around(c, uncut, water, nb4);
                 Lands[L][c] = Classify(height[c], water[c], surface[c], Temperatures[L][c], Rains[L][c], rugged, flow[c], coast,
                     summit, 450, Hash(beach, c));
             }

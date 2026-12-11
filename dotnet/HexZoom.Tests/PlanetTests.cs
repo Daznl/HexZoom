@@ -189,6 +189,16 @@ public class WorldTests
             Assert.True(map.Waters[sim][at] != WaterKind.None || map.Rivers[sim][at] != 0);
         }
         Assert.True(rivers > 0);
+        // The same on level 4, down every gorge and past every lake.
+        int[] beds = map.Surfaces[WorldMap.Deepest];
+        for (int c = 0; c < down.Length; c++)
+        {
+            if (down[c] < 0) continue;
+            int side = Enumerable.Range(0, 6).First(d => map.Neighbours[sim][c * 6 + d] == down[c]);
+            int[] path = { c * 7, c * 7 + side + 1, down[c] * 7 + (side + 3) % 6 + 1, down[c] * 7 };
+            for (int i = 0; i < 3; i++)
+                Assert.True(beds[path[i + 1]] <= beds[path[i]], $"level 4: uphill from {path[i]} at {beds[path[i]]} to {path[i + 1]} at {beds[path[i + 1]]}");
+        }
         // Nothing starts on ice, and there are about as many rivers as in an atlas of the Earth, where 15% of hexes have one
         // both overall and above 1500 m.
         var fed = new HashSet<int>(down.Where(to => to >= 0));

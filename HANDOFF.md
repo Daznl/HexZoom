@@ -1,9 +1,9 @@
-# Handoff: Hex Zoom, plains and plateaus
+# Handoff: Hex Zoom, gorges
 
 **Written:** 2026-12-11, by Claude (Opus 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
-**Branch:** `plains-and-plateaus`. The owner approved this stage ("great"), so `main` was fast-forwarded to it and pushed. Per
-the owner's rules, `main` only gets finished stages; start the next on a new branch from `main`.
+**Branch:** `level4-gorges`, **waiting for the owner to look at it**. If they approve, fast-forward `main` to it and push.
+Everything before it is approved and on `main`. Per the owner's rules, `main` only gets finished stages.
 **Engines:** Godot 4.6.3 standard build at `C:\Tools\Godot`, .NET 9 SDK. Python is `py` on this PC (`python` is the
 Microsoft Store stub).
 
@@ -32,14 +32,10 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where things are
 
-**Nothing is half done.** Everything is approved and on `main`.
+Gorges (next heading) are built and checked but not approved yet. Everything else is approved and on `main`.
 
 **Next, offered to the owner and not answered yet** (ask which; none is started):
 
-0. **Gorges:** the owner asked whether plateaus make them more significant. Measured (river hex against its riverless neighbours, over 500 m up,
-   river size 1+): on level 3 the typical valley is deeper on 5 of 6 seeds (about 60-120 -> 90-150 m; their seed 42 went 213 -> 147 as its ranges were
-   softened) and the Earth's is 74 m, so level 3 is deep enough. On level 4, where a real gorge's width fits (a hex is ~23 km), it's only 30-45 m,
-   because `AddDetail` puts the river at the level 3 average height. That's the place to cut them, deeper with more water and higher ground.
 0. **Waterfalls:** the owner's own note, in `TODO.md` (theirs, not committed; leave it alone). They haven't said more, so ask what they
    picture. Today `draw_wall` in `hex_map.gdshader` paints a moving streak down a column's side where a river crosses it, and that
    is all: no foam, spray or pool at the foot, and nothing marks a big fall. Mountain streams now cross many more cliffs.
@@ -54,7 +50,27 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 4. **Rivers on flat land** run side by side in straight parallel lines instead of joining up (section 6.2, item 2).
 5. **More of the 3D map** (section 6.1), and **loading time**, ~9 s at radius 30 (section 6.2, item 5).
 
-### Plains and plateaus (approved, this stage)
+### Gorges (this stage, not approved yet)
+
+The owner asked whether plateaus would make gorges "slightly more significant". Measured: at level 3 valleys are already as deep as the
+Earth's, but a level 3 hex (~60 km) is wider than any gorge. A level 4 hex (~23 km) fits one, and there `AddDetail` put rivers at the level 3
+average height, only 27-44 m below their banks. The owner said yes to cutting them on level 4.
+
+- `RiverBeds` / `_river_beds` (section 5, step 10) gives each river a bed with an even slope, gentler the more water it has, worked
+  back upstream from every drop. So gorges form where rivers leave plateaus or cross ranges, deepest at the edge, and plains aren't cut.
+- Six seeds: over 500 m up the typical river lies 140-260 m below its banks (was 28-44), a tenth of them over 440-520 m, about 0.5 % over
+  1000 m. Under 200 m up nothing changed (2-5 m). Gentler or deeper: `GorgeCut`, `GorgeSlope`, `GorgeMost`.
+- Levels 1-3, water and climate don't change. Land types beside a gorge go by the ground as it was without it (`uncut`), or every rim would turn
+  into Hill or Mountain. A few hundred gorge floors turn to warmer land (forest, jungle).
+- Found on the way: where rivers crossed a lake's shore they ran uphill, as the shore leant to the lake's bottom. Fixed, and the river test
+  now checks that no river climbs on level 4 either.
+- Streams aren't cut, so they fall into gorges from the rim: good places for the owner's waterfalls.
+
+Verified: `dotnet test` 40/40, `parity.py` all hexes match on 7 worlds. `drive.gd` said 2 FAILED once (which ones wasn't captured), then ALL PASSED
+three times running; the same one-off as in the mountain rivers stage, probably the real pointer. Picture: `..\HexZoomWorld\preview-gorges.png`. Good
+spots, level 4: 1842-020 (plateau to sea), 2721-451 (below a lake), 1550-015.
+
+### Plains and plateaus (approved, the stage before)
 
 The owner: "make sure there are plains and plateaus similar to real life ... the current level is still quite flat ... I am not
 looking for extremes". The real Earth, cut into our hexes, showed what was wrong: our heights were about right overall, but all our high
@@ -76,7 +92,7 @@ Verified: `dotnet test` 40/40, `parity.py` all hexes match on 7 worlds, `drive.g
 (the game, before and after) and `preview-heights-earth.png` (height maps beside the Earth's). Good spots in the approved map: 1425-21 and
 2349-53 (lifted plateaus), 486-53 (tableland behind a range), 515-45 (plain).
 
-### Rivers from the mountains (approved, the stage before)
+### Rivers from the mountains (approved, before that)
 
 The owner asked why water mostly doesn't flow from the tops of mountains. A river needed 12,000 mm of rain from upstream, about 14
 hexes' worth, and nothing drains into a summit, so none of 353 summits had one and rivers typically began at 244 m.
@@ -362,7 +378,8 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
 10. **Level 4** (`AddDetail`): each hex is 5/7 its level 3 hex's height and 2/7 the neighbour it faces, plus bumps as
     big as the ground is rough; water is decided from the height before the bumps so shores are clean. A level 3 river
     from a to b runs a's middle -> a's petal facing b -> b's petal facing a -> b's middle (those are always
-    neighbours), which become the valley floor. Under a stream they only lose their bumps. A deposit sits under one of the 7.
+    neighbours), which become the valley floor, cut down to the river's bed (`RiverBeds`: from the sea up, at most `GorgeSlope / sqrt(flow)`
+    metres higher per level 3 hex, but at most `GorgeCut / 100 * sqrt(flow)` and `GorgeMost` deep). Under a stream they only lose their bumps. A deposit sits under one of the 7.
 11. **Levels 1-2** (`SumUp`): commonest land (earlier on a tie), average heights and weather, best resource, and rivers
     crossing between them of size 2+ (level 2) or 3 (level 1).
 

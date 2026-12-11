@@ -59,7 +59,8 @@ and neighbours are simple sums.
    warmth, with flood plains along big rivers and beaches on warm coasts.
 
 Level 4 leans each hex towards the level 3 neighbour it faces, with bumps as rough as the ground, and runs rivers
-through the small hexes between level 3 hexes. Levels 1 and 2 show the commonest land inside, average heights, the best
+through the small hexes between level 3 hexes. There each river has cut its bed down to an even slope, so it runs in a gorge
+where it leaves a plateau or crosses a range, and hardly cuts at all on a plain. Levels 1 and 2 show the commonest land inside, average heights, the best
 resource, and only the bigger rivers. `hexzoom info` sums the world up; `look` gives a hex's height, weather, river and
 resource; `render --show height` draws the height map with its rivers. It takes about a second for radius 30.
 `compare` counts the world beside the real Earth (see `earth/earth.py`): how much is desert, ice or forest, what lies next to what,

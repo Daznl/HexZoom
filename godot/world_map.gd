@@ -138,6 +138,10 @@ const RISING_BREATHED := 100
 const EROSION_PASSES := 6
 const EROSION := 12
 const SILTING := 50
+# Gorges: see WorldMap.RiverBeds.
+const GORGE_SLOPE := 22000
+const GORGE_CUT := 240
+const GORGE_MOST := 1200
 # Waves: see WorldMap.WearCoasts.
 const WAVE_PASSES := 6
 const WAVE_CUT := 60
@@ -1138,6 +1142,35 @@ func _finish_level_3(height: PackedInt32Array) -> void:
 	lands[SIM_LEVEL] = out
 
 
+## How high each river's bed is in the middle of each level 3 hex: see WorldMap.RiverBeds.
+@warning_ignore("integer_division")
+func _river_beds() -> PackedInt32Array:
+	var h3 := heights[SIM_LEVEL]
+	var s3 := surfaces[SIM_LEVEL]
+	var w3 := waters[SIM_LEVEL]
+	var bed := PackedInt32Array()
+	bed.resize(_n)
+	var done := PackedByteArray()
+	done.resize(_n)
+	var waiting := PackedInt32Array()
+	for start in _n:
+		waiting.clear()
+		var at := start
+		while at >= 0 and not done[at]:
+			done[at] = 1
+			waiting.append(at)
+			at = downstream[at]
+		for i in range(waiting.size() - 1, -1, -1):
+			var c := waiting[i]
+			var to := downstream[c]
+			bed[c] = h3[c] if w3[c] == 0 else s3[c]
+			if w3[c] != 0 or to < 0 or _river_size(_flow[c]) == 0: continue
+			var root := _isqrt(_flow[c])
+			var lowest := h3[c] - mini(root * GORGE_CUT / 100, GORGE_MOST)
+			bed[c] = mini(h3[c], maxi(maxi(bed[to] + GORGE_SLOPE / root, lowest), bed[to]))
+	return bed
+
+
 @warning_ignore("integer_division")
 func _add_detail() -> void:
 	var l := DEEPEST
@@ -1198,6 +1231,23 @@ func _add_detail() -> void:
 			warm[c] = _temperature(_warmth[a], surface[c])
 			wet[c] = _rain[a]
 
+	# The gorges. Land types still go by the ground as it was (uncut). Shores are raised to the rivers that cross them.
+	var uncut := surface.duplicate()
+	var bed := _river_beds()
+	for a in _n:
+		var b := downstream[a]
+		if b < 0: continue
+		var drop := bed[a] - bed[b]
+		var stream := _river_size(_flow[a]) == 0
+		for step in 3:
+			var c := a * 7 if step == 0 else a * 7 + _down_side[a] + 1 if step == 1 else b * 7 + (_down_side[a] + 3) % 6 + 1
+			if water[c] != 0: continue
+			var to := bed[a] if stream else bed[a] - drop * step / 3
+			if height[c] < bed[b]: uncut[c] = maxi(bed[b], 1)
+			height[c] = maxi(maxi(mini(height[c], to), bed[b]), 1)
+			surface[c] = height[c]
+			warm[c] = _temperature(_warmth[c / 7], surface[c])
+
 	for a in _n:
 		var b := downstream[a]
 		if b < 0: continue
@@ -1233,18 +1283,18 @@ func _add_detail() -> void:
 		if kind == LAKE:
 			out[c] = SHALLOW_WATER if surface[c] - h < 60 else WATER
 			continue
-		var own := surface[c]
+		var own := uncut[c]
 		var rugged := 0
 		var summit := true
 		var coast := false
 		var at := c * 6
 		for d in 6:
 			var next := nb4[at + d]
-			var other := surface[next]
+			var other := uncut[next]
 			rugged = maxi(rugged, absi(own - other))
 			if other > own: summit = false
 			if water[next] == OCEAN: coast = true
-		out[c] = _classify(h, kind, own, warm[c], wet[c], rugged, flow[c], coast, summit, 450, HexWorld._mix(beach ^ c))
+		out[c] = _classify(h, kind, surface[c], warm[c], wet[c], rugged, flow[c], coast, summit, 450, HexWorld._mix(beach ^ c))
 	heights[l] = height
 	surfaces[l] = surface
 	waters[l] = water
