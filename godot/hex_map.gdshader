@@ -27,7 +27,8 @@ uniform ivec2 selected;
 uniform int radius = 5;         // rings of level 1 hexes round hex 0
 uniform ivec2 period_hex = ivec2(6, 5); // period as a level 1 hex
 // Every hex, by number: hex n is at (n % 2048, n / 2048). landN is its land. In extraN, red is its river (bits 0-5 the
-// sides it runs through, bits 6-7 how big) and green its resource. In heightN, red and green are the low and high
+// sides it runs through, bits 6-7 how big) and green its resource (bits 0-3), how much sand is on the shore (4-5) and how big the
+// waves are (6-7), from 0 to 3. In heightN, red and green are the low and high
 // bytes of the height of its surface in metres, and alpha is above 0 if that is below the sea.
 uniform sampler2D land1 : filter_nearest, repeat_disable;
 uniform sampler2D land2 : filter_nearest, repeat_disable;
@@ -140,7 +141,7 @@ int land_of(int number, int on) {
 	return int(value * 255.0 + 0.5);
 }
 
-// Its river and resource.
+// Its river, and its resource and shore.
 ivec2 extra_of(int number, int on) {
 	ivec2 t = ivec2(number % WIDE, number / WIDE);
 	vec2 v;
@@ -284,12 +285,91 @@ vec3 outline(vec3 colour, int number, int other, int on, float e, float hex_px) 
 	return colour;
 }
 
+float speck(vec2 at) { return fract(sin(dot(at, vec2(127.1, 311.7))) * 43758.5453); }
+
+// Smooth noise from 0 to 1, with bumps about 1 across.
+float noise(vec2 at) {
+	vec2 box = floor(at);
+	vec2 f = at - box;
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(speck(box), speck(box + vec2(1.0, 0.0)), f.x), mix(speck(box + vec2(0.0, 1.0)), speck(box + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// The sea, and the beach along either side of the line between sea and land. A sea hex knows how much sand and how big the waves are;
+// near a border those blend into the next hex's, and so does the colour of the water, so nothing changes suddenly
+// from hex to hex. covered is how much of what's here is sand.
+vec3 draw_shore(vec3 colour, ivec2 h, vec2 off, int land, int own, float high, int lands[6], int shores[6], float hex_px, float seconds, out float covered) {
+	covered = 0.0;
+	bool sea = land <= 2;
+	if (hex_px > 90.0) { // close up it's drawn in the same pixels as the art
+		vec2 pixels = vec2(62.72, 54.3);
+		off = (floor(off * pixels) + 0.5) / pixels;
+	}
+	float shore = 9.0; // how far it is to the line between land and sea, in hexes
+	float all = sea ? 1.0 : 0.0001;
+	float sand = sea ? float(own & 3) : 0.0;
+	float waves = sea ? float(own >> 2) : 0.0;
+	vec3 water = sea ? BASE[land] : vec3(0.0);
+	for (int s = 0; s < 6; s++) {
+		vec2 outward = side_way(s);
+		float e = 0.5 - dot(off, outward);
+		if (e > 0.5) continue;
+		bool wet = lands[s] <= 2;
+		if (wet != sea) shore = min(shore, length(vec2(e, max(0.0, abs(dot(off, vec2(-outward.y, outward.x))) - 0.288675))));
+		if (!wet) continue;
+		float share = max(0.0, 1.0 - e / 0.5);
+		if (!sea) share *= share;
+		all += share;
+		sand += share * float(shores[s] & 3);
+		waves += share * float(shores[s] >> 2);
+		water += share * BASE[lands[s]];
+	}
+	if (sea) colour += water / all - BASE[land];
+	if (shore > 0.5) return colour;
+	sand /= all;
+	waves /= all * 3.0;
+
+	vec2 spot = centre(h) + off;
+	float ragged = noise(spot * 4.0) - 0.5;
+	float fine = 0.6 / hex_px; // softens edges by a pixel
+	vec3 dry = BASE[3] * (0.97 + 0.06 * speck(floor(spot * 63.0)));
+	if (!sea) {
+		if (high >= 40.0 || land == 3) return colour; // the top of a cliff, or sand already
+		float wide = 0.17 * min(sand, 1.0) + 0.1 * max(sand - 1.0, 0.0) + ragged * 0.12 * min(sand, 1.0);
+		covered = 1.0 - smoothstep(wide - fine, wide + fine, shore);
+		return mix(colour, dry, covered);
+	}
+	// The water's paler where it's shallow, beside the land.
+	colour = mix(colour, BASE[2] * 1.06, 0.75 * (1.0 - smoothstep(0.05, 0.45, shore)));
+	// Each wave runs a little way up the sand and back, leaving it wet.
+	float wash = sin(seconds * 1.1 + noise(spot * 1.5) * 9.0);
+	float beach = min(sand, 1.0) * (0.15 + ragged * 0.12) + 0.05 * max(sand - 1.0, 0.0);
+	float edge = beach - min(sand, 1.0) * (0.015 + 0.03 * waves) * (0.5 + 0.5 * wash);
+	float moving = smoothstep(14.0, 34.0, hex_px);
+	float d = shore - edge;
+	if (beach > 0.0) {
+		float wet = smoothstep(edge - 0.055 - fine, edge - 0.02, shore);
+		covered = 1.0 - smoothstep(-fine, fine, d);
+		colour = mix(colour, dry * mix(1.0, 0.8, wet), covered);
+	}
+	// Foam: the edge of the water, and behind it lines of waves rolling in, longer and whiter where the waves are big.
+	float reach = 0.12 + 0.33 * waves;
+	float roll = fract(d / 0.15 + seconds * 0.22 + noise(spot * 2.0) * 0.9);
+	float line = smoothstep(0.0, 0.1, roll) * (1.0 - smoothstep(0.14, 0.34, roll));
+	float broken = smoothstep(0.34, 0.55, noise(spot * vec2(6.0, 6.0) + vec2(seconds * 0.05, 0.0)));
+	float foam = line * broken * (1.0 - smoothstep(reach * 0.4, reach, d)) * (0.25 + 0.65 * waves);
+	float lip = (0.018 + 0.03 * waves) * (0.75 + 0.25 * wash) + (1.0 - min(sand, 1.0)) * 0.04 * waves * (0.5 + 0.5 * sin(seconds * 1.7 + noise(spot * 3.0) * 12.0));
+	foam = max(foam, (1.0 - smoothstep(lip - fine, lip + 0.02, d)) * (0.45 + 0.5 * waves));
+	foam *= smoothstep(-fine, fine, d) * moving * (1.0 - covered);
+	return mix(colour, vec3(0.96, 0.99, 1.0), foam);
+}
+
 // The top of a column. sun is the way to the sun across this level's grid, and shade how much of its light gets here.
 vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, float shade, float slant, float seconds) {
 	int land = min(land_of(number, on), LANDS - 1);
 	ivec2 extra = extra_of(number, on);
 	int river = extra.x;
-	int resource = min(extra.y, 10);
+	int resource = min(extra.y & 15, 10);
 
 	// The art turns with its hex, as in the original: each level is the one above turned 19.1 degrees, pictures and all.
 	// The art fills its square with a hexagon squashed to fit, so stretch it back to a regular one.
@@ -297,7 +377,30 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 	float lod = max(0.0, log2(256.0 / (hex_px * sqrt(max(slant, 0.1)))));
 	vec4 picture = textureLod(art, vec3(uv, float(land)), lod);
 	vec3 colour = mix(BASE[land], picture.rgb, picture.a);
-	colour *= 0.94 + 0.12 * fract(sin(float(number) * 12.9898) * 43758.5453);
+	float high = height_of(number, on);
+	int others[6];
+	int lands[6];
+	int shores[6];
+	bool mixed = false; // whether the water changes near here, or there's a shore
+	bool coast = false;
+	for (int s = 0; s < 6; s++) {
+		others[s] = number;
+		lands[s] = land;
+		shores[s] = 0;
+		if ((0.5 - dot(off, side_way(s))) * hex_px > max(40.0, 0.52 * hex_px)) continue; // too far off to matter
+		others[s] = number_of(h + PETALS[s + 1], on);
+		lands[s] = min(land_of(others[s], on), LANDS - 1);
+		if (lands[s] == land) continue;
+		if ((lands[s] <= 2) != (land <= 2)) coast = true;
+		else if (land <= 2) mixed = true;
+	}
+	if (coast) {
+		for (int s = 0; s < 6; s++) if (lands[s] <= 2) shores[s] = extra_of(others[s], on).y >> 4;
+	}
+	// Each hex is a slightly different shade. Less so for water, so the sea looks like one thing.
+	colour *= 1.0 + (land > 2 ? 0.12 : 0.04) * (fract(sin(float(number) * 12.9898) * 43758.5453) - 0.5);
+	float covered = 0.0; // by sand
+	if (coast || mixed) colour = draw_shore(colour, h, off, land, extra.y >> 4, high, lands, shores, hex_px, seconds, covered);
 
 	// Borders show the family tree. Every side is checked, not just the nearest, so corners where a thin border meets
 	// a thick one come out right. Hexes with the same parent get a faint line. Where the parents differ, the border is
@@ -306,13 +409,12 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 	float line = 0.0;
 	float shadow = 0.0;
 	float light = 1.0;
-	float high = height_of(number, on);
 	float hex_wide = pow(ROOT7, -float(on - 1)); // in level 1 hexes
 	for (int s = 0; s < 6; s++) {
 		vec2 outward = side_way(s);
 		float e = (0.5 - dot(off, outward)) * hex_px;
 		if (e > max(40.0, 0.4 * hex_px)) continue;
-		int other = number_of(h + PETALS[s + 1], on);
+		int other = others[s];
 		float drop = (high - height_of(other, on)) * lift / hex_wide; // in hexes
 		// Every land hex has a little bevel round its edge, lit on the side facing the sun, so even flat ground reads as tiles.
 		// It's stronger above a drop. At the foot of a higher neighbour it's a little darker, as less sky shines in there.
@@ -335,11 +437,14 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 	}
 	// Hexes only a few pixels across would be all border, so the borders fade out as they get that small.
 	float seen = smoothstep(3.0, 10.0, hex_px);
+	line *= 1.0 - 0.75 * covered; // sand lies over them
+	shadow *= 1.0 - covered;
+	light = mix(light, 1.0, 0.7 * covered);
 	colour *= (1.0 - shadow * seen) * (1.0 - line * seen) * mix(1.0, light, seen);
 	if (land > 2) colour *= 0.9 + 0.03 * clamp(high / 1000.0, 0.0, 5.0); // high ground a little brighter
 
-	// Rivers run from the middle of the hex to the middle of each side they cross, wider for bigger ones.
-	if ((river & 63) != 0 && land > 2) {
+	// Rivers run from the middle of the hex to the middle of each side they cross, wider for bigger ones. In the sea only across the beach.
+	if ((river & 63) != 0 && (land > 2 || covered > 0.0)) {
 		float wide = max(RIVER_WIDE[river >> 6], 0.7 / hex_px);
 		float near = 1.0;
 		for (int s = 0; s < 6; s++) {
@@ -349,6 +454,7 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 			near = min(near, length(off - along));
 		}
 		float water = (1.0 - smoothstep(wide - 0.6 / hex_px, wide + 0.6 / hex_px, near)) * (river < 64 ? smoothstep(4.0, 12.0, hex_px) : smoothstep(2.0, 6.0, hex_px));
+		if (land <= 2) water *= covered;
 		colour = mix(colour, (river < 64 ? STREAM : RIVER) * (0.85 + 0.1 * light), water);
 	}
 
@@ -365,12 +471,12 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 	// Which of the six sides is nearest, and how many pixels away? (For the hover and selection outlines.)
 	int side = side_of(off);
 	float edge = (0.5 - dot(off, side_way(side))) * hex_px;
-	int next = number_of(h + PETALS[side + 1], on);
+	int next = others[side];
 
 	if (hover.y > 1) {
 		for (int s = 0; s < 6; s++) {
 			float e = (0.5 - dot(off, side_way(s))) * hex_px;
-			if (e < 10.0) colour = outline(colour, number, number_of(h + PETALS[s + 1], on), on, e, hex_px);
+			if (e < 10.0) colour = outline(colour, number, others[s], on, e, hex_px);
 		}
 	}
 	if (inside(number, on, hover)) {

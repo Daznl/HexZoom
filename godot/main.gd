@@ -100,7 +100,7 @@ func _upload() -> void:
 	_sent_map = world.map
 	for i in planet.levels:
 		# Hex n is at (n % WIDE, n / WIDE). Every hex is worked out by the shader, so only what's in each is sent: its land
-		# and height (which edits change), and its river and resource (which they don't, so they're sent once per world).
+		# and height (which edits change), and its river, resource and shore (which they don't, so they're sent once per world).
 		var size := world.lands[i].size()
 		var rows := ceili(float(size) / WIDE)
 		var lands := world.lands[i].duplicate()
@@ -114,11 +114,12 @@ func _upload() -> void:
 		if not fresh: continue
 		var sides: PackedByteArray = world.map.rivers[i + 1]
 		var found: PackedByteArray = world.map.resources[i + 1]
+		var shores: PackedByteArray = world.map.shores[i + 1]
 		var extra := PackedByteArray()
 		extra.resize(rows * WIDE * 2)
 		for n in size:
 			extra[n * 2] = sides[n]
-			extra[n * 2 + 1] = found[n]
+			extra[n * 2 + 1] = found[n] | (shores[n] & 15) << 4
 		_send("extra%d" % (i + 1), planet.levels + i, Image.create_from_data(WIDE, rows, false, Image.FORMAT_RG8, extra))
 	var roofs := world.roofs.duplicate()
 	roofs.resize(maxi(1, ceili(float(roofs.size()) / WIDE)) * WIDE)
@@ -497,6 +498,10 @@ static func _describe(ground: Dictionary) -> Array[String]:
 		"rain and snow" if warmth < 0 else "rain"])
 	if ground["sides"] != 0:
 		lines.append(["A stream", "A river", "A big river", "A great river"][ground["size"]] + " runs through it")
+	var shore: int = ground["shore"]
+	if shore != 0:
+		lines.append(["Calm water", "Small waves", "Big waves", "Huge waves"][shore >> 2 & 3] + (", a cliff" if shore & 16 else "")
+			+ ["", ", a sandy beach", ", sand piled up along the shore"][shore & 3])
 	if ground["resource"] != 0: lines.append("Resource: %s" % HexWorld.RESOURCES[ground["resource"]])
 	return lines
 

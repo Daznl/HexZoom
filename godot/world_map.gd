@@ -174,7 +174,7 @@ var temperatures: Array[PackedInt32Array] = []
 var rains: Array[PackedInt32Array] = []
 var rivers: Array[PackedByteArray] = [] # bits 0-5: the sides a river runs through; bits 6-7: how big it is
 var resources: Array[PackedByteArray] = []
-## What the waves do on levels 3 and 4. Bits 0-1: how much sand lies on the shore; bits 2-3: how strong the waves are; bit 4: a
+## What the waves do. Bits 0-1: how much sand lies on the shore; bits 2-3: how strong the waves are; bit 4: a
 ## cliff. See WorldMap.Shores.
 var shores: Array[PackedByteArray] = []
 var waves := PackedInt32Array() # for each level 3 sea hex, how strong the waves are, from 0 to 1000
@@ -1566,6 +1566,8 @@ func _sum_up(level: int) -> void:
 	var warm := temperatures[level]
 	var wet := rains[level]
 	var found := resources[level]
+	var shore := shores[level]
+	var few := 4 if level == 1 else 2
 	var counts := PackedInt32Array()
 	counts.resize(LAND_COUNT)
 	for x in size:
@@ -1577,6 +1579,9 @@ func _sum_up(level: int) -> void:
 		var r := 0
 		var lake := 0
 		var ocean := 0
+		var sandy := 0
+		var buried := 0
+		var wave := 0
 		var best := 0
 		for c in range(x * span, (x + 1) * span):
 			counts[land3[c]] += 1
@@ -1585,7 +1590,11 @@ func _sum_up(level: int) -> void:
 			t += warm3[c]
 			r += rain3[c]
 			if water3[c] == LAKE: lake += 1
-			if water3[c] == OCEAN: ocean += 1
+			if water3[c] == OCEAN:
+				ocean += 1
+				wave += waves[c]
+				if _sand[c] >= SOME_SAND: sandy += 1
+				if _sand[c] >= PLENTY_OF_SAND: buried += 1
 			if water3[c] == LAKE or water3[c] == OCEAN: wet_h += height3[c]
 			if found3[c] > best: best = found3[c]
 		var most := 0
@@ -1598,6 +1607,7 @@ func _sum_up(level: int) -> void:
 		warm[x] = t / span
 		wet[x] = r / span
 		found[x] = best
+		if water[x] == OCEAN: shore[x] = (2 if buried >= few else 1 if sandy >= few else 0) | mini(wave / ocean / 250, 3) << 2
 	var nb := neighbours[level]
 	var sides := rivers[level]
 	for a in _n:
@@ -1617,6 +1627,7 @@ func _sum_up(level: int) -> void:
 	temperatures[level] = warm
 	rains[level] = wet
 	resources[level] = found
+	shores[level] = shore
 	rivers[level] = sides
 
 

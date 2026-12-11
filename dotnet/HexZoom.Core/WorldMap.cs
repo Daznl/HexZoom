@@ -87,7 +87,7 @@ namespace HexZoom
         public byte[][] Rivers { get; } = new byte[Deepest + 1][];
         public Resource[][] Resources { get; } = new Resource[Deepest + 1][];
         /// <summary>
-        /// What the waves do on levels 3 and 4, for the sea and the land beside it. Bits 0-1: how much sand lies on the shore (1 some,
+        /// What the waves do, for the sea and, on levels 3 and 4, the land beside it. Bits 0-1: how much sand lies on the shore (1 some,
         /// a beach, 2 plenty). Bits 2-3: how strong the waves are. Bit 4: a cliff. Elsewhere it's 0.
         /// </summary>
         public byte[][] Shores { get; } = new byte[Deepest + 1][];
@@ -1762,7 +1762,7 @@ namespace HexZoom
             {
                 Array.Clear(counts, 0, counts.Length);
                 long height = 0, wetHeight = 0, surface = 0, warmth = 0, rain = 0;
-                int lake = 0, ocean = 0;
+                int lake = 0, ocean = 0, sandy = 0, buried = 0, waves = 0;
                 Resource best = Resource.None;
                 for (int c = x * span; c < (x + 1) * span; c++)
                 {
@@ -1772,7 +1772,13 @@ namespace HexZoom
                     warmth += Temperatures[SimLevel][c];
                     rain += Rains[SimLevel][c];
                     if (Waters[SimLevel][c] == WaterKind.Lake) lake++;
-                    if (Waters[SimLevel][c] == WaterKind.Ocean) ocean++;
+                    if (Waters[SimLevel][c] == WaterKind.Ocean)
+                    {
+                        ocean++;
+                        waves += _waves[c];
+                        if (_sand[c] >= SomeSand) sandy++;
+                        if (_sand[c] >= PlentyOfSand) buried++;
+                    }
                     if (Waters[SimLevel][c] is WaterKind.Lake or WaterKind.Ocean) wetHeight += Heights[SimLevel][c];
                     if (Resources[SimLevel][c] > best) best = Resources[SimLevel][c];
                 }
@@ -1788,6 +1794,10 @@ namespace HexZoom
                 Temperatures[level][x] = (int)(warmth / span);
                 Rains[level][x] = (int)(rain / span);
                 Resources[level][x] = best;
+                // A beach if a good part of the shore in it has one: about 2 of 7 hexes or 7 of 49 are by the land.
+                int few = level == 1 ? 4 : 2;
+                if (Waters[level][x] == WaterKind.Ocean)
+                    Shores[level][x] = (byte)((buried >= few ? 2 : sandy >= few ? 1 : 0) | Math.Min(waves / ocean / 250, 3) << 2);
             }
             int[] nb = Neighbours[level];
             byte[] rivers = Rivers[level];
