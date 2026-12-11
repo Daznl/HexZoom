@@ -1,9 +1,9 @@
-# Handoff: Hex Zoom, bigger worlds with a climate zone on each landmass
+# Handoff: Hex Zoom, the 3D map
 
 **Written:** 2026-12-11, by Claude (Opus 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
-**Branch:** `climate-areas`. The owner approved this stage ("This looks amazing ... a real checkpoint"), so `main` was
-fast-forwarded to it and pushed. Per the owner's rules, `main` only gets finished stages; start the next on a new branch.
+**Branch:** `tilt-camera`. The owner approved this stage ("looks great"), so `main` was fast-forwarded to it and pushed. Per
+the owner's rules, `main` only gets finished stages; start the next on a new branch from `main`.
 **Engines:** Godot 4.6.3 standard build at `C:\Tools\Godot`, .NET 9 SDK. Python is `py` on this PC (`python` is the
 Microsoft Store stub).
 
@@ -14,7 +14,7 @@ technical fix that looks "forced" gets rejected.
 
 ## Before anything else: poles were tried and dropped (2026-12-09)
 
-After this stage, a "sun" stage gave the planet a north and a south pole with climate belts. The owner had it
+After the islands stage, a "sun" stage gave the planet a north and a south pole with climate belts. The owner had it
 **removed entirely**; `main` never had it. The work is kept, unpushed, on the local branch `sun-stage` (ring poles in
 `2383f36`, point poles in `c2c5672`, latitude from distances to the poles in `a677d61`, pole markers in `fbd032c`;
 its HANDOFF.md tells the whole story).
@@ -30,20 +30,38 @@ Only two things would give real poles, and neither was chosen: a map that wraps 
 top and bottom edges (a fixed globe; squeezed hexes near the poles, no walking over them, a big rewrite), or 12
 pentagons (against the owner's rule). Don't propose poles again unless the owner asks.
 
-## 0. Where this stage got to
+## 0. Where things are
 
-**Waiting for the owner to look: the 3D map** (branch `tilt-camera`, not on `main`). Every hex stands up from the ball as a
+**Nothing is half done.** The last three stages are all approved and on `main`.
+
+**Next, offered to the owner and not answered yet** (ask which; none is started):
+
+1. **Switch their `world.json` to radius 30** (ask first, keep a backup). The map they approve everything on is
+   `..\HexZoomWorld\preview-radius30.json`, the same seed at the bigger size; `Play.cmd` still opens the radius 20 one, which
+   looks different (5 zones, not 8, and its wet and dry continents swapped in the oceans stage). Names and edits carry over.
+2. **How tall the land stands.** They were asked to try `-` / `+` and say what looks right; "looks great" was the answer, so
+   `LIFT` stays as it is unless they say.
+3. **Coasts:** turquoise and blue hexes are mixed along shores, most obvious on levels 1 and 2. The Earth has a turquoise band
+   with a thin blue rim. It comes from continental crust just under the sea having uneven depths; real shelves are levelled by
+   waves and silt. It would change how every coast looks.
+4. **Rivers on flat land** run side by side in straight parallel lines instead of joining up (section 6.2, item 2).
+5. **More of the 3D map** (section 6.1), and **loading time**, ~9 s at radius 30 (section 6.2, item 5).
+
+### The 3D map (approved, this stage)
+
+The owner asked how altitude worked, then to "see this altitude on a 3 dimensional map". Every hex stands up from the ball as a
 column to its real height, with cliffs, cast shadows and rivers falling down the sides, and the view tilts and turns. How it
-works is in section 3. Things to ask them about: the height scale (`LIFT`; they can try `-` / `+`), and painted peaks, which
-are honest towers (4.5 km up, about 5 level 4 hexes tall) when only one small hex is painted. Painting while tilted hits a new
-tower's side, so hexes behind it can't be reached until the view is turned or `T` is pressed. Waterfalls move; nothing else does.
+works is in section 3. Known and told to the owner: a painted peak is an honest tower (4.5 km, over 5 level 4 hexes tall) when
+only one small hex is painted, and painting while tilted hits a new tower's side, so hexes behind it can't be reached until the
+view is turned or `T` is pressed. Level 1 looks nearly smooth, because its heights are averages of what's inside.
 
 Verified: `dotnet test` 40/40, `parity.py` all hexes match on 7 worlds, `drive.gd` ALL PASSED (it now tilts, turns and checks
-the screen maths at each). At 1280x800 frames take 2-6 ms on the owner's RX 9070 XT, at 2560x1400 2-23 ms.
+the screen maths at each). At 1280x800 frames take 2-6 ms on the owner's RX 9070 XT, at 2560x1400 2-23 ms. Not tried on any
+weaker graphics card. Picture: `..\HexZoomWorld\preview-3d.png`.
 
-### The stage before that
+### Clean oceans (approved, the stage before)
 
-**Done and approved: clean oceans** (on `main`). The owner: the islands fix "created
+The owner: the islands fix "created
 small patches of shallow water that stand out". Every world had 100-145 patches of lighter water in open ocean, in dashed
 lines along the plate edges. Two causes, both fixed in the land phase (section 5, step 3):
 
@@ -60,19 +78,9 @@ is a patchwork; the Earth's is a turquoise band with a thin blue rim.
 
 Verified: `dotnet test` 39/39, `parity.py` all hexes match on 7 worlds, `drive.gd` ALL PASSED.
 
-### The stage before
+### Bigger worlds and climate zones (approved, before that)
 
-**Nothing is half done.** Start the next stage on a new branch from `main`. What was offered and not answered yet:
-
-1. **Switch the owner's `world.json` to radius 30** (ask first, keep a backup). The map they approved is
-   `..\HexZoomWorld\preview-radius30.json`, the same world at the bigger size; `Play.cmd` still opens the radius 20 one,
-   which looks different (5 zones, not 8). Names and edits carry over.
-2. **Rivers on flat land** run side by side in straight parallel lines instead of joining up (section 6.2, item 2).
-3. **Loading time**, ~9 s at radius 30 (section 6.2, item 5).
-
-The tilting camera (section 6.1) is the big item after those.
-
-**Done and approved: bigger worlds and climate zones.** The owner asked for a bigger world so zones aren't next to each
+The owner asked for a bigger world so zones aren't next to each
 other, zones made of 7 level 1 hexes (one and the 6 round it) at the middle of each landmass, realistic deserts instead of
 deserts everywhere, and to **always compare with the real Earth**.
 
@@ -92,7 +100,7 @@ deserts everywhere, and to **always compare with the real Earth**.
   bulge with a narrow valley that wanders up to 3 hexes off the plate edge, deep in some stretches, like East Africa's. Its
   floor isn't silted up, so it holds small lakes. Other edge kinds and the dice are unchanged. Zone
   middles were made steadier at the same time (section 5, step 6).
-- **The owner's world file is untouched** (radius 20), but it's drawn differently by this branch. Its three named places are
+- **The owner's world file is untouched** (radius 20), but it's drawn differently since. Its three named places are
   in the sea at either size, as they were before.
 - Pictures beside it, all made by Claude: `preview-zones.png` (the approved map), `preview-rift.png` (the sea canyon before
   and after). `preview-compare.png` is out of date, from before the rift and zone changes.
@@ -136,7 +144,7 @@ versions must produce identical worlds.
 ```sh
 cd /c/Users/danie/Desktop/Gamemaker/HexZoom
 dotnet build dotnet/HexZoom.Net.sln -c Release          # parity.py runs this build: rebuild after Core changes
-dotnet test dotnet/HexZoom.Net.sln                       # 39 tests, ~40 s
+dotnet test dotnet/HexZoom.Net.sln                       # 40 tests, ~40 s
 HZ=dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe
 $HZ new --seed 42 --world w.json                         # radius 30 unless --radius is given
 $HZ info --world w.json                                  # sea share, heights, weather, lakes, rivers, lands, resources, plates
@@ -161,11 +169,13 @@ powershell -File C:\Users\danie\Desktop\Gamemaker\2d-map-generator\godot-2d-map-
   -ExtraArgs '-- --world "C:\Users\danie\Desktop\Gamemaker\HexZoomWorld\world.json"'
 ```
 
-**Screenshots for checking the look:** write a throwaway `extends SceneTree` script in `godot/tests/` that loads
-`res://main.tscn`, sets `main.cam = main.world.planet.position_of(Vector2i(HEX, 1))`, `main.level`, and
-`main.px = main._target_px = HEX_PX * main.world.planet.ball * pow(main.ROOT7, level - 1)` (HEX_PX = how big that
-level's hexes should be on screen), waits, then saves `root.get_texture().get_image()`. Run it with `--path godot -s`
-(not headless) and delete it afterwards. Good spots in the approved map (`preview-radius30.json`): the zone middles, hex
+**Screenshots for checking the look:** `godot/tests/shot.gd` saves the real game from chosen places and times the frames:
+
+```sh
+$G --path godot -s tests/shot.gd -- --world COPY.json --out FOLDER peaks:206-030:3:40:1.1:0.9   # name:hex:level:hex px:tilt:turn
+```
+
+Good spots in the approved map (`preview-radius30.json`): 206-030 (a range by the sea, the best for heights), and the zone middles
 332 (jungle), 2070 (desert and mountains), 1459 (ice) and 2545 (mild, snowy ranges).
 
 **The owner's world:** `..\HexZoomWorld\world.json` (`Play.cmd` opens it). Named places Greenhollow 4-000, Eastmark
@@ -346,6 +356,10 @@ that sits a little below its shore, the sea floor seen through water, saving the
 
 ## 8. Gotchas
 
+- **Shader mistakes don't stop the game:** Godot prints SHADER ERROR and draws nothing or white. Look at a `shot.gd` picture
+  after every shader change; `drive.gd` only checks the GDScript half.
+- **Floats in the 3D maths are 32-bit** in the shader and in Vector3: work from the surface at `cam` outwards, and never
+  take `acos` of nearly 1 (`atan` of the small sideways part is exact).
 - **Stale Release build:** `dotnet test` builds Debug, but parity.py runs the Release `hexzoom.exe`.
 - **The bucket queue in `Drain`** pops the earliest pushed hex of the lowest height first (`Queue` keeps a tail per
   height). Both versions must keep that, or rivers and lakes come out different.
