@@ -32,13 +32,11 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where things are
 
-**Waiting for the owner's eye:** branch `family-borders` (from `main`, not pushed). They asked for it to be clearer which hexes
-belong to which parents. Hovering a hex now also lights its cousins (same grandparent) more faintly than its siblings, whose
-effect is unchanged, and outlines the level 2 hex it's in (violet) and the level 1 hex (orange-red). `outline()` and
-`FAMILY` (the colours) in `hex_map.gdshader`. `drive.gd` ALL PASSED. Picture, before above after:
-`..\HexZoomWorld\preview-borders.png`. If they approve, fast-forward `main` to it and push.
+**Nothing is half done.** Everything is approved and on `main`.
 
-Everything before that is approved and on `main`.
+**The newest stage, hover families** (branch `family-borders`, approved): hovering a hex also lights its cousins (same
+grandparent) more faintly than its siblings, and outlines the level 2 hex it's in (violet) and the level 1 hex (orange-red).
+`outline()` and `FAMILY` (the colours) in `hex_map.gdshader`. Picture: `..\HexZoomWorld\preview-borders.png`.
 
 **Next, offered to the owner and not answered yet** (ask which; none is started):
 
