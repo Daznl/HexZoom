@@ -1,5 +1,5 @@
 extends SceneTree
-## Prints every hex as "HEX address east north land surface river shore resource" for tests/parity.py.
+## Prints every hex as "HEX address east north land surface river flow shore resource" for tests/parity.py.
 ##   godot --headless --path godot -s tests/dump.gd -- world.json [deepest level]
 
 func _init() -> void:
@@ -20,7 +20,7 @@ func _init() -> void:
 			if number % 97 == 0 and world.planet.at(level, spot) != hex: print("WRONG: hex %s isn't at its own position" % address)
 			var ground := world.ground(hex)
 			var river: int = ground["sides"] | ground["size"] << 6 if ground["sides"] != 0 else 0
-			lines.append("HEX %s %.3f %.3f %s %d %d %d %s" % [address, spot.x, spot.y, HexWorld.LANDS[world.lands[level - 1][number]],
-				ground["surface"], river, ground["shore"], HexWorld.RESOURCES[ground["resource"]]])
+			lines.append("HEX %s %.3f %.3f %s %d %d %d %d %s" % [address, spot.x, spot.y, HexWorld.LANDS[world.lands[level - 1][number]],
+				ground["surface"], river, world.map.flows[level][number] if river != 0 else 0, ground["shore"], HexWorld.RESOURCES[ground["resource"]]])
 	print("\n".join(lines))
 	quit()

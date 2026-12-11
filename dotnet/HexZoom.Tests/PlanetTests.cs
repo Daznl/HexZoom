@@ -189,6 +189,11 @@ public class WorldTests
             Assert.True(map.Waters[sim][at] != WaterKind.None || map.Rivers[sim][at] != 0);
         }
         Assert.True(rivers > 0);
+        // Every river has some water in it, and nothing else does. The biggest carry far more than the smallest.
+        for (int level = 1; level <= WorldMap.Deepest; level++)
+            for (int c = 0; c < map.Rivers[level].Length; c++)
+                Assert.True((map.Rivers[level][c] != 0) == (map.Flows[level][c] != 0), $"level {level}, hex {c}");
+        if (radius >= 20) Assert.True(map.Flows[sim].Max() > 150 && map.Flows[sim].Where(f => f > 0).Min() < 40);
         // The same on level 4, down every gorge and past every lake.
         int[] beds = map.Surfaces[WorldMap.Deepest];
         for (int c = 0; c < down.Length; c++)

@@ -173,6 +173,7 @@ var waters: Array[PackedByteArray] = []
 var temperatures: Array[PackedInt32Array] = []
 var rains: Array[PackedInt32Array] = []
 var rivers: Array[PackedByteArray] = [] # bits 0-5: the sides a river runs through; bits 6-7: how big it is
+var flows: Array[PackedByteArray] = [] # how much water that river carries: see _flow_code. 0 if there's none
 var resources: Array[PackedByteArray] = []
 ## What the waves do. Bits 0-1: how much sand lies on the shore; bits 2-3: how strong the waves are; bit 4: a
 ## cliff. See WorldMap.Shores.
@@ -224,14 +225,14 @@ func _init(world_seed: int, planet: Planet) -> void:
 	_nb = neighbours[SIM_LEVEL]
 	_seed_mix = HexWorld._mix(HexWorld._mix(world_seed) ^ 0x6E0106)
 	_state = HexWorld._mix(_seed_mix ^ 0xD1CE)
-	for list: Array in [lands, heights, surfaces, waters, temperatures, rains, rivers, resources, shores]: list.clear()
+	for list: Array in [lands, heights, surfaces, waters, temperatures, rains, rivers, flows, resources, shores]: list.clear()
 	for level in deepest + 1:
 		var size := planet.count(level) if level > 0 else 0
 		var bytes := PackedByteArray()
 		bytes.resize(size)
 		var ints := PackedInt32Array()
 		ints.resize(size)
-		for list: Array in [lands, waters, rivers, resources, shores]: list.append(bytes.duplicate())
+		for list: Array in [lands, waters, rivers, flows, resources, shores]: list.append(bytes.duplicate())
 		for list: Array in [heights, surfaces, temperatures, rains]: list.append(ints.duplicate())
 	for packed in [_plate, _from_sea, _tectonic, _from_edge, _warmth, _rain, downstream, _down_side, _group, _sand, _worn]:
 		packed.resize(_n)
@@ -1286,10 +1287,21 @@ func _run(c: int, down: PackedInt32Array, fed: PackedByteArray, through: PackedB
 		if _nb[c * 6 + d] == down[c]: _down_side[c] = d
 
 
-## Marks a river running out of one hex through side d into the next, keeping the bigger size on each.
-static func _link(sides: PackedByteArray, from: int, d: int, to: int, size: int) -> void:
+## Marks a river running out of one hex through side d into the next, keeping the bigger size and flow on each.
+static func _link(sides: PackedByteArray, carried: PackedByteArray, from: int, d: int, to: int, flow: int) -> void:
+	var size := _river_size(flow)
+	var code := _flow_code(flow)
+	carried[from] = maxi(carried[from], code)
+	carried[to] = maxi(carried[to], code)
 	sides[from] = maxi(sides[from] >> 6, size) << 6 | (sides[from] & 63) | 1 << d
 	sides[to] = maxi(sides[to] >> 6, size) << 6 | (sides[to] & 63) | 1 << (d + 3) % 6
+
+
+## A flow squeezed into a byte: 16 steps for every doubling, so it's about 2 ^ (8 + code / 16). See WorldMap.FlowCode.
+static func _flow_code(flow: int) -> int:
+	var doublings := 0
+	while flow >> (doublings + 1) > 0: doublings += 1
+	return clampi((doublings - 8) * 16 + (((flow << 4) >> doublings) & 15), 1, 255)
 
 
 static func _river_size(flow: int) -> int:
@@ -1348,13 +1360,15 @@ static func _around(cell: int, surface: PackedInt32Array, water: PackedByteArray
 func _finish_level_3(height: PackedInt32Array) -> void:
 	heights[SIM_LEVEL] = height
 	var sides := rivers[SIM_LEVEL]
+	var carried := flows[SIM_LEVEL]
 	var warm := temperatures[SIM_LEVEL]
 	var top := surfaces[SIM_LEVEL]
 	var water := waters[SIM_LEVEL]
 	for c in _n:
 		warm[c] = _temperature(_warmth[c], top[c])
-		if downstream[c] >= 0: _link(sides, c, _down_side[c], downstream[c], _river_size(_flow[c]))
+		if downstream[c] >= 0: _link(sides, carried, c, _down_side[c], downstream[c], _flow[c])
 	rivers[SIM_LEVEL] = sides
+	flows[SIM_LEVEL] = carried
 	temperatures[SIM_LEVEL] = warm
 	rains[SIM_LEVEL] = _rain
 	var out := lands[SIM_LEVEL]
@@ -1412,6 +1426,7 @@ func _add_detail() -> void:
 	var flow := PackedInt64Array()
 	flow.resize(size)
 	var sides := rivers[l]
+	var carried := flows[l]
 	var detail := _salt(DETAIL_SALT)
 	var smooth := PackedInt32Array()
 	smooth.resize(size)
@@ -1480,7 +1495,6 @@ func _add_detail() -> void:
 		var b := downstream[a]
 		if b < 0: continue
 		var side := _down_side[a]
-		var size_class := _river_size(_flow[a])
 		var outer := a * 7 + side + 1
 		var inner := b * 7 + (side + 3) % 6 + 1
 		for pair in [[a * 7, outer], [outer, inner], [inner, b * 7]]:
@@ -1488,7 +1502,7 @@ func _add_detail() -> void:
 			var to: int = pair[1]
 			for d in 6:
 				if nb4[from * 6 + d] != to: continue
-				_link(sides, from, d, to, size_class)
+				_link(sides, carried, from, d, to, _flow[a])
 				flow[from] = maxi(flow[from], _flow[a])
 				flow[to] = maxi(flow[to], _flow[a])
 				break
@@ -1542,6 +1556,7 @@ func _add_detail() -> void:
 	temperatures[l] = warm
 	rains[l] = wet
 	rivers[l] = sides
+	flows[l] = carried
 	resources[l] = found
 	lands[l] = out
 
@@ -1610,6 +1625,7 @@ func _sum_up(level: int) -> void:
 		if water[x] == OCEAN: shore[x] = (2 if buried >= few else 1 if sandy >= few else 0) | mini(wave / ocean / 250, 3) << 2
 	var nb := neighbours[level]
 	var sides := rivers[level]
+	var carried := flows[level]
 	for a in _n:
 		var b := downstream[a]
 		if b < 0 or _river_size(_flow[a]) < least: continue
@@ -1618,7 +1634,7 @@ func _sum_up(level: int) -> void:
 		if from == to: continue
 		for d in 6:
 			if nb[from * 6 + d] == to:
-				_link(sides, from, d, to, _river_size(_flow[a]))
+				_link(sides, carried, from, d, to, _flow[a])
 				break
 	lands[level] = out
 	heights[level] = height
@@ -1629,6 +1645,7 @@ func _sum_up(level: int) -> void:
 	resources[level] = found
 	shores[level] = shore
 	rivers[level] = sides
+	flows[level] = carried
 
 
 # ---- Noise and other helpers ----

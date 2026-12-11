@@ -21,7 +21,7 @@ public static class Program
           at    <east> <north> [--level 4]      look at whatever is that many level 1 hexes from the middle
           map   [--level 2] [--show land|id|region]       text map of the planet
           map   <address> [--radius 5] [--show land|id|region]   text map around a hex
-          list  [--level 1]                     every hex: how far east and north, land, height, river sides, shore, resource
+          list  [--level 1]                     every hex: how far east and north, land, height, river sides, flow, shore, resource
           compare                               count the land and climate beside the real Earth's figures
           find  <land|biome|resource|name> [--near address] [--level N] [--limit 5]
           path  <from> <to> [--by walk|sail|fly]
@@ -280,7 +280,7 @@ public static class Program
             Complex spot = world.Planet.Position(cell);
             Ground ground = world.GroundAt(level, world.Planet.NumberOf(cell), lands[world.Planet.NumberOf(cell)]);
             int river = ground.RiverSides == 0 ? 0 : ground.RiverSides | ground.RiverSize << 6;
-            text.AppendLine($"{address}\t{spot.Real:0.000}\t{spot.Imaginary:0.000}\t{lands[world.Planet.NumberOf(cell)]}\t{ground.Surface}\t{river}\t{ground.Shore}\t{ground.Resource}{Name(world, address)}");
+            text.AppendLine($"{address}\t{spot.Real:0.000}\t{spot.Imaginary:0.000}\t{lands[world.Planet.NumberOf(cell)]}\t{ground.Surface}\t{river}\t{(river == 0 ? 0 : world.Map.FlowAt(level, world.Planet.NumberOf(cell)))}\t{ground.Shore}\t{ground.Resource}{Name(world, address)}");
         }
         return text.ToString();
     }

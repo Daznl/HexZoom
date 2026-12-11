@@ -85,6 +85,8 @@ namespace HexZoom
         public int[][] Rains { get; } = new int[Deepest + 1][];
         /// <summary>Bits 0-5: the sides a river runs through. Bits 6-7: how big it is.</summary>
         public byte[][] Rivers { get; } = new byte[Deepest + 1][];
+        /// <summary>How much water that river carries, for drawing it as wide as it should be: see FlowCode. 0 if there's none.</summary>
+        public byte[][] Flows { get; } = new byte[Deepest + 1][];
         public Resource[][] Resources { get; } = new Resource[Deepest + 1][];
         /// <summary>
         /// What the waves do, for the sea and, on levels 3 and 4, the land beside it. Bits 0-1: how much sand lies on the shore (1 some,
@@ -229,6 +231,7 @@ namespace HexZoom
                 Temperatures[level] = new int[size];
                 Rains[level] = new int[size];
                 Rivers[level] = new byte[size];
+                Flows[level] = new byte[size];
                 Resources[level] = new Resource[size];
                 Shores[level] = new byte[size];
             }
@@ -255,6 +258,9 @@ namespace HexZoom
 
         /// <summary>A hex's land on any level. Deeper than level 4, it's its level 4 hex's.</summary>
         public Land LandAt(int level, long number) => Lands[Math.Min(level, Deepest)][Deep(level, number)];
+
+        /// <summary>How much water a hex's river carries: see Flows.</summary>
+        public int FlowAt(int level, long number) => Flows[Math.Min(level, Deepest)][Deep(level, number)];
 
         public Ground GroundAt(int level, long number)
         {
@@ -1449,11 +1455,28 @@ namespace HexZoom
             }
         }
 
-        /// <summary>Marks a river running out of one hex through side d into the next, keeping the bigger size on each.</summary>
-        private static void Link(byte[] rivers, int from, int d, int to, int size)
+        /// <summary>Marks a river running out of one hex through side d into the next, keeping the bigger size and flow on each.</summary>
+        private void Link(int level, int from, int d, int to, long flow)
         {
+            byte[] rivers = Rivers[level], flows = Flows[level];
+            int size = RiverSize(flow);
+            byte code = FlowCode(flow);
+            flows[from] = Math.Max(flows[from], code);
+            flows[to] = Math.Max(flows[to], code);
             rivers[from] = (byte)(Math.Max(rivers[from] >> 6, size) << 6 | (rivers[from] & 63) | 1 << d);
             rivers[to] = (byte)(Math.Max(rivers[to] >> 6, size) << 6 | (rivers[to] & 63) | 1 << (d + 3) % 6);
+        }
+
+        /// <summary>
+        /// A flow squeezed into a byte: 16 steps for every doubling, starting at 1 for 256 or less. So the flow is about
+        /// 2 ^ (8 + code / 16).
+        /// </summary>
+        private static byte FlowCode(long flow)
+        {
+            int doublings = 0;
+            while (flow >> doublings + 1 > 0) doublings++;
+            int code = (doublings - 8) * 16 + (int)(((flow << 4) >> doublings) & 15);
+            return (byte)Math.Min(Math.Max(code, 1), 255);
         }
 
         private static int RiverSize(long flow)
@@ -1549,12 +1572,11 @@ namespace HexZoom
         private void FinishLevel3(int[] height)
         {
             Array.Copy(height, Heights[SimLevel], _n);
-            var rivers = Rivers[SimLevel];
             for (int c = 0; c < _n; c++)
             {
                 Temperatures[SimLevel][c] = Temperature(_warmth[c], Surfaces[SimLevel][c]);
                 Rains[SimLevel][c] = _rain[c];
-                if (_down[c] >= 0) Link(rivers, c, _downSide[c], _down[c], RiverSize(_flow[c]));
+                if (_down[c] >= 0) Link(SimLevel, c, _downSide[c], _down[c], _flow[c]);
             }
             MarkShores(SimLevel, _waves, _sand);
             for (int c = 0; c < _n; c++)
@@ -1620,7 +1642,6 @@ namespace HexZoom
             int[] surface = Surfaces[L];
             WaterKind[] water = Waters[L];
             long[] flow = new long[_n * 7];
-            byte[] rivers = Rivers[L];
             ulong detail = Salt(DetailSalt);
             var smooth = new int[_n * 7]; // before the bumps: what decides where the water is, so shores come out clean
             for (int a = 0; a < _n; a++)
@@ -1702,12 +1723,12 @@ namespace HexZoom
             }
 
             // River sides on level 4.
-            void Join(int from, int to, int size, long through)
+            void Join(int from, int to, long through)
             {
                 for (int d = 0; d < 6; d++)
                 {
                     if (nb4[from * 6 + d] != to) continue;
-                    Link(rivers, from, d, to, size);
+                    Link(L, from, d, to, through);
                     flow[from] = Math.Max(flow[from], through);
                     flow[to] = Math.Max(flow[to], through);
                     return;
@@ -1717,11 +1738,11 @@ namespace HexZoom
             {
                 int b = _down[a];
                 if (b < 0) continue;
-                int side = _downSide[a], size = RiverSize(_flow[a]);
+                int side = _downSide[a];
                 int outer = a * 7 + side + 1, inner = b * 7 + (side + 3) % 6 + 1;
-                Join(a * 7, outer, size, _flow[a]);
-                Join(outer, inner, size, _flow[a]);
-                Join(inner, b * 7, size, _flow[a]);
+                Join(a * 7, outer, _flow[a]);
+                Join(outer, inner, _flow[a]);
+                Join(inner, b * 7, _flow[a]);
             }
 
             ulong deposit = Salt(DepositSalt);
@@ -1800,7 +1821,6 @@ namespace HexZoom
                     Shores[level][x] = (byte)((buried >= few ? 2 : sandy >= few ? 1 : 0) | Math.Min(waves / ocean / 250, 3) << 2);
             }
             int[] nb = Neighbours[level];
-            byte[] rivers = Rivers[level];
             for (int a = 0; a < _n; a++)
             {
                 int b = _down[a];
@@ -1810,7 +1830,7 @@ namespace HexZoom
                 for (int d = 0; d < 6; d++)
                     if (nb[from * 6 + d] == to)
                     {
-                        Link(rivers, from, d, to, RiverSize(_flow[a]));
+                        Link(level, from, d, to, _flow[a]);
                         break;
                     }
             }

@@ -60,13 +60,19 @@ Remake the rivers and everything else to make this a very attractive map". Only 
 - **Rivers** (`river_at`, `draw_river`): curves, not straight lines. Every branch bends to the lowest side of its hex, so they join like real
   ones, and they cross sides at a spot both hexes work out (`crossing`). Streams stay thin until they join. Banks, gravel, green strips in
   dry land, ripples running downhill. The wandering inside a hex can't be much sharper, or the river folds over itself.
+- **As wide as their water** (asked for next: "increase the width of the river on that tile based on the amount of water flowing into it ... as well as
+  larger waterfalls"): the generator now keeps each river hex's flow, `Flows` / `flows`, one byte, 16 steps per doubling (`FlowCode`). It
+  rolls no dice and changes no world (checked: `list` is the same as before on seeds 42, 7 and 99, radius 30). `river_wide` in the shader turns it into a
+  width: flow to the power 0.43, levelling off at nearly half a hex (flows run from 600 to 3 million). Where two hexes meet, both use the smaller of
+  their flows, so it's the same on both sides. Falls spread as they drop and dig a pool, by flow and height; the widest rivers have islands and
+  mouths fade into the sea. The 4 sizes are still there, for `look` and for how pale a stream is. `hexzoom render` still draws those.
 - **Waterfalls:** see item 0 above. Steps under about a tenth of a hex are only ripples.
 - **Edges between lands** are ragged where the ground is level. Borders are much fainter, but still thicker between bigger families.
 - **Resources** are pixel icons off the middle of the hex (drawn in `make_art.py`), hidden when hexes are under ~12 px.
 - Cliffs have a ragged fringe and uneven layers, shadows are cool and sunlight warm, light moves on the sea.
-- Verified: `drive.gd` ALL PASSED. Frames at 2560x1400 about as before (15-26 ms; before 15-25). `parity.py` and `dotnet test` weren't run, as the
-  generator wasn't touched. `hexzoom render` and `earth.py` keep their own, older colours. Picture: `..\HexZoomWorld\preview-art.png`.
-- Good spots for waterfalls: 1773-140, 1249-500, 1253-260; the biggest river: 2696-340.
+- Verified: `dotnet test` 42/42, `parity.py` all hexes match on 7 worlds (flows too), `drive.gd` ALL PASSED. Frames at 2560x1400 up to about 15 % slower
+  than at the first map art commit where many rivers show, the same elsewhere (measured with another game window open, so only the comparison counts).`hexzoom render` and `earth.py` keep their own, older colours. Picture: `..\HexZoomWorld\preview-art.png`.
+- Good spots for waterfalls: 1773-206 and 1773-260 (turn 2.7), 836-421 (turn 3.7); the biggest rivers: 171-651, 2696-340.
 
 ### Coasts (approved, the stage before)
 
@@ -328,7 +334,7 @@ Good spots in the approved map (`preview-radius30.json`): 206-030 (a range by th
 - **Drawing a hit:** `draw_top` (art, `draw_shore`'s sand and surf, borders, river, resource, hover) or `draw_wall` (layers of rock at the same heights all
   over the planet, the land's colour hanging over the edge, a waterfall where a river crosses that side).
 - **Textures per level** (hex n at `(n % 2048, n / 2048)`): `landN` (R8, the land, re-sent after every edit),
-  `extraN` (RG8: river byte, resource and shore bits; sent only when the generated world changes, `_sent_map`) and `heightN` (RGBA8: the
+  `extraN` (RGB8: river byte, resource and shore bits, flow; sent only when the generated world changes, `_sent_map`) and `heightN` (RGBA8: the
   bytes of the surface height in metres, straight from a PackedInt32Array; re-sent after edits). Plus `roofs`. 14 samplers
   with the art; the compatibility renderer allows 16.
 - **Rivers and resources:** a river byte is bits 0-5 for the sides it crosses and bits 6-7 for its size (stream, river,
