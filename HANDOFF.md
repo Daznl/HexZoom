@@ -1,10 +1,9 @@
-# Handoff: Hex Zoom worlds built from the rock up, with natural islands
+# Handoff: Hex Zoom, bigger worlds with a climate zone on each landmass
 
-**Written:** 2026-12-09, by Claude (Opus 5.5).
+**Written:** 2026-12-11, by Claude (Opus 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
-**Branch:** `islands` (from `after-sun`, which is `main` plus the poles note below). The owner approved this stage
-("looks great"), so `main` was fast-forwarded to it and pushed. Per the owner's rules, `main` only gets finished stages;
-start the next stage on a new branch.
+**Branch:** `climate-areas` (from `main`). **Not approved by the owner yet**, so not pushed to `main`. Per the owner's
+rules, `main` only gets finished stages.
 **Engines:** Godot 4.6.3 standard build at `C:\Tools\Godot`, .NET 9 SDK. Python is `py` on this PC (`python` is the
 Microsoft Store stub).
 
@@ -33,7 +32,25 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where this stage got to
 
-**Done and approved: natural islands.** The owner pointed at ocean hexes holding "just a couple dots of land due to
+**Waiting for the owner: bigger worlds and climate zones.** The owner asked for a bigger world so zones aren't next to each
+other, zones made of 7 level 1 hexes (one and the 6 round it) at the middle of each landmass, realistic deserts instead of
+deserts everywhere, and to **always compare with the real Earth**.
+
+- New worlds have radius 30 (2,791 level 1 hexes, 2.2 times as many as before). Section 5, step 6 says how zones work. Their
+  middles are 8 or more level 1 hexes apart on the seeds tried.
+- This replaced `e333ebe`'s three climate areas (hot pool, cold pool, wet area).
+- `hexzoom compare` and `dotnet/earth/earth.py` are new (section 2). What comparing showed, each fixed at its cause:
+  hollows below sea level got no rain and silted up into dunes, which put desert specks in jungles; land was 1.7 times too
+  wet and 6 C too cold; cold air carried as much water as warm, so cold lands were buried in ice; the land rules made
+  Siberia an ice sheet.
+- Still unlike the Earth: about twice the grassland, too few hills and swamps, a little more ice on some seeds.
+- Loading takes ~9 s in Godot at radius 30 (3.8 s at 20). Saving the generated world to a cache file would fix it.
+- **The owner's world file is untouched** (radius 20), but it's drawn differently by this branch. Its three named places are
+  in the sea at either size, as they were before.
+
+Verified: `dotnet test` 39/39, `parity.py` all hexes match on 7 worlds including radius 30, `drive.gd` ALL PASSED.
+
+**The stage before (on `main`):** Natural islands, approved. The owner pointed at ocean hexes holding "just a couple dots of land due to
 the tectonic plates". Each world had 60-90 land patches of 1-5 level 3 hexes: tips of one-hex-wide plate-edge
 profiles (island arcs, mid-ocean ridges) and hotspot cones, and noise bumps just off coasts.
 
@@ -61,8 +78,8 @@ the owner looked in the game and approved.
 A hex planet where every hex opens into 7 smaller ones, 4 levels deep. Every hex is an identical hexagon: the map is a
 hexagon with opposite edges joined, only drawn as a ball. A world file holds only a seed, a radius and hand edits.
 Continents, seas, islands, lakes, biomes and mountains come from a generator (after the owner's 2D map generator in
-`..\2d-map-generator`) on the level 2 hexes; deeper levels add detail. New worlds have radius 20 (1,261 hexes on level
-1, 432,523 on level 4). There are three versions: `Assets/` (old Unity proof of concept, untouched, the owner's
+`..\2d-map-generator`) on the level 2 hexes; deeper levels add detail. New worlds have radius 30 (2,791 hexes on level
+1, 957,313 on level 4). There are three versions: `Assets/` (old Unity proof of concept, untouched, the owner's
 original design), `dotnet/` (library, `hexzoom` command, tests) and `godot/` (the playable game). The .NET and Godot
 versions must produce identical worlds.
 
@@ -71,15 +88,17 @@ versions must produce identical worlds.
 ```sh
 cd /c/Users/danie/Desktop/Gamemaker/HexZoom
 dotnet build dotnet/HexZoom.Net.sln -c Release          # parity.py runs this build: rebuild after Core changes
-dotnet test dotnet/HexZoom.Net.sln                       # 36 tests, ~15 s
+dotnet test dotnet/HexZoom.Net.sln                       # 39 tests, ~40 s
 HZ=dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe
-$HZ new --seed 42 --world w.json                         # radius 20 unless --radius is given
+$HZ new --seed 42 --world w.json                         # radius 30 unless --radius is given
 $HZ info --world w.json                                  # sea share, heights, weather, lakes, rivers, lands, resources, plates
 $HZ render --out map.png --level 2 --world w.json        # best overview of the generated map
 $HZ render --out t.png --level 2 --show warmth --world w.json   # also --show rain (or height)
+$HZ compare --world w.json                               # its figures beside the real Earth's: do this for several seeds
+py dotnet/earth/earth.py FOLDER                          # the Earth in our hexes and colours, FOLDER/earth.png (downloads 130 MB once)
 $HZ find Peak --level 2 --near 94 --world w.json         # where the mountains are
 
-py godot/tests/parity.py                                 # Godot vs hexzoom, 5 worlds, ~30 s
+py godot/tests/parity.py                                 # Godot vs hexzoom, 7 worlds, ~2 min
 G=/c/Tools/Godot/godot_console.exe
 $G --headless --path godot --import                      # after adding scripts or art
 $G --path godot -s tests/drive.gd -- --world COPY.json --shots FOLDER   # plays the game; needs a display, not headless
@@ -159,7 +178,7 @@ needs real wrapping.
 ## 5. How a world is made
 
 ### The generator, `WorldMap` / `world_map.gd`
-All on the level 3 hexes (61,789 at radius 20), all whole numbers, in this order. Sequential choices use one SplitMix64
+All on the level 3 hexes (136,759 at radius 30), all whole numbers, in this order. Sequential choices use one SplitMix64
 dice stream seeded `Mix(Mix(Mix(seed) ^ 0x6E0106) ^ 0xD1CE)`; per-hex randomness uses `Hash(Salt(k), n)` so it doesn't
 depend on order. Smooth noise (`Noise`) adds random values level by level from level 1 down, blurring twice at each.
 1. **Plates** (`GrowPlates`): `clamp(isqrt(n)/16, 4, 24)` seeds, shared breadth-first queue, each its own growth chance;
@@ -176,23 +195,26 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
    each older one a fifth lower (so the chain goes island, smaller islands, seamounts); each volcano is 2-4 domes of
    radius 3-4, the extra vents 1-2 hexes off and 60-100 % as high. Along island arc crests (edge distance 1), 12 % of
    hexes get a dome of radius 2-3, 1500-3500 m. Hexes under any dome are `_volcanic` (hard rock).
-4. **Sea level** (`FillWithWater`): 62-70 % of hexes end up below it; that level becomes 0. Mid-ocean ridge hexes
+4. **Sea level** (`FillWithWater`): 66-72 % of hexes end up below it; that level becomes 0. Mid-ocean ridge hexes
    (not continental, not volcanic, within the profile) are kept at least 1000 m down (`RidgeTop`).
    That ends the **land phase**; everything after is the **water phase** working on it (the owner's rule: build the
    land first, then the water; don't add stages in between). Islands come only from the land's shape: there is no
    step that stamps or removes them. (Before this, 1-hex profile peaks and hotspot cones left 60-90 specks per world;
    a stamped 19-hex island fix was tried and rejected as "forced".)
 5. **Resources** (`PlaceResources`) by the rock's story, as listed in the README; salt on dry lake beds comes in step 8.
-6. **Weather** (`MakeWeather`): the wind's direction is rolled first. Then three **climate areas** (`PlaceClimateAreas`,
-   the owner's idea after the poles were dropped): a hot one (a warm pool of sea), a cold one (cold water welling up)
-   and a wet one (winds meeting over land), spread apart like the continent middles. The pools sit at sea within 12
-   hexes of a coast, the wet one on land 6+ hexes inland. Each covers about a tenth of the planet (`Patch`: radius
-   `isqrt(n * 10 / 314)` level 3 hexes, nearly full strength over most of it, ragged edge from `ClimateSalt` noise).
-   Warmth at sea level is 145 + noise (tenths of a degree), +8 C in the hot area, -10 C in the cold one, 6.5 C colder
-   per km. In the wet area the air drops up to 250 per thousand more of its water and plants give 300 more back. The
-   middles are `ClimateAreas` and are listed by `hexzoom info`. On level 2, 48 rounds of wind carrying water: one prevailing direction per world, bent +-60 degrees where
-   noise says; sea adds water (more when warm), land rains 12 % plus more the more the air climbs, giving back 35 %.
-   Rain goes down to level 3, blurred once, more where the ground climbs into the wind.
+6. **Weather** (`MakeWeather`): the wind's direction is rolled first. Then **climate zones** (`PlaceZones`, the owner's
+   design): each continent's spot furthest from the sea (and from a continent it has run into) gives the level 1 hex in the
+   middle of a zone; the zone is that and the 6 round it. A middle within ~7 level 1 hexes of a bigger continent's is
+   skipped. The dice pick one zone to be cold (and with 7 or more zones, the nearest to it is too); the half furthest from
+   it are hot, turn about dry and wet; those between are mild. So warmth changes gradually across the planet, with no poles.
+   `Away` gives true squared distances on level 2, the short way round.
+   - Warmth at sea level is every zone's `ZoneWarmth` averaged by 1 / squared distance, plus noise; 6.5 C colder per km up.
+   - A dry zone's air sinks and blows outwards, so sea air can't get in and little rain falls; a wet one's rises and draws air
+     in. That bends the world's prevailing wind out to about 7 level 1 hexes (`ZoneReach`).
+   - On level 2, 48 rounds of wind carrying water: sea adds water (more when warm), up to what air of that warmth can hold
+     (`holds`), land rains 12 % plus more the more the air climbs, giving back 75 %. The year's rain is blurred twice, then goes
+     down to level 3, more where the ground climbs into the wind. Land below sea level gets rain too (it silts up later).
+   So deserts are in the dry zones, plus small ones in the rain shadow of ranges. `hexzoom info` lists the zones.
 7. **Erosion**, 6 passes (`Drain`, `Gather`, `Erode`): priority flood from the ocean with a bucket queue (first in,
    first out within a height, which both versions must keep: last in, first out made rivers zigzag across flat silted
    basins), add up rain downstream, lower each hex towards its
@@ -241,8 +263,7 @@ round-trip check must skip wall hits; space glow from the ray's closest approach
 
 1. **Tuning** (none of it configurable yet): land share (62-70 %), plate and continent counts, profiles, erosion (12)
    and silting (50), lake depth (25 m), evaporation, wind, the Classify thresholds, river size thresholds. Seeds 7,
-   42, 99 and 1234 at radius 20 were looked at; `hexzoom info` shows the balance. Deserts can be large on some seeds;
-   swamps are rare.
+   42, 99, 1234, 5 and 2024 at radius 30 were looked at; `hexzoom info` shows the balance. Swamps are rare.
 2. **Generator ideas not done:** wind varies only a little (no real wind belts, as there are no poles); no sediment
    carried to deltas; resources from water (fish, clay) not done; lakes have no level 4 rivers inside; level 1-2
    rivers are just links between hexes a big river crosses.
@@ -253,9 +274,9 @@ round-trip check must skip wall hits; space glow from the ray's closest approach
 4. **Art niggles:** the ShallowWater tile has a beach in one corner. PixelLab tile set id
    `633a0a8c-f95a-4a84-8e21-fb819038d246` (64 px, hex_pointy, top-down) for more in the same style. Resource markers
    are plain coloured dots; icons would read better.
-5. **Load time:** ~3.6 s for a radius 20 world in Godot: neighbour tables 0.35 s, generator ~2.3 s (level 4 detail is
-   the biggest part), edits and smoothing ~1 s. The worlds could be cached, or the level 4 pass made lazier.
-6. **Size limits:** .NET radius up to 40; Godot shows 4 levels only up to radius 23 (`MAX_HEXES = 600000`); above that
+5. **Load time:** ~9 s for a radius 30 world in Godot: neighbour tables 0.8 s, level 4 detail 1.6 s, weather 1.2 s, the
+   rest of the generator ~4 s, edits and smoothing ~1.5 s. The worlds could be cached, or the level 4 pass made lazier.
+6. **Size limits:** .NET radius up to 40; Godot shows 4 levels only up to radius 30 (`MAX_HEXES = 1000000`); above that
    `world_map.gd` skips level 4 (`deepest`).
 
 ## 7. Rules that must not be broken
@@ -288,6 +309,6 @@ round-trip check must skip wall hits; space glow from the ray's closest approach
   desktop loses hover if the real pointer is outside it. drive.gd sets `_mouse_over = true` before the hover check.
 - **Drive test:** needs a real display. It paints and renames, so give it a copy of a world.
 - **`hexzoom map`** with no `--level` shows level 1 when level 2 has over 5,000 hexes; `find` and `list` search up
-  to 500,000 hexes.
-- **Files without `Radius`** are read as radius 5; `hexzoom new` and the game's new worlds use 20.
+  to 1,000,000 hexes.
+- **Files without `Radius`** are read as radius 5; `hexzoom new` and the game's new worlds use 30.
 - `user://world.json` (Godot's app data) is a radius 5 world the game made when launched without `--world`.

@@ -25,11 +25,11 @@ namespace HexZoom
     {
         public const int MaxLevels = 8;
         public const int MaxRadius = 40;
-        public const int NewRadius = 20; // for new worlds. Files without a radius are from when it was always 5.
+        public const int NewRadius = 30; // for new worlds. Files without a radius are from when it was always 5.
 
         public int Seed { get; set; }
 
-        /// <summary>How many rings of level 1 hexes there are round hex 0. 5 makes 91 and 20 makes 1,261.</summary>
+        /// <summary>How many rings of level 1 hexes there are round hex 0. 5 makes 91 and 30 makes 2,791.</summary>
         public int Radius { get; set; } = 5;
         public int Levels { get; set; } = 4;
         public Dictionary<string, HexEdit> Edits { get; set; } = new Dictionary<string, HexEdit>();

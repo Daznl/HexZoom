@@ -35,7 +35,7 @@ def from_godot(world):
 
 
 with tempfile.TemporaryDirectory() as folder:
-    for radius, seed, edits in ((1, 0, []), (3, 42, []), (3, 999999, EDITS), (5, 2147483647, EDITS), (20, 42, EDITS)):
+    for radius, seed, edits in ((1, 0, []), (3, 42, []), (3, 999999, EDITS), (5, 2147483647, EDITS), (20, 42, EDITS), (30, 42, []), (30, 99, EDITS)):
         world = pathlib.Path(folder) / f"{radius}-{seed}.json"
         run(HEXZOOM, "new", "--radius", radius, "--seed", seed, "--world", world)
         for edit in edits:

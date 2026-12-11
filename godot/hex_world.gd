@@ -15,8 +15,8 @@ const WATERS: Array[String] = ["None", "Ocean", "Lake", "DryLake"]
 const BIOME_OF: Array[int] = [3, 3, 3, 2, 2, 1, 1, 0, 0, 0, 0, 0, 4, 5, 4, 1]
 const MAX_LEVELS := 4
 const MAX_RADIUS := 40
-const NEW_RADIUS := 20
-const MAX_HEXES := 600000 # on the deepest level. Fewer levels are shown if there would be more.
+const NEW_RADIUS := 30
+const MAX_HEXES := 1000000 # on the deepest level. Fewer levels are shown if there would be more.
 
 # [land, weight] choices, indexed by biome * 6 + altitude * 2 + high/low. The same as TerrainRules.Weights.
 const ROLLS := [

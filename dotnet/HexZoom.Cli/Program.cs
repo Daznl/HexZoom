@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using System.Text;
 
@@ -14,13 +15,14 @@ public static class Program
           Petal 0 is the middle one.
 
         COMMANDS
-          new   [--radius 20] [--levels 4] [--seed N] [--force]   make a planet
+          new   [--radius 30] [--levels 4] [--seed N] [--force]   make a planet
           info                                  its size, and every edit made to it
           look  <address>                       terrain, neighbours, parent and what's inside
           at    <east> <north> [--level 4]      look at whatever is that many level 1 hexes from the middle
           map   [--level 2] [--show land|id|region]       text map of the planet
           map   <address> [--radius 5] [--show land|id|region]   text map around a hex
           list  [--level 1]                     every hex: how far east and north, land, height, river sides, resource
+          compare                               count the land and climate beside the real Earth's figures
           find  <land|biome|resource|name> [--near address] [--level N] [--limit 5]
           path  <from> <to> [--by walk|sail|fly]
           set   <address> key=value ...         keys: biome altitude highlow land name note ("key=" clears one)
@@ -33,7 +35,7 @@ public static class Program
         Terrain edits apply to everything inside the hex, and the deepest edit wins.
         """;
 
-    private const int MaxSearched = 500_000;
+    private const int MaxSearched = 1_000_000;
 
     private static readonly Dictionary<string, (string[] Options, int Min, int Max)> Commands = new()
     {
@@ -47,6 +49,7 @@ public static class Program
         ["path"] = (["by"], 2, 2),
         ["set"] = ([], 2, 20),
         ["clear"] = ([], 1, 1),
+        ["compare"] = (["earth"], 0, 0),
         ["render"] = (["out", "level", "radius", "size", "show"], 0, 1),
     };
 
@@ -85,6 +88,7 @@ public static class Program
 
         string file = options.GetValueOrDefault("world") ?? Environment.GetEnvironmentVariable("HEXZOOM_WORLD") ?? "world.json";
         if (args[0] == "new") return New(file, options);
+        if (args[0] == "compare" && options.TryGetValue("earth", out string? earth)) return CountEarth(earth);
 
         HexWorld world = WorldFile.Load(file);
         return args[0] switch
@@ -93,6 +97,8 @@ public static class Program
             "look" => Look(world, Address(world, given[0])),
             "at" => Look(world, At(world, given[0], given[1], options)),
             "map" => given.Count == 1 ? MapAround(world, Address(world, given[0]), options) : MapPlanet(world, options),
+            "compare" => new Census(world.Map.Lands[WorldMap.SimLevel], world.Map.Neighbours[WorldMap.SimLevel],
+                world.Map.Temperatures[WorldMap.SimLevel], world.Map.Rains[WorldMap.SimLevel]).Compare(),
             "list" => List(world, options),
             "find" => Find(world, given[0], options),
             "path" => FindPath(world, Address(world, given[0]), Address(world, given[1]), options),
@@ -136,13 +142,31 @@ public static class Program
         text.AppendLine($"  {map.OpenLakes} lakes that overflow, {map.SaltLakes} salt lakes or dry basins ({map.Waters[sim].Count(w => w == WaterKind.Lake):N0} level {sim} hexes of lake), {rivers:N0} with a river");
         text.AppendLine($"  Land on level {sim}: {string.Join(", ", map.Lands[sim].GroupBy(l => l).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"))}");
         text.AppendLine($"  Resources: {string.Join(", ", map.Resources[sim].Where(r => r != Resource.None).GroupBy(r => r).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"))}");
-        string Middle(int n) => n < 0 ? "none" : new HexAddress(n / 49, $"{n / 7 % 7}{n % 7}").ToString();
-        text.AppendLine($"  Climate areas, by their middles: hot (a warm pool of sea) {Middle(map.ClimateAreas[0])}, cold (cold water welling up) {Middle(map.ClimateAreas[1])}, wet (where the winds meet) {Middle(map.ClimateAreas[2])}");
+        PlanetCell MiddleOf(Zone zone) => world.Planet.Find(new HexAddress(zone.Middle))!.Value;
+        text.AppendLine($"  Climate zones, each 7 level 1 hexes at the middle of a landmass: {string.Join(", ", map.Zones.Select(z => $"{z.Climate} {z.Middle}"))}");
+        if (map.Zones.Count > 1)
+            text.AppendLine($"    The closest two middles are {map.Zones.Min(a => map.Zones.Where(b => b != a).Min(b => world.Planet.Distance(MiddleOf(a), MiddleOf(b))))} level 1 hexes apart.");
         text.AppendLine($"  {map.Plates.Count} plates (drifting toward, in 30 degree steps anticlockwise from east, and speed):");
         foreach (Plate plate in map.Plates)
             text.AppendLine($"    Plate {plate.Id}: {plate.Size:N0} level {sim} hexes, {plate.Continental * 100 / Math.Max(1, plate.Size)}% continent, heading {plate.Heading * 30} at {plate.Speed}");
         foreach (var (address, edit) in world.Edits) text.AppendLine($"  {address}  {Describe(edit)}");
         return text.ToString();
+    }
+
+    /// <summary>
+    /// Puts the real Earth, cut into hexes by dotnet/earth/earth.py, through the generator's land rules and counts it. Each line is a
+    /// hex: 1 for sea or 0, height, temperature (tenths of a degree), rain and 6 neighbours' line numbers from 0. The lands
+    /// go to FILE.lands, for the script to draw.
+    /// </summary>
+    private static string CountEarth(string file)
+    {
+        int[][] rows = File.ReadLines(file).Select(line => line.Split('\t').Select(int.Parse).ToArray()).ToArray();
+        int[] neighbours = rows.SelectMany(r => r.Skip(4).Take(6)).ToArray();
+        Land[] lands = WorldMap.LandsFrom(rows.Select(r => r[0] == 1).ToArray(), rows.Select(r => r[1]).ToArray(),
+            rows.Select(r => r[2]).ToArray(), rows.Select(r => r[3]).ToArray(), neighbours);
+        File.WriteAllLines(file + ".lands", lands.Select(l => ((int)l).ToString()));
+        var census = new Census(lands, neighbours, rows.Select(r => r[2]).ToArray(), rows.Select(r => r[3]).ToArray());
+        return census.Compare() + "\nFor Census.Earth: " + string.Join(", ", census.Figures().Select(f => f.Value.ToString("0.0", CultureInfo.InvariantCulture)));
     }
 
     private static string Look(HexWorld world, HexAddress at)

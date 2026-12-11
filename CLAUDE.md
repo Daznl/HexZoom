@@ -38,6 +38,9 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
 - The art in `godot/art` is a PixelLab set (pointy-top hexes squashed to fill 64x64), one picture per land.
 - Tests: `dotnet test dotnet/HexZoom.Net.sln`, and `godot/tests/drive.gd` plays the real game (give it a world copy).
 - `hexzoom render --show height --out h.png` draws the height map with rivers (`--show warmth` and `rain` the climate); `look` gives height, weather, river, resource.
+- **Always check a world against the real Earth**, as the user asked: `hexzoom compare` prints its figures beside the
+  Earth's (desert, ice, rain, what lies beside what) and `py dotnet/earth/earth.py FOLDER` draws the Earth in the same
+  hexes and colours. Look at several seeds side by side with it after any change to the generator.
 - Next ideas, not done yet: the tilting camera with tiles that really stand up (see HANDOFF.md), tuning the generator.
 
 ## Running the game

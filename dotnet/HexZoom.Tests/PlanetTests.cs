@@ -200,6 +200,38 @@ public class WorldTests
         }
     }
 
+    [Theory]
+    [InlineData(42)]
+    [InlineData(7)]
+    [InlineData(99)]
+    public void Climate_zones_sit_apart_on_land_and_deserts_are_like_the_Earths(int seed)
+    {
+        var world = new HexWorld { Radius = HexWorld.NewRadius, Seed = seed };
+        WorldMap map = world.Map;
+        Planet planet = world.Planet;
+        PlanetCell Middle(Zone zone) => planet.Find(new HexAddress(zone.Middle))!.Value;
+        Assert.True(map.Zones.Count >= 5);
+        foreach (Climate climate in Enum.GetValues<Climate>()) Assert.Contains(map.Zones, z => z.Climate == climate);
+        foreach (Zone zone in map.Zones)
+        {
+            // The 7 hexes of a zone never touch another zone's.
+            Assert.All(map.Zones.Where(z => z != zone), other => Assert.True(planet.Distance(Middle(zone), Middle(other)) > 5));
+            int[] inside = planet.Neighbors(Middle(zone)).Append(Middle(zone))
+                .SelectMany(c => Enumerable.Range((int)planet.NumberOf(c) * 49, 49)).ToArray();
+            int[] land = inside.Where(c => map.Lands[3][c] > Land.ShallowWater).ToArray();
+            Assert.True(land.Length * 2 > inside.Length, $"{zone.Climate} {zone.Middle} is mostly water");
+            int desert = land.Count(c => map.Lands[3][c] is Land.Sand or Land.Dunes);
+            double rain = land.Average(c => map.Rains[3][c]);
+            if (zone.Climate == Climate.Dry) Assert.True(rain < 100, $"dry {zone.Middle} gets {rain:0} mm");
+            else Assert.True(desert * 4 < land.Length, $"{zone.Climate} {zone.Middle} has {desert} desert of {land.Length}");
+        }
+        var figures = new Census(map.Lands[3], map.Neighbours[3], map.Temperatures[3], map.Rains[3]).Figures()
+            .ToDictionary(f => f.Name.Trim(), f => f.Value);
+        Assert.InRange(figures["Desert, % of the land"], 4, 20); // the Earth has 12
+        Assert.InRange(figures["desert beside ice, %"], 0, 2); // 0
+        Assert.InRange(figures["desert beside forest or jungle, %"], 0, 6); // 1
+    }
+
     [Fact]
     public void Smoothing_joins_lone_hexes_leaves_edits_alone_and_matches_hex_by_hex()
     {
@@ -340,13 +372,14 @@ public class CommandTests : IDisposable
     {
         Run("new", "--seed", "7");
         Run("info");
+        Assert.Contains("Desert, % of the land", Run("compare"));
         foreach (string a in new[] { "0", "0-1", "41-00", "90-666" }) Run("look", a);
         Assert.StartsWith("0  level 1", Run("at", "0.1", "-0.2", "--level", "1"));
         Run("at", "-30", "-12");
         Run("map");
         Run("map", "--level", "1", "--show", "id");
         foreach (string show in new[] { "land", "id", "region" }) Run("map", "0-00", "--radius", "4", "--show", show);
-        Assert.Equal(1261, Run("list").Trim().Split('\n').Length);
+        Assert.Equal(2791, Run("list").Trim().Split('\n').Length);
         Run("find", "Water");
         Run("find", "Water", "--near", "0");
         Run("path", "0-000", "0-000");
@@ -374,7 +407,7 @@ public class CommandTests : IDisposable
         Run("new", "--seed", "7");
         string saved = File.ReadAllText(World);
         Assert.Throws<UsageException>(() => Run("new"));
-        Assert.Throws<UsageException>(() => Run("look", "1261"));
+        Assert.Throws<UsageException>(() => Run("look", "2791"));
         Assert.Throws<UsageException>(() => Run("look", "0-0000"));
         Assert.Throws<UsageException>(() => Run("at", "x", "0"));
         Assert.Throws<UsageException>(() => Run("set", "0", "land=Lava"));

@@ -36,12 +36,13 @@ and neighbours are simple sums.
    ranges with plateaus behind them, ocean floor diving under a continent raises a coastal range and digs a trench,
    ocean meeting ocean makes island arcs, and plates pulling apart open rifts on land and ridges under the sea. Hotspots
    leave chains of volcanoes behind the drifting plate.
-2. **Water.** The sea is filled until it covers 62-70 % of the planet, and that level becomes height 0.
+2. **Water.** The sea is filled until it covers 66-72 % of the planet, and that level becomes height 0.
 3. **Resources** where those rocks are: copper, gold and silver in volcanoes; iron, tin, gems and marble where continents
    crumple; salt and copper in rifts; coal and oil in low basins and under shallow seas; iron, gold and diamonds in old
    continent hearts; salt on dry lake beds.
 4. **Weather.** Warm and cold regions (there are no poles), 6.5 degrees colder per kilometre up. The wind blows mostly one
-   way per world. It picks up water over warm sea and drops it as rain or snow, most where it climbs, so mountains have a
+   way per world. Each landmass has a climate zone at its middle, 7 level 1 hexes across, that's cold, mild, dry (hot air
+   sinks and blows out) or wet (hot air rises and draws sea air in), and fades into its neighbours. The wind picks up water over warm sea and drops it as rain or snow, most where it climbs, so mountains have a
    wet side and a dry rain shadow.
 5. **Rivers.** Six times over: every hex drains downhill (hollows fill to their rim and spill), the rain upstream is
    added up, and running water (and ice, twice as hard) cuts each hex down towards where it drains, so valleys deepen
@@ -55,11 +56,12 @@ and neighbours are simple sums.
 Level 4 leans each hex towards the level 3 neighbour it faces, with bumps as rough as the ground, and runs rivers
 through the small hexes between level 3 hexes. Levels 1 and 2 show the commonest land inside, average heights, the best
 resource, and only the bigger rivers. `hexzoom info` sums the world up; `look` gives a hex's height, weather, river and
-resource; `render --show height` draws the height map with its rivers. It takes about half a second for radius 20.
+resource; `render --show height` draws the height map with its rivers. It takes about a second for radius 30.
+`compare` counts the world beside the real Earth (see `earth/earth.py`): how much is desert, ice or forest, what lies next to what.
 
 A hex inside a biome, altitude or high/low edit is rolled from those instead, the old way, and smoothed.
 
-New worlds have radius 20: 1,261 hexes on level 1 and 432,523 on level 4.
+New worlds have radius 30: 2,791 hexes on level 1 and 957,313 on level 4.
 
 | Project | What it is |
 | --- | --- |
