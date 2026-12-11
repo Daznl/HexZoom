@@ -722,8 +722,9 @@ namespace HexZoom
 
         /// <summary>
         /// Puts a zone at the middle of each continent: the level 1 hex with the most of its land in and around it, unless
-        /// another zone is close by. Going by so much land at once, a lake or a valley hardly moves it. One zone, chosen by the dice, is cold. The furthest from it are hot, turn
-        /// about dry and wet, and those between are mild, so warmth changes gradually across the planet.
+        /// another zone is close by. Going by so much land at once, a lake or a valley hardly moves it. One zone, chosen by the
+        /// dice, is cold. The furthest from it are hot, turn about dry and wet, and those between are mild, so warmth changes
+        /// gradually across the planet.
         /// </summary>
         private void PlaceZones(int[] height)
         {

@@ -211,8 +211,8 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
    design): the level 1 hex with the most of each continent's land in and round it (land
    counted per level 1 hex, blurred 8 times) is the middle of a zone; the zone is that and the 6 round it. It used to be the
    spot furthest from the sea, but then closing one channel sent climates to other continents. A middle within ~7 level 1
-   hexes of an earlier continent's is skipped. The dice pick one zone to be cold (and with 7 or more zones, the nearest to it is too); the half furthest from
-   it are hot, turn about dry and wet; those between are mild. So warmth changes gradually across the planet, with no poles.
+   hexes of an earlier continent's is skipped. The dice pick one zone to be cold (and with 7 or more zones, the nearest to
+   it is too); the half furthest from it are hot, turn about dry and wet; those between are mild. So warmth changes gradually across the planet, with no poles.
    `Away` gives true squared distances on level 2, the short way round.
    - Warmth at sea level is every zone's `ZoneWarmth` averaged by 1 / squared distance, plus noise; 6.5 C colder per km up.
    - A dry zone's air sinks and blows outwards, so sea air can't get in and little rain falls; a wet one's rises and draws air
