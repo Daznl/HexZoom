@@ -34,11 +34,13 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 **Waiting for the owner's eye:** branch `mountain-streams` (from `main`, not pushed). They asked why water mostly doesn't flow from
 the tops of mountains: a river needed 12,000 mm of rain from upstream, about 14 hexes' worth, and nothing drains into a summit.
-Now steep ground starts a stream with much less, and ice gives one where it ends (the owner chose that, so icy summits have
-none). See `RunRivers` and section 5, step 8. Level 3 heights, lakes and land types are unchanged; about 1 % of level 4 hexes
-lost their bumps under a stream. 37-69 level 3 hexes of river that crossed ice went, on three seeds. `dotnet test` 40/40,
-`parity.py` matches on 7 worlds, `drive.gd` passed 10 runs of 11; the odd one failed 4 mouse checks and never did again, so
-probably the real pointer. Picture: `..\HexZoomWorld\preview-mountain-streams.png`. If they approve, fast-forward `main` and push.
+The first try started a stream on any steep hex and wherever ice ended. The owner: "way too many", and they were right: 46 % of
+the land over 1500 m had one. Measured on the real Earth (Natural Earth's 1:50 million rivers on our hexes, now in `earth.py` and
+`hexzoom compare`), 14 % of the land that isn't ice has a river, and 16 % of it over 1500 m: an atlas shows few rivers but follows
+each to its source. `RunRivers` now does the same (section 5, step 8): 17-20 % overall and 13-22 % over 1500 m on six seeds.
+Level 3 heights, lakes and land types are unchanged; some level 4 hexes lost their bumps under a stream. The owner chose that ice
+has no rivers, only where it ends. `dotnet test` 40/40, `parity.py` matches on 7 worlds, `drive.gd` ALL PASSED. Picture, first try
+on the left: `..\HexZoomWorld\preview-mountain-streams.png`. If they approve, fast-forward `main` and push.
 
 Everything before that is approved and on `main`.
 
@@ -305,10 +307,11 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
 8. **Lakes and rivers** (`SettleWater`): hollows under 25 m deep fill with mud. Each deeper one compares the water
    flowing in with what evaporates off it (600 + 6 per tenth of a degree, per hex): enough, and it's full and
    overflows; not, and it's a salt lake filled in proportion, or a dry salt flat if under 8 m. Rain is added up again,
-   losing what lakes dry up. Then `RunRivers`, from the top down: a river starts where a hex gathers 12,000 (mm x hexes).
-   Where the ground drops over 200 m to the next hex it needs less, by the square of the slope (how real channels start),
-   down to 600. Ice never starts one; the hex it drains into does, from 600. Once started it runs on to the sea or a lake that
-   keeps its water. Inside lake basins nothing shows but a full lake's outlet. Sizes: stream below 12,000, then river, big
+   losing what lakes dry up. Then `RunRivers`: a river starts where a hex gathers 12,000 (mm x hexes), or less
+   where the ground drops over 500 m to the next hex (by the square of the slope, how real channels start, down to 2,500), and
+   runs on to the sea or a lake that keeps its water. Then each is followed up to its source, always up the branch with the most
+   water, until 600 is left or it comes to ice. The other streams aren't shown: that's what keeps the number like an atlas's.
+   Inside lake basins nothing shows but a full lake's outlet. Sizes: stream below 12,000, then river, big
    river (6x) and great river (40x).
 9. **Land** (`Classify`): see the code; ruggedness is the biggest drop to a neighbour's surface, scaled per level.
 10. **Level 4** (`AddDetail`): each hex is 5/7 its level 3 hex's height and 2/7 the neighbour it faces, plus bumps as

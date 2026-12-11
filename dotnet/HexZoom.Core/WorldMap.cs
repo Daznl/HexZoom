@@ -63,14 +63,12 @@ namespace HexZoom
         /// <summary>The deepest level worked out. Deeper ones take after their level 4 hex.</summary>
         public const int Deepest = 4;
 
-        /// <summary>
-        /// How much water a hex must collect from the rain upstream (millimetres a year, added up) to have a river, however flat
-        /// it is. Less than this is a stream, which only starts on steep ground or where ice melts: see RunRivers.
-        /// </summary>
+        /// <summary>How much water a hex must collect from the rain upstream (millimetres a year, added up) to have a river.</summary>
         public const long RiverFlow = 12000;
-        private static readonly long[] RiverSizes = { 0, RiverFlow, RiverFlow * 6, RiverFlow * 40 };
-        private const int StreamSlope = 200; // where the ground drops more metres than this to the next hex, streams start with less water
-        private const long StreamFlow = 600; // but never with less than this
+        private static readonly long[] RiverSizes = { 0, RiverFlow, RiverFlow * 6, RiverFlow * 40 }; // a stream is less than a river
+        private const int SteepSlope = 500; // where the ground drops more metres than this to the next hex, less water is enough
+        private const long SteepFlow = 2500; // but never less than this
+        private const long SourceFlow = 600; // a river is followed up to where it has this much left
 
         public int Seed { get; }
         public int Radius { get; }
@@ -1083,15 +1081,24 @@ namespace HexZoom
         private const byte Open = 0, Hidden = 1, DeadEnd = 2; // whether a river shows in a hex, crosses it unseen or ends there
 
         /// <summary>
-        /// Where rivers run. Fast water on a steep slope cuts itself a channel with far less water than slow water on the flat,
-        /// which soaks in and spreads out: real channels start where the water times the slope squared is big enough. On ice the
-        /// water is frozen, and all of it comes out as a stream where the ice ends. Once there's a stream it runs on, whatever
-        /// the ground is like, until it gets to the sea or a lake that keeps its water.
+        /// Which rivers are shown: about as many as an atlas of the Earth shows, up in the mountains as well as down on the plains.
+        /// A river is any hex that gathers enough water. Fast water on a steep slope cuts itself a channel with less than slow
+        /// water on the flat: real channels start where the water times the slope squared is big enough. Once there's one it runs
+        /// on, whatever the ground is like, to the sea or a lake that keeps its water. Then each is followed up to its source,
+        /// always up the branch with the most water, as an atlas does: the other streams are there, but too small to show.
+        /// Ice is frozen, so a river whose source is under it starts where the ice ends.
         /// </summary>
         private void RunRivers(int[] height, int[] down, int[] order, byte[] through)
         {
             var fed = new bool[_n]; // a river runs in from upstream
-            var melt = new bool[_n]; // ice upstream drains into it
+            bool Frozen(int c) => Icy(Temperature(_warmth[c], Surfaces[SimLevel][c]), _rain[c]);
+            void Run(int c)
+            {
+                fed[down[c]] = true;
+                if (through[c] == Hidden) return;
+                _down[c] = down[c];
+                for (int d = 0; d < 6; d++) if (_nb[c * 6 + d] == down[c]) _downSide[c] = d;
+            }
             Array.Fill(_down, -1);
             for (int i = _n - 1; i >= 0; i--)
             {
@@ -1099,19 +1106,29 @@ namespace HexZoom
                 if (_ocean[c] || to < 0 || through[c] == DeadEnd || _flow[c] <= 0) continue;
                 if (!fed[c])
                 {
-                    if (Icy(Temperature(_warmth[c], Surfaces[SimLevel][c]), _rain[c]))
-                    {
-                        melt[to] = true;
-                        continue;
-                    }
                     long slope = height[c] - Math.Max(height[to], 0);
-                    long need = slope <= StreamSlope ? RiverFlow : RiverFlow * StreamSlope * StreamSlope / (slope * slope);
-                    if (_flow[c] < (melt[c] ? StreamFlow : Math.Max(need, StreamFlow))) continue;
+                    long need = slope <= SteepSlope ? RiverFlow
+                        : Math.Max(RiverFlow * SteepSlope * SteepSlope / (slope * slope), SteepFlow);
+                    if (_flow[c] < need || Frozen(c)) continue;
                 }
-                fed[to] = true;
-                if (through[c] == Hidden) continue;
-                _down[c] = to;
-                for (int d = 0; d < 6; d++) if (_nb[c * 6 + d] == to) _downSide[c] = d;
+                Run(c);
+            }
+            for (int i = 0; i < _n; i++)
+            {
+                int at = order[i];
+                if (_down[at] < 0) continue;
+                while (!fed[at])
+                {
+                    int best = -1;
+                    for (int d = 0; d < 6; d++)
+                    {
+                        int up = _nb[at * 6 + d];
+                        if (down[up] == at && !_ocean[up] && (best < 0 || _flow[up] > _flow[best])) best = up;
+                    }
+                    if (best < 0 || through[best] != Open || _flow[best] < SourceFlow || Frozen(best)) break;
+                    Run(best);
+                    at = best;
+                }
             }
         }
 

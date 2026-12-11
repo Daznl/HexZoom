@@ -98,7 +98,8 @@ public static class Program
             "at" => Look(world, At(world, given[0], given[1], options)),
             "map" => given.Count == 1 ? MapAround(world, Address(world, given[0]), options) : MapPlanet(world, options),
             "compare" => new Census(world.Map.Lands[WorldMap.SimLevel], world.Map.Neighbours[WorldMap.SimLevel],
-                world.Map.Temperatures[WorldMap.SimLevel], world.Map.Rains[WorldMap.SimLevel]).Compare(),
+                world.Map.Temperatures[WorldMap.SimLevel], world.Map.Rains[WorldMap.SimLevel], world.Map.Heights[WorldMap.SimLevel],
+                world.Map.Rivers[WorldMap.SimLevel].Select(r => r != 0).ToArray()).Compare(),
             "list" => List(world, options),
             "find" => Find(world, given[0], options),
             "path" => FindPath(world, Address(world, given[0]), Address(world, given[1]), options),
@@ -155,7 +156,7 @@ public static class Program
 
     /// <summary>
     /// Puts the real Earth, cut into hexes by dotnet/earth/earth.py, through the generator's land rules and counts it. Each line is a
-    /// hex: 1 for sea or 0, height, temperature (tenths of a degree), rain and 6 neighbours' line numbers from 0. The lands
+    /// hex: 1 for sea or 0, height, temperature (tenths of a degree), rain, 6 neighbours' line numbers from 0, and 1 if it has a river. The lands
     /// go to FILE.lands, for the script to draw.
     /// </summary>
     private static string CountEarth(string file)
@@ -165,7 +166,8 @@ public static class Program
         Land[] lands = WorldMap.LandsFrom(rows.Select(r => r[0] == 1).ToArray(), rows.Select(r => r[1]).ToArray(),
             rows.Select(r => r[2]).ToArray(), rows.Select(r => r[3]).ToArray(), neighbours);
         File.WriteAllLines(file + ".lands", lands.Select(l => ((int)l).ToString()));
-        var census = new Census(lands, neighbours, rows.Select(r => r[2]).ToArray(), rows.Select(r => r[3]).ToArray());
+        var census = new Census(lands, neighbours, rows.Select(r => r[2]).ToArray(), rows.Select(r => r[3]).ToArray(),
+            rows.Select(r => r[1]).ToArray(), rows.Select(r => r[10] == 1).ToArray());
         return census.Compare() + "\nFor Census.Earth: " + string.Join(", ", census.Figures().Select(f => f.Value.ToString("0.0", CultureInfo.InvariantCulture)));
     }
 

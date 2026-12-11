@@ -189,15 +189,20 @@ public class WorldTests
             Assert.True(map.Waters[sim][at] != WaterKind.None || map.Rivers[sim][at] != 0);
         }
         Assert.True(rivers > 0);
-        // Every lone hex high above its neighbours that's wet and warm enough starts a stream, and nothing starts on ice.
-        int[] nb3 = map.Neighbours[sim];
-        var fed = new HashSet<int>(Enumerable.Range(0, down.Length).Where(c => down[c] >= 0).Select(c => down[c]));
+        // Nothing starts on ice, and there are about as many rivers as in an atlas of the Earth, where 15% of hexes have one
+        // both overall and above 1500 m.
+        var fed = new HashSet<int>(down.Where(to => to >= 0));
         for (int c = 0; c < down.Length; c++)
+            if (map.Lands[sim][c] == Land.IceCap) Assert.True(down[c] < 0 || fed.Contains(c), $"a river starts on ice at {c}");
+        if (radius >= 20)
         {
-            if (map.Waters[sim][c] != WaterKind.None) continue;
-            if (map.Lands[sim][c] == Land.IceCap) Assert.True(down[c] < 0 || fed.Contains(c), $"a stream starts on ice at {c}");
-            else if (map.Rains[sim][c] >= 600 && Enumerable.Range(0, 6).All(d => surfaces[c] - surfaces[nb3[c * 6 + d]] >= 900))
-                Assert.True(down[c] >= 0, $"no stream from the summit {c}");
+            double Share(int above)
+            {
+                var land = Enumerable.Range(0, down.Length).Where(c => map.Waters[sim][c] != WaterKind.Ocean && map.Heights[sim][c] >= above).ToArray();
+                return land.Count(c => down[c] >= 0) / (double)land.Length;
+            }
+            Assert.InRange(Share(int.MinValue), 0.11, 0.20);
+            Assert.InRange(Share(1500), 0.06, 0.22);
         }
         // Every river side on every level meets the same side of the hex next door.
         for (int level = 1; level <= WorldMap.Deepest; level++)
@@ -236,7 +241,8 @@ public class WorldTests
             if (zone.Climate == Climate.Dry) Assert.True(rain < 100, $"dry {zone.Middle} gets {rain:0} mm");
             else Assert.True(desert * 4 < land.Length, $"{zone.Climate} {zone.Middle} has {desert} desert of {land.Length}");
         }
-        var figures = new Census(map.Lands[3], map.Neighbours[3], map.Temperatures[3], map.Rains[3]).Figures()
+        var figures = new Census(map.Lands[3], map.Neighbours[3], map.Temperatures[3], map.Rains[3], map.Heights[3],
+            map.Rivers[3].Select(r => r != 0).ToArray()).Figures()
             .ToDictionary(f => f.Name.Trim(), f => f.Value);
         Assert.InRange(figures["Desert, % of the land"], 2, 15); // the Earth has 12, from several dry areas
         Assert.InRange(figures["desert beside ice, %"], 0, 2); // 0

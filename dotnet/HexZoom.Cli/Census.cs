@@ -16,7 +16,7 @@ public sealed class Census
     private static readonly double[] Earth =
     {
         30.0, 4.0, -14.7, -0.9, 14.9, 26.6, 69.0, 224.0, 508.0, 1066.0, 1768.0, 12.2, 4.0, 6.2, 7.6, 0.0, 0.0, 1.2, 10.0, 2.0, 7.6,
-        16.5, 6.3, 4.5, 14.0, 23.5, 5.3, 4.8, 8.6, 135.0, 111.0, 0.6
+        16.5, 6.3, 4.5, 14.0, 23.5, 5.3, 4.8, 8.6, 135.0, 111.0, 0.6, 14.2, 15.1, 11.6, 16.5
     };
 
     private readonly Land[] _lands;
@@ -24,10 +24,14 @@ public sealed class Census
     public int LandCount { get; }
 
     private readonly int[] _warmths, _rains; // of the land, sorted
+    private readonly int[] _heights;
+    private readonly bool[] _rivers; // whether one is shown in each hex
 
-    public Census(Land[] lands, int[] neighbours, int[] temperatures, int[] rains)
+    public Census(Land[] lands, int[] neighbours, int[] temperatures, int[] rains, int[] heights, bool[] rivers)
     {
         _lands = lands;
+        _heights = heights;
+        _rivers = rivers;
         _warmths = temperatures.Where((_, c) => IsLand(lands[c])).OrderBy(t => t).ToArray();
         _rains = rains.Where((_, c) => IsLand(lands[c])).OrderBy(r => r).ToArray();
         _nb = neighbours;
@@ -38,6 +42,14 @@ public sealed class Census
     private static bool IsDesert(Land land) => land is Land.Sand or Land.Dunes;
 
     private double Share(Func<Land, bool> which) => 100.0 * _lands.Count(which) / Math.Max(1, LandCount);
+
+    /// <summary>How much of the land between two heights has a river, leaving out ice.</summary>
+    private double Rivers(int from, int to)
+    {
+        int[] land = Enumerable.Range(0, _lands.Length)
+            .Where(c => IsLand(_lands[c]) && _lands[c] != Land.IceCap && _heights[c] >= from && _heights[c] < to).ToArray();
+        return 100.0 * land.Count(c => _rivers[c]) / Math.Max(1, land.Length);
+    }
 
     private static double At(int[] sorted, int percent) => sorted.Length == 0 ? 0 : sorted[sorted.Length * percent / 100];
 
@@ -152,6 +164,10 @@ public sealed class Census
             ("Lighter patches with deep sea all round", banks.Count),
             ("  of those, dots of 1 to 5 hexes", banks.Count(s => s <= 5)),
             ("  all of them, % of the water", 100.0 * banks.Sum() / water),
+            ("With a river, % of the land that isn't ice", Rivers(int.MinValue, int.MaxValue)),
+            ("  under 500 m", Rivers(int.MinValue, 500)),
+            ("  500 to 1500 m", Rivers(500, 1500)),
+            ("  over 1500 m", Rivers(1500, int.MaxValue)),
         };
     }
 

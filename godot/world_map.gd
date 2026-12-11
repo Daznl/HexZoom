@@ -8,8 +8,9 @@ const SIM_LEVEL := 3
 const DEEPEST := 4
 const RIVER_FLOW := 12000
 const RIVER_SIZES: Array[int] = [0, 12000, 72000, 480000]
-const STREAM_SLOPE := 200
-const STREAM_FLOW := 600
+const STEEP_SLOPE := 500
+const STEEP_FLOW := 2500
+const SOURCE_FLOW := 600
 
 # Water kinds, as in the WaterKind enum
 const OCEAN := 1
@@ -956,12 +957,10 @@ const OPEN := 0
 const HIDDEN := 1
 const DEAD_END := 2
 
-## Streams start with less water the steeper the ground is, and where ice ends. Then they run on to the sea or a lake.
+## About as many rivers as an atlas shows: those with enough water (less on steep ground), each followed up to its source.
 func _run_rivers(height: PackedInt32Array, down: PackedInt32Array, order: PackedInt32Array, through: PackedByteArray) -> void:
 	var fed := PackedByteArray()
 	fed.resize(_n)
-	var melt := PackedByteArray()
-	melt.resize(_n)
 	var top := surfaces[SIM_LEVEL]
 	downstream.fill(-1)
 	for i in range(_n - 1, -1, -1):
@@ -969,17 +968,31 @@ func _run_rivers(height: PackedInt32Array, down: PackedInt32Array, order: Packed
 		var to := down[c]
 		if _ocean[c] or to < 0 or through[c] == DEAD_END or _flow[c] <= 0: continue
 		if not fed[c]:
-			if _icy(_temperature(_warmth[c], top[c]), _rain[c]):
-				melt[to] = 1
-				continue
 			var slope := height[c] - maxi(height[to], 0)
-			var need := RIVER_FLOW if slope <= STREAM_SLOPE else RIVER_FLOW * STREAM_SLOPE * STREAM_SLOPE / (slope * slope)
-			if _flow[c] < (STREAM_FLOW if melt[c] else maxi(need, STREAM_FLOW)): continue
-		fed[to] = 1
-		if through[c] == HIDDEN: continue
-		downstream[c] = to
-		for d in 6:
-			if _nb[c * 6 + d] == to: _down_side[c] = d
+			var need := RIVER_FLOW if slope <= STEEP_SLOPE \
+				else maxi(RIVER_FLOW * STEEP_SLOPE * STEEP_SLOPE / (slope * slope), STEEP_FLOW)
+			if _flow[c] < need or _icy(_temperature(_warmth[c], top[c]), _rain[c]): continue
+		_run(c, down, fed, through)
+	for i in _n:
+		var at := order[i]
+		if downstream[at] < 0: continue
+		while not fed[at]:
+			var best := -1
+			for d in 6:
+				var up := _nb[at * 6 + d]
+				if down[up] == at and not _ocean[up] and (best < 0 or _flow[up] > _flow[best]): best = up
+			if best < 0 or through[best] != OPEN or _flow[best] < SOURCE_FLOW \
+				or _icy(_temperature(_warmth[best], top[best]), _rain[best]): break
+			_run(best, down, fed, through)
+			at = best
+
+
+func _run(c: int, down: PackedInt32Array, fed: PackedByteArray, through: PackedByteArray) -> void:
+	fed[down[c]] = 1
+	if through[c] == HIDDEN: return
+	downstream[c] = down[c]
+	for d in 6:
+		if _nb[c * 6 + d] == down[c]: _down_side[c] = d
 
 
 ## Marks a river running out of one hex through side d into the next, keeping the bigger size on each.

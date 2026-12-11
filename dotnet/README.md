@@ -49,8 +49,8 @@ and neighbours are simple sums.
    added up, and running water (and ice, twice as hard) cuts each hex down towards where it drains, so valleys deepen
    and cut back into the mountains. Mud fills the hollows a little each time. Then deep hollows become lakes: full ones
    overflow into a river, and ones in dry places that the sun empties faster than rivers fill become salt lakes or dry
-   salt flats. Rivers show where enough water gathers: little on steep ground, so streams start high in the mountains, and
-   a lot on the flat. Ice holds its water until it ends, and a stream runs out there.
+   salt flats. Rivers show where enough water gathers (less on steep ground), and each is followed up to its source or the
+   edge of the ice, so there are about as many as in an atlas of the Earth.
 6. **Land** comes from all of that: sea depth, ice where it's very cold, peaks and mountains by height and steepness,
    tundra, hills and highlands, then deserts, steppe, swamps, jungle, forest or lowland by how wet the ground is for its
    warmth, with flood plains along big rivers and beaches on warm coasts.

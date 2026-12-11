@@ -8,8 +8,10 @@ Earth's figures for Census.Earth, and draws FOLDER/earth.png in the colours of `
 dotnet/HexZoom.Net.sln built in Release. Run it after changing Classify in WorldMap.cs, and copy the figures into Census.cs.
 
 Heights: ETOPO, from NOAA. Warmth and rain: WorldClim 2.1 averages for 1970-2000. Both at 10 minutes of arc.
+Rivers: Natural Earth, the ones an atlas shows at 1:50 million.
 """
 import io
+import json
 import pathlib
 import subprocess
 import sys
@@ -22,6 +24,7 @@ from PIL import Image
 HEXZOOM = pathlib.Path(__file__).resolve().parents[1] / "HexZoom.Cli/bin/Release/net9.0/hexzoom.exe"
 CLIMATE = "https://geodata.ucdavis.edu/climate/worldclim/2_1/base/wc2.1_10m_bio.zip"
 HEIGHT = "https://coastwatch.pfeg.noaa.gov/erddap/griddap/etopo180.csv?altitude%5B(-90):10:(90)%5D%5B(-180):10:(180)%5D"
+RIVERS = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_rivers_lake_centerlines.geojson"
 HEXES = 136759  # level 3 of a radius 30 world
 ROWS, COLUMNS = 1080, 2160
 DIRECTIONS = ((1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1))  # as in HexDirection
@@ -34,7 +37,7 @@ COLOURS = np.array([(0x18, 0x30, 0x4f), (0x3b, 0x75, 0xa3), (0x49, 0xad, 0xa6), 
 
 def load(folder):
     """Height, warmth and rain, north first. Warmth and rain are only known on land."""
-    for name, url in (("bio.zip", CLIMATE), ("etopo.csv", HEIGHT)):
+    for name, url in (("bio.zip", CLIMATE), ("etopo.csv", HEIGHT), ("rivers.geojson", RIVERS)):
         if not (folder / name).exists():
             print("downloading", url)
             urllib.request.urlretrieve(url, folder / name)
@@ -43,6 +46,26 @@ def load(folder):
     height = np.loadtxt(folder / "etopo.csv", delimiter=",", skiprows=2, usecols=2, dtype="f4")
     height = height.reshape(ROWS + 1, COLUMNS + 1)[::-1][:ROWS, :COLUMNS]
     return height, np.where(warmth < -1000, np.nan, warmth), np.where(rain < 0, np.nan, rain)
+
+
+def river_spots(folder):
+    """Spots every few km along every river, as degrees east and north."""
+    spots = []
+    for river in json.loads((folder / "rivers.geojson").read_text(encoding="utf-8"))["features"]:
+        shape = river["geometry"]
+        for line in [shape["coordinates"]] if shape["type"] == "LineString" else shape["coordinates"]:
+            line = np.array(line, float)[:, :2]
+            for a, b in zip(line[:-1], line[1:]):
+                spots.append(a + (b - a) * np.linspace(0, 1, int(np.hypot(*(b - a)) / 0.05) + 2)[:, None])
+    return np.concatenate(spots).T
+
+
+def mollweide(east, north, ball):
+    """Where a spot is on the Mollweide projection, which keeps areas true. In radians."""
+    theta = north.copy()
+    for _ in range(60):
+        theta -= (2 * theta + np.sin(2 * theta) - np.pi * np.sin(north)) / np.maximum(2 + 2 * np.cos(2 * theta), 1e-9)
+    return 2 * 2 ** 0.5 / np.pi * ball * east * np.cos(theta), 2 ** 0.5 * ball * np.sin(theta)
 
 
 def key_at(x, y):
@@ -63,15 +86,11 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     height, warmth, rain = load(folder)
 
-    # The Mollweide projection, which keeps areas true.
     north = np.radians(90 - (np.arange(ROWS) + 0.5) / 6)
     east = np.radians(-180 + (np.arange(COLUMNS) + 0.5) / 6)
-    theta = north.copy()
-    for _ in range(60):
-        theta -= (2 * theta + np.sin(2 * theta) - np.pi * np.sin(north)) / np.maximum(2 + 2 * np.cos(2 * theta), 1e-9)
     ball = (3 ** 0.5 / 2 * HEXES / (4 * np.pi)) ** 0.5  # the planet's radius in hexes
-    x = 2 * 2 ** 0.5 / np.pi * ball * east[None, :] * np.cos(theta)[:, None]
-    y = 2 ** 0.5 * ball * np.sin(theta)[:, None] * np.ones((1, COLUMNS))
+    x, y = mollweide(east[None, :], north[:, None], ball)
+    y = y * np.ones((1, COLUMNS))
     weight = (np.cos(north)[:, None] * np.ones((1, COLUMNS))).ravel()
     keys, inside = np.unique(key_at(x, y).ravel(), return_inverse=True)
     inside = inside.ravel()
@@ -87,7 +106,9 @@ def main():
     ground = np.where(sea, np.minimum(np.nan_to_num(mean(height, ~known), nan=-100), -1), np.maximum(mean(height, known), 1))
     place = {k: i for i, k in enumerate(keys)}
     neighbours = np.array([[place.get(k + dr * 4096 + dq, i) for dq, dr in DIRECTIONS] for i, k in enumerate(keys)])
-    table = np.column_stack([sea, ground, np.where(sea, 150, mean(warmth, known) * 10), np.where(sea, 0, mean(rain, known)), neighbours])
+    river = np.isin(keys, key_at(*mollweide(*np.radians(river_spots(folder)), ball)))
+    table = np.column_stack([sea, ground, np.where(sea, 150, mean(warmth, known) * 10), np.where(sea, 0, mean(rain, known)), neighbours,
+                             river])
     np.savetxt(folder / "earth.tsv", table.astype(int), fmt="%d", delimiter="\t")
     print(subprocess.run([str(HEXZOOM), "compare", "--earth", str(folder / "earth.tsv")], capture_output=True, text=True, check=True).stdout)
 
