@@ -165,6 +165,7 @@ namespace HexZoom
         private const int RainScale = 160; // millimetres a year for every 100 of water fallen
         private const int Push = 170; // how hard a zone's air blows out or in, when the prevailing wind is 100
         private const int SinkingRain = 200; // how much of the usual rain falls where air sinks, per thousand
+        private const int Fronts = 90; // water that storm fronts bring each round where it's mild, whichever way the wind blows
         private const int RisingRain = 200; // how much more of the air's water falls where it rises, per thousand
         private const int Breathed = 750, RisingBreathed = 100; // how much of the rain plants and lakes give back to the air, per thousand
 
@@ -618,6 +619,7 @@ namespace HexZoom
             var warmest = new long[n2];
             var sinking = new int[n2];
             var rising = new int[n2];
+            var mild = new int[n2];
             var blowX = new int[n2];
             var blowY = new int[n2];
             const long open = 1000000000L / OpenDistance;
@@ -629,18 +631,18 @@ namespace HexZoom
                 var (away, xs, ys) = Away(zone.Middle * 7);
                 int warmthHere = ZoneWarmth[(int)zone.Climate];
                 bool dry = zone.Climate == Climate.Dry, wet = zone.Climate == Climate.Wet;
-                int[] strength = dry ? sinking : rising;
+                int[] strength = dry ? sinking : wet ? rising : mild;
                 for (int x = 0; x < n2; x++)
                 {
                     long weight = 1000000000L / (ZoneCore * 3 + away[x]);
                     pull[x] += weight;
                     warmest[x] += weight * warmthHere;
-                    if (!dry && !wet) continue;
+                    if (zone.Climate == Climate.Cold) continue;
                     int far = away[x] * (1000 + Math.Clamp(ragged[x], -400, 400)) / 1000;
                     if (far >= ZoneReach) continue;
                     int felt = far <= ZoneCore ? 1000 : 1000 * (ZoneReach - far) / (ZoneReach - ZoneCore);
                     strength[x] = Math.Max(strength[x], felt);
-                    if (away[x] == 0) continue;
+                    if (away[x] == 0 || (!dry && !wet)) continue;
                     int length = Math.Max(1, Isqrt(away[x] * 100)), sign = dry ? 1 : -1; // in tenths of a hex
                     blowX[x] += sign * Push * felt / 1000 * xs[x] * 5 / length; // xs counts half hexes, ys rows 0.87 apart
                     blowY[x] += sign * Push * felt / 1000 * ys[x] * 87 / 10 / length;
@@ -699,7 +701,8 @@ namespace HexZoom
                     int share = Math.Min(500, 120 + climb * 1000 / 2500 + (heat[x] < 0 ? 80 : 0) + RisingRain * rising[x] / 1000);
                     share = share * (1000 - (1000 - SinkingRain) * sinking[x] / 1000) / 1000;
                     int rain = inflow * share / 1000;
-                    next[x] = inflow - rain + rain * (Breathed + RisingBreathed * rising[x] / 1000) / 1000; // plants and lakes give some back
+                    // Plants and lakes give some back, and fronts bring some behind mountains too.
+                    next[x] = inflow - rain + rain * (Breathed + RisingBreathed * rising[x] / 1000) / 1000 + Fronts * mild[x] / 1000;
                     fallen[x] = rain;
                     if (sea[x]) next[x] = Math.Min(holds, inflow + 300 + 3 * Math.Max(heat[x], 0));
                 }
@@ -723,8 +726,7 @@ namespace HexZoom
         /// <summary>
         /// Puts a zone at the middle of each continent: the level 1 hex with the most of its land in and around it, unless
         /// another zone is close by. Going by so much land at once, a lake or a valley hardly moves it. One zone, chosen by the
-        /// dice, is cold. The furthest from it are hot, turn about dry and wet, and those between are mild, so warmth changes
-        /// gradually across the planet.
+        /// dice, is cold. The two furthest from it are hot, one dry and one wet, and all the rest are mild.
         /// </summary>
         private void PlaceZones(int[] height)
         {
@@ -750,10 +752,11 @@ namespace HexZoom
             int[] fromCold = aways[_dice.Below(Zones.Count)];
             Zones.Sort((a, b) => fromCold[a.Middle * 7] != fromCold[b.Middle * 7]
                 ? fromCold[a.Middle * 7].CompareTo(fromCold[b.Middle * 7]) : a.Middle.CompareTo(b.Middle));
-            int cold = Zones.Count == 1 ? 0 : 1 + Zones.Count / 7, hot = Zones.Count / 2, first = _dice.Below(2);
-            for (int i = 0; i < Zones.Count; i++)
-                Zones[i].Climate = i < cold ? Climate.Cold : i < Zones.Count - hot ? Climate.Mild
-                    : (Zones.Count - 1 - i + first) % 2 == 0 ? Climate.Wet : Climate.Dry;
+            // One cold, one dry and one wet zone, or as many of those as there's room for. A lone zone is mild.
+            int last = Zones.Count - 1, dry = last - 1 + _dice.Below(2);
+            for (int i = 0; i <= last; i++)
+                Zones[i].Climate = last == 0 ? Climate.Mild : i == 0 ? Climate.Cold : i == dry ? Climate.Dry
+                    : i >= last - 1 ? Climate.Wet : Climate.Mild;
         }
 
         /// <summary>

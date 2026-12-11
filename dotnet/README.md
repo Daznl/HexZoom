@@ -41,8 +41,8 @@ and neighbours are simple sums.
    crumple; salt and copper in rifts; coal and oil in low basins and under shallow seas; iron, gold and diamonds in old
    continent hearts; salt on dry lake beds.
 4. **Weather.** Warm and cold regions (there are no poles), 6.5 degrees colder per kilometre up. The wind blows mostly one
-   way per world. Each landmass has a climate zone at its middle, 7 level 1 hexes across, that's cold, mild, dry (hot air
-   sinks and blows out) or wet (hot air rises and draws sea air in), and fades into its neighbours. The wind picks up water over warm sea and drops it as rain or snow, most where it climbs, so mountains have a
+   way per world. Each landmass has a climate zone at its middle, 7 level 1 hexes across, that's cold, dry (hot air
+   sinks and blows out) or wet (hot air rises and draws sea air in): one of each, and the rest mild. It fades into its neighbours. The wind picks up water over warm sea and drops it as rain or snow, most where it climbs, so mountains have a
    wet side and a dry rain shadow.
 5. **Rivers.** Six times over: every hex drains downhill (hollows fill to their rim and spill), the rain upstream is
    added up, and running water (and ice, twice as hard) cuts each hex down towards where it drains, so valleys deepen

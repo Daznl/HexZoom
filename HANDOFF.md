@@ -43,7 +43,9 @@ deserts everywhere, and to **always compare with the real Earth**.
   hollows below sea level got no rain and silted up into dunes, which put desert specks in jungles; land was 1.7 times too
   wet and 6 C too cold; cold air carried as much water as warm, so cold lands were buried in ice; the land rules made
   Siberia an ice sheet.
-- Still unlike the Earth: about twice the grassland, too few hills and swamps, a little more ice on some seeds.
+- The owner then asked for one dry, one cold and one wet zone and the rest normal. So worlds have less desert (4-8 % of the
+  land against 12) and often less ice than the Earth **on purpose**: don't tune that away to match `compare`.
+- Still unlike the Earth: about twice the grassland, too few hills and swamps.
 - Loading takes ~9 s in Godot at radius 30 (3.8 s at 20). Saving the generated world to a cache file would fix it.
 - The owner liked it, but saw "a giant canyon" of sea cutting continents in half: **rifts**. The rift profile sank the whole
   plate edge ~1 km in a straight trench 4 hexes wide, so the sea ran in from end to end. Now (`RiftLift`) a rift is a broad
@@ -211,16 +213,17 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
    design): the level 1 hex with the most of each continent's land in and round it (land
    counted per level 1 hex, blurred 8 times) is the middle of a zone; the zone is that and the 6 round it. It used to be the
    spot furthest from the sea, but then closing one channel sent climates to other continents. A middle within ~7 level 1
-   hexes of an earlier continent's is skipped. The dice pick one zone to be cold (and with 7 or more zones, the nearest to
-   it is too); the half furthest from it are hot, turn about dry and wet; those between are mild. So warmth changes gradually across the planet, with no poles.
+   hexes of an earlier continent's is skipped. The dice pick one zone to be cold; of the two furthest
+   from it one is dry and one wet; **all the rest are mild** (the owner's choice: exactly one each of cold, dry and wet).
    `Away` gives true squared distances on level 2, the short way round.
    - Warmth at sea level is every zone's `ZoneWarmth` averaged by 1 / squared distance, plus noise; 6.5 C colder per km up.
    - A dry zone's air sinks and blows outwards, so sea air can't get in and little rain falls; a wet one's rises and draws air
-     in. That bends the world's prevailing wind out to about 7 level 1 hexes (`ZoneReach`).
+     in. That bends the world's prevailing wind out to about 7 level 1 hexes (`ZoneReach`). A mild zone gets storm
+     fronts (`Fronts`), a little water whichever way the wind blows, so there are no big rain-shadow deserts there.
    - On level 2, 48 rounds of wind carrying water: sea adds water (more when warm), up to what air of that warmth can hold
      (`holds`), land rains 12 % plus more the more the air climbs, giving back 75 %. The year's rain is blurred twice, then goes
      down to level 3, more where the ground climbs into the wind. Land below sea level gets rain too (it silts up later).
-   So deserts are in the dry zones, plus small ones in the rain shadow of ranges. `hexzoom info` lists the zones.
+   So each world has one big desert, plus small ones in the rain shadow of ranges. `hexzoom info` lists the zones.
 7. **Erosion**, 6 passes (`Drain`, `Gather`, `Erode`): priority flood from the ocean with a bucket queue (first in,
    first out within a height, which both versions must keep: last in, first out made rivers zigzag across flat silted
    basins), add up rain downstream, lower each hex towards its

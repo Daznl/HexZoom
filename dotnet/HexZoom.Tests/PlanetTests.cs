@@ -211,7 +211,8 @@ public class WorldTests
         Planet planet = world.Planet;
         PlanetCell Middle(Zone zone) => planet.Find(new HexAddress(zone.Middle))!.Value;
         Assert.True(map.Zones.Count >= 5);
-        foreach (Climate climate in Enum.GetValues<Climate>()) Assert.Contains(map.Zones, z => z.Climate == climate);
+        // One each of these, and the rest have ordinary weather.
+        foreach (Climate climate in new[] { Climate.Cold, Climate.Dry, Climate.Wet }) Assert.Single(map.Zones, z => z.Climate == climate);
         foreach (Zone zone in map.Zones)
         {
             // The 7 hexes of a zone never touch another zone's.
@@ -223,14 +224,13 @@ public class WorldTests
             int desert = land.Count(c => map.Lands[3][c] is Land.Sand or Land.Dunes);
             double rain = land.Average(c => map.Rains[3][c]);
             if (zone.Climate == Climate.Dry) Assert.True(rain < 100, $"dry {zone.Middle} gets {rain:0} mm");
-            // A mild zone can have a desert in the rain shadow of a range, as Patagonia does.
-            else if (zone.Climate != Climate.Mild) Assert.True(desert * 4 < land.Length, $"{zone.Climate} {zone.Middle} has {desert} desert of {land.Length}");
+            else Assert.True(desert * 4 < land.Length, $"{zone.Climate} {zone.Middle} has {desert} desert of {land.Length}");
         }
         var figures = new Census(map.Lands[3], map.Neighbours[3], map.Temperatures[3], map.Rains[3]).Figures()
             .ToDictionary(f => f.Name.Trim(), f => f.Value);
-        Assert.InRange(figures["Desert, % of the land"], 4, 20); // the Earth has 12
+        Assert.InRange(figures["Desert, % of the land"], 2, 15); // the Earth has 12, from several dry areas
         Assert.InRange(figures["desert beside ice, %"], 0, 2); // 0
-        Assert.InRange(figures["desert beside forest or jungle, %"], 0, 6); // 1
+        Assert.InRange(figures["desert beside forest or jungle, %"], 0, 8); // 1
     }
 
     [Fact]

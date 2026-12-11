@@ -109,6 +109,7 @@ const OPEN_DISTANCE := 2500
 const RAIN_SCALE := 160 # millimetres a year for every 100 of water fallen
 const PUSH := 170 # how hard a zone's air blows out or in, when the prevailing wind is 100
 const SINKING_RAIN := 200 # how much of the usual rain falls where air sinks, per thousand
+const FRONTS := 90 # water that storm fronts bring each round where it's mild, whichever way the wind blows
 const RISING_RAIN := 200 # how much more of the air's water falls where it rises, per thousand
 const BREATHED := 750 # how much of the rain plants and lakes give back to the air, per thousand
 const RISING_BREATHED := 100
@@ -527,6 +528,8 @@ func _make_weather(height: PackedInt32Array) -> void:
 	sinking.resize(n2)
 	var rising := PackedInt32Array()
 	rising.resize(n2)
+	var mild := PackedInt32Array()
+	mild.resize(n2)
 	var blow_x := PackedInt32Array()
 	blow_x.resize(n2)
 	var blow_y := PackedInt32Array()
@@ -543,19 +546,20 @@ func _make_weather(height: PackedInt32Array) -> void:
 		var climate: int = zone["climate"]
 		var warmth_here := ZONE_WARMTH[climate]
 		var dry := climate == DRY
-		var strong := dry or climate == WET
+		var wet_zone := climate == WET
 		var way := PUSH if dry else -PUSH
 		for x in n2:
 			var weight := 1000000000 / (ZONE_CORE * 3 + away[x])
 			pull[x] += weight
 			warmest[x] += weight * warmth_here
-			if not strong: continue
+			if climate == COLD: continue
 			var far := away[x] * (1000 + clampi(ragged[x], -400, 400)) / 1000
 			if far >= ZONE_REACH: continue
 			var felt := 1000 if far <= ZONE_CORE else 1000 * (ZONE_REACH - far) / (ZONE_REACH - ZONE_CORE)
 			if dry: sinking[x] = maxi(sinking[x], felt)
-			else: rising[x] = maxi(rising[x], felt)
-			if away[x] == 0: continue
+			elif wet_zone: rising[x] = maxi(rising[x], felt)
+			else: mild[x] = maxi(mild[x], felt)
+			if away[x] == 0 or not (dry or wet_zone): continue
 			var length := maxi(1, _isqrt(away[x] * 100)) # in tenths of a hex
 			blow_x[x] += way * felt / 1000 * xs[x] * 5 / length
 			blow_y[x] += way * felt / 1000 * ys[x] * 87 / 10 / length
@@ -625,7 +629,7 @@ func _make_weather(height: PackedInt32Array) -> void:
 			var rain := inflow * shares[x] / 1000
 			fallen[x] = rain
 			if sea[x]: next[x] = mini(holds[x], inflow + 300 + 3 * maxi(heat[x], 0))
-			else: next[x] = inflow - rain + rain * breathed[x] / 1000
+			else: next[x] = inflow - rain + rain * breathed[x] / 1000 + FRONTS * mild[x] / 1000
 		var swap := water
 		water = next
 		next = swap
@@ -672,11 +676,10 @@ func _place_zones(height: PackedInt32Array) -> void:
 	chosen.sort_custom(func(a: int, b: int) -> bool:
 		return from_cold[a * 7] < from_cold[b * 7] if from_cold[a * 7] != from_cold[b * 7] else a < b)
 	var count := chosen.size()
-	var cold := 0 if count == 1 else 1 + count / 7
-	var hot := count / 2
-	var first := _below(2)
+	var last := count - 1
+	var dry := last - 1 + _below(2)
 	for i in count:
-		var climate := COLD if i < cold else MILD if i < count - hot else WET if (count - 1 - i + first) % 2 == 0 else DRY
+		var climate := MILD if last == 0 else COLD if i == 0 else DRY if i == dry else WET if i >= last - 1 else MILD
 		zones.append({"climate": climate, "middle": chosen[i]})
 
 
