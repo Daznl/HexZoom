@@ -54,15 +54,19 @@ and neighbours are simple sums.
    overflow into a river, and ones in dry places that the sun empties faster than rivers fill become salt lakes or dry
    salt flats. Rivers show where enough water gathers (less on steep ground), and each is followed up to its source or the
    edge of the ice, so there are about as many as in an atlas of the Earth.
-6. **Land** comes from all of that: sea depth, ice where it's very cold, peaks and mountains by height and steepness,
+6. **Coasts.** Waves grow as they cross open water, so they're strong where the wind has a long run over the sea and weak in bays
+   and behind islands. They cut away soft low shores quickly, and hard or high ones slowly, which end in cliffs. They close in on
+   land that sticks out, so headlands and small islands wear most. The rock they break up and the mud from rivers become sand, which they carry
+   along the shore until the water is calmer: that's where the beaches are. Calm sandy shallows silt up into new land.
+7. **Land** comes from all of that: sea depth, ice where it's very cold, peaks and mountains by height and steepness,
    tundra, hills and highlands, then deserts, steppe, swamps, jungle, forest or lowland by how wet the ground is for its
-   warmth, with flood plains along big rivers and beaches on warm coasts.
+   warmth, with flood plains along big rivers and sand where the waves have piled up plenty.
 
 Level 4 leans each hex towards the level 3 neighbour it faces, with bumps as rough as the ground, and runs rivers
 through the small hexes between level 3 hexes. There each river has cut its bed down to an even slope, so it runs in a gorge
 where it leaves a plateau or crosses a range, and hardly cuts at all on a plain. Levels 1 and 2 show the commonest land inside, average heights, the best
 resource, and only the bigger rivers. `hexzoom info` sums the world up; `look` gives a hex's height, weather, river and
-resource; `render --show height` draws the height map with its rivers. It takes about a second for radius 30.
+resource; `render --show height` draws the height map with its rivers, and `--show waves` the waves, beaches (yellow) and cliffs (red-brown). It takes about a second for radius 30.
 `compare` counts the world beside the real Earth (see `earth/earth.py`): how much is desert, ice or forest, what lies next to what,
 and how much is plain, plateau, hills or mountains.
 

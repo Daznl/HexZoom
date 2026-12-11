@@ -17,7 +17,9 @@ public sealed class Census
     {
         30.0, 4.0, -14.7, -0.9, 14.9, 26.6, 69.0, 224.0, 508.0, 1066.0, 1768.0, 12.2, 4.0, 6.2, 7.6, 0.0, 0.0, 1.2, 10.0, 2.0, 7.6,
         16.5, 6.3, 4.5, 14.0, 23.5, 5.3, 4.8, 8.6, 135.0, 111.0, 0.6, 14.2, 15.1, 11.6, 16.5, 364.0, 1402.0, 32.8, 11.4,
-        3.4, 30.0, 11.5
+        3.4, 30.0, 11.5,
+        // Not from earth.py, whose hexes are too big to see a beach: Luijendijk 2018 (satellite pictures) and Young & Carilli 2019.
+        31.0, 52.0
     };
 
     private readonly Land[] _lands;
@@ -27,9 +29,46 @@ public sealed class Census
     private readonly int[] _warmths, _rains; // of the land, sorted
     private readonly int[] _heights; // of the surface: the sea counts as 0
     private readonly bool[] _rivers; // whether one is shown in each hex
+    private readonly (double Beaches, double Cliffs)? _coast; // how much of the coast has them, as percentages
 
-    public Census(Land[] lands, int[] neighbours, int[] temperatures, int[] rains, int[] heights, bool[] rivers)
+    /// <summary>
+    /// Counts a made-up world. The Earth's figures know nothing of beaches, so here a hex the waves have covered with sand counts as the
+    /// low land it would be without it, not as desert.
+    /// </summary>
+    public static Census Of(WorldMap map)
     {
+        const int L = WorldMap.SimLevel;
+        Land[] lands = map.Lands[L].Select((land, c) => land == Land.Sand && (map.Shores[L][c] & 3) == 2
+            && !WorldMap.IsDesert(map.Temperatures[L][c], map.Rains[L][c]) ? Land.LowLand : land).ToArray();
+        return new Census(lands, map.Neighbours[L], map.Temperatures[L], map.Rains[L], map.Surfaces[L],
+            map.Rivers[L].Select(r => r != 0).ToArray(), Coast(map));
+    }
+
+    /// <summary>How much of the line between land and sea has a beach, leaving out ice, and how much has a cliff. They can have both.</summary>
+    private static (double Beaches, double Cliffs) Coast(WorldMap map)
+    {
+        const int L = WorldMap.Deepest;
+        int all = 0, ice = 0, beaches = 0, cliffs = 0;
+        for (int c = 0; c < map.Lands[L].Length; c++)
+        {
+            if (map.Waters[L][c] is WaterKind.Ocean or WaterKind.Lake) continue;
+            for (int d = 0; d < 6; d++)
+            {
+                int sea = map.Neighbours[L][c * 6 + d];
+                if (map.Waters[L][sea] != WaterKind.Ocean) continue;
+                all++;
+                if ((map.Shores[L][c] & 16) != 0) cliffs++;
+                if (map.Lands[L][c] == Land.IceCap) ice++;
+                else if ((map.Shores[L][sea] & 3) != 0) beaches++;
+            }
+        }
+        return (100.0 * beaches / Math.Max(1, all - ice), 100.0 * cliffs / Math.Max(1, all));
+    }
+
+    public Census(Land[] lands, int[] neighbours, int[] temperatures, int[] rains, int[] heights, bool[] rivers,
+        (double Beaches, double Cliffs)? coast = null)
+    {
+        _coast = coast;
         _lands = lands;
         _heights = heights.Select(h => Math.Max(h, 0)).ToArray();
         _rivers = rivers;
@@ -153,7 +192,7 @@ public sealed class Census
         var (ground, relief) = Relief();
         int[] tall = ground.Select(c => _heights[c]).OrderBy(h => h).ToArray();
         double Ground(Func<int, bool> which) => 100.0 * ground.Count(which) / Math.Max(1, ground.Length);
-        return new List<(string, double)>
+        var figures = new List<(string, double)>
         {
             ("Land, % of the planet", 100.0 * LandCount / _lands.Length),
             ("Landmasses bigger than 1% of the planet", masses.Count(s => s * 100 >= _lands.Length)),
@@ -199,6 +238,12 @@ public sealed class Census
             ("Hilly: 300 to 900 m of relief, %", Ground(c => relief[c] >= 300 && relief[c] < 900)),
             ("Mountainous: over 900 m of relief, %", Ground(c => relief[c] >= 900)),
         };
+        if (_coast is { } coast)
+        {
+            figures.Add(("Beaches, % of the coast that isn't ice", coast.Beaches));
+            figures.Add(("Cliffs, % of the coast", coast.Cliffs));
+        }
+        return figures;
     }
 
     /// <summary>The figures beside the Earth's.</summary>

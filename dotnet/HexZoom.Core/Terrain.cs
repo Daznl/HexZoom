@@ -38,8 +38,15 @@ namespace HexZoom
         /// <summary>0 a stream, 1 a river, 2 a big river, 3 a great river. Only means something if RiverSides isn't 0.</summary>
         public int RiverSize { get; }
         public Resource Resource { get; }
+        /// <summary>What the waves do here: see WorldMap.Shores.</summary>
+        public int Shore { get; }
+        /// <summary>How much sand lies on the shore: 0 none, 1 a beach, 2 plenty.</summary>
+        public int Sand => Shore & 3;
+        /// <summary>How strong the waves are on the sea or the shore, 0 to 3.</summary>
+        public int Waves => Shore >> 2 & 3;
+        public bool Cliff => (Shore & 16) != 0;
 
-        public Ground(int height, int surface, WaterKind water, int temperature, int rain, int river, Resource resource)
+        public Ground(int height, int surface, WaterKind water, int temperature, int rain, int river, Resource resource, int shore)
         {
             Height = height;
             Surface = surface;
@@ -49,6 +56,7 @@ namespace HexZoom
             RiverSides = river & 63;
             RiverSize = river >> 6;
             Resource = resource;
+            Shore = shore;
         }
     }
 
@@ -177,7 +185,7 @@ namespace HexZoom
             bool wet = shown <= Land.ShallowWater;
             int surface = wet ? ground.Surface : Math.Clamp(ground.Surface, low, high);
             return new Ground(wet ? surface - low : surface, surface, wet ? WaterKind.Lake : WaterKind.None, ground.Temperature,
-                ground.Rain, (byte)(ground.RiverSides | ground.RiverSize << 6), ground.Resource);
+                ground.Rain, (byte)(ground.RiverSides | ground.RiverSize << 6), ground.Resource, ground.Shore);
         }
 
         public static IReadOnlyList<(Land Land, int Weight)> Options(Biome biome, Altitude altitude, HighLow highLow) =>

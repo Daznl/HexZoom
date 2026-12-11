@@ -21,13 +21,13 @@ public static class Program
           at    <east> <north> [--level 4]      look at whatever is that many level 1 hexes from the middle
           map   [--level 2] [--show land|id|region]       text map of the planet
           map   <address> [--radius 5] [--show land|id|region]   text map around a hex
-          list  [--level 1]                     every hex: how far east and north, land, height, river sides, resource
+          list  [--level 1]                     every hex: how far east and north, land, height, river sides, shore, resource
           compare                               count the land and climate beside the real Earth's figures
           find  <land|biome|resource|name> [--near address] [--level N] [--limit 5]
           path  <from> <to> [--by walk|sail|fly]
           set   <address> key=value ...         keys: biome altitude highlow land name note ("key=" clears one)
           clear <address>                       remove every edit on that hex
-          render --out map.png [--level N] [--size 1200] [--show land|height|warmth|rain]    the whole planet, laid out flat
+          render --out map.png [--level N] [--size 1200] [--show land|height|warmth|rain|waves]    the whole planet, laid out flat
           render <address> --out map.png [--level N] [--radius N]               the ball, or N hexes around an address
 
         Opposite edges of the map are joined, so going far enough any way brings you back.
@@ -97,9 +97,7 @@ public static class Program
             "look" => Look(world, Address(world, given[0])),
             "at" => Look(world, At(world, given[0], given[1], options)),
             "map" => given.Count == 1 ? MapAround(world, Address(world, given[0]), options) : MapPlanet(world, options),
-            "compare" => new Census(world.Map.Lands[WorldMap.SimLevel], world.Map.Neighbours[WorldMap.SimLevel],
-                world.Map.Temperatures[WorldMap.SimLevel], world.Map.Rains[WorldMap.SimLevel], world.Map.Surfaces[WorldMap.SimLevel],
-                world.Map.Rivers[WorldMap.SimLevel].Select(r => r != 0).ToArray()).Compare(),
+            "compare" => Census.Of(world.Map).Compare(),
             "list" => List(world, options),
             "find" => Find(world, given[0], options),
             "path" => FindPath(world, Address(world, given[0]), Address(world, given[1]), options),
@@ -282,7 +280,7 @@ public static class Program
             Complex spot = world.Planet.Position(cell);
             Ground ground = world.GroundAt(level, world.Planet.NumberOf(cell), lands[world.Planet.NumberOf(cell)]);
             int river = ground.RiverSides == 0 ? 0 : ground.RiverSides | ground.RiverSize << 6;
-            text.AppendLine($"{address}\t{spot.Real:0.000}\t{spot.Imaginary:0.000}\t{lands[world.Planet.NumberOf(cell)]}\t{ground.Surface}\t{river}\t{ground.Resource}{Name(world, address)}");
+            text.AppendLine($"{address}\t{spot.Real:0.000}\t{spot.Imaginary:0.000}\t{lands[world.Planet.NumberOf(cell)]}\t{ground.Surface}\t{river}\t{ground.Shore}\t{ground.Resource}{Name(world, address)}");
         }
         return text.ToString();
     }
@@ -382,7 +380,7 @@ public static class Program
         int level = Number(options, "level", Math.Max(at?.Level ?? 1, Math.Min(4, world.Levels)), at?.Level ?? 1, world.Levels);
         int size = Number(options, "size", at == null ? 1200 : 900, 64, 4000);
         string show = options.GetValueOrDefault("show", "land");
-        if (show is not ("land" or "height" or "warmth" or "rain")) throw new UsageException("--show must be land, height, warmth or rain.");
+        if (show is not ("land" or "height" or "warmth" or "rain" or "waves")) throw new UsageException("--show must be land, height, warmth, rain or waves.");
         if (at == null) File.WriteAllBytes(path, PngMap.Flat(world, level, size, show));
         else
         {
@@ -434,6 +432,12 @@ public static class Program
             var sides = Enumerable.Range(0, 6).Where(d => (ground.RiverSides & 1 << d) != 0)
                 .Select(d => Compass(planet, cell, new PlanetCell(level, cell.Hex.Neighbor((HexDirection)d))));
             text.Append($" {sizes[ground.RiverSize]} runs through it, out of its {string.Join(" and ", sides)} side{(ground.RiverSides is 1 or 2 or 4 or 8 or 16 or 32 ? "" : "s")}.");
+        }
+        if (ground.Shore != 0)
+        {
+            string waves = new[] { "Calm water", "Small waves", "Big waves", "Huge waves" }[ground.Waves];
+            string sand = new[] { "", ", a sandy beach", ", sand piled up along the shore" }[ground.Sand];
+            text.Append($" {waves}{(ground.Cliff ? ", a cliff" : "")}{sand}.");
         }
         if (ground.Resource != Resource.None) text.Append(level < WorldMap.SimLevel ? $" Best resource inside: {ground.Resource}." : level == WorldMap.SimLevel ? $" Resource somewhere inside: {ground.Resource}." : $" Resource: {ground.Resource}.");
         return text.ToString();

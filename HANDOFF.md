@@ -1,9 +1,9 @@
-# Handoff: Hex Zoom, gorges
+# Handoff: Hex Zoom, coasts
 
 **Written:** 2026-12-11, by Claude (Opus 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
-**Branch:** `level4-gorges`. The owner approved this stage ("great, looks good"), so `main` was fast-forwarded to it and pushed. Per
-the owner's rules, `main` only gets finished stages; start the next on a new branch from `main`.
+**Branch:** `wave-coasts`, from `main`, not pushed. The stage isn't finished (section 0). Per the owner's rules, `main` only gets finished
+stages: when they approve it, fast-forward `main` to it and push.
 **Engines:** Godot 4.6.3 standard build at `C:\Tools\Godot`, .NET 9 SDK. Python is `py` on this PC (`python` is the
 Microsoft Store stub).
 
@@ -32,7 +32,29 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where things are
 
-**Nothing is half done.** Everything is approved and on `main`.
+**Half done: coasts, on the branch `wave-coasts`** (2026-12-11). `main` has everything up to the gorges, all approved. The owner asked
+for "nicer beaches using some sort of wave effect ... a wave map generation stage ... that does weathering and also creates beaches and cliffs
+just like the real world", and approved a plan in two steps:
+
+- **Step 1, built, waiting for the owner to judge the pictures:** the generator (next section).
+- **Step 2, not started:** drawing it in `hex_map.gdshader`. A curved strip of sand along the sea side of shores whose `Shores` byte says
+  sand (at the foot of the cliff if there's one), moving lines of foam rolling in, bigger where the waves are, white against cliffs,
+  fading out when zoomed out; even turquoise that darkens with depth; and a ShallowWater picture without the sand painted in one corner.
+  Plan: put the shore bits in the 4 spare bits of `extraN`'s resource byte, or make it RGBA8 (14 of 16 samplers are used). Measure frame times (5-8 ms now).
+
+### Coasts, step 1 (not approved yet)
+
+- `WearCoasts` / `_wear_coasts` was replaced, in the same place in the water phase (section 5, step 7), and `ShapeShores` shapes level 4. `Shores` holds
+  sand, waves and cliffs for levels 3 and 4. The old beaches were a 1 in 3 roll on warm low shores.
+- Six seeds: beaches 31 % of the coast (Earth 31, Luijendijk 2018), cliffs 44 % (Earth 52, Young & Carilli 2019). "Cliff" here means a shore
+  at least 40 m high (`CliffLow`) with strong waves, so the two cliff figures aren't measured quite the same way. Both are in `hexzoom compare`.
+- Found on the way: without waves closing in on land that sticks out, tiny islands went from 8 to 20 per world, which the owner doesn't want. Fixed at
+  the cause; now about 8 again. **Check that after any change here.** Silting up was added because the waves ate too much low coast (plains).
+- `compare` no longer counts the generator's beaches as desert, as the Earth's figures don't have any.
+- Climate zones stay put on the owner's world and on seeds 7 and 42. Plains 31.1 -> 30.2 % (Earth 32.8).
+- Pictures: `..\HexZoomWorld\preview-coasts.png` (the owner's world, before and after: 718-200, 338-300, 90-300, 703-200) and `preview-waves.png`.
+- About 1-2 s more to load at radius 30 (10 -> 11-12 s).
+- Verified: `dotnet test` 42/42, `parity.py` all hexes match on 7 worlds, `drive.gd` ALL PASSED. Frame times unchanged.
 
 **Next, offered to the owner and not answered yet** (ask which; none is started):
 
@@ -45,7 +67,7 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
    looks different (5 zones, not 8, and its wet and dry continents swapped in the oceans stage). Names and edits carry over.
 2. **How tall the land stands.** They were asked to try `-` / `+` and say what looks right; "looks great" was the answer, so
    `LIFT` stays as it is unless they say.
-3. **Coasts:** turquoise and blue hexes are mixed along shores, most obvious on levels 1 and 2. The Earth has a turquoise band
+3. **Sea colours** (part of step 2 above): turquoise and blue hexes are mixed along shores, most obvious on levels 1 and 2. The Earth has a turquoise band
    with a thin blue rim. It comes from continental crust just under the sea having uneven depths; real shelves are levelled by
    waves and silt. It would change how every coast looks.
 4. **Rivers on flat land** run side by side in straight parallel lines instead of joining up (section 6.2, item 2).
@@ -215,7 +237,7 @@ versions must produce identical worlds.
 ```sh
 cd /c/Users/danie/Desktop/Gamemaker/HexZoom
 dotnet build dotnet/HexZoom.Net.sln -c Release          # parity.py runs this build: rebuild after Core changes
-dotnet test dotnet/HexZoom.Net.sln                       # 40 tests, ~40 s
+dotnet test dotnet/HexZoom.Net.sln                       # 42 tests, ~50 s
 HZ=dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe
 $HZ new --seed 42 --world w.json                         # radius 30 unless --radius is given
 $HZ info --world w.json                                  # sea share, heights, weather, lakes, rivers, lands, resources, plates
@@ -363,9 +385,15 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
    basins), add up rain downstream, lower each hex towards its
    downstream neighbour by `sqrt(flow) * 12 / 100` per thousand (doubled under ice), implicitly from the sea up, never
    below sea level or its outlet; then silt fills every hollow half way (`Silting = 50`).
-   **Waves** (`WearCoasts`), 6 passes: land with 4+ open-sea neighbours loses 60 m per open side past 3 (half that
-   on volcanic rock), down to a -30 m bank. Low specks and spits go; volcanic islands stay. About 6-11 islands of 1-2
-   level 3 hexes are left per world (tall volcano peaks), against about 50 before.
+   **Waves** (`MakeWaves`): for each of the 6 directions, waves start at 0 on a shore and grow towards 1000 over ~24 hexes of open sea,
+   less over shallows, times how near that way is to the wind (`Blown`), spread a little to the sides. `_swell` keeps all 6, `Waves` the strongest.
+   **Cutting** (`WearCoasts`), 6 passes: each land hex adds up the waves beating on its open sides, half as much again for each side past 3, and over
+   `CalmWaves` loses rock from its foot (`_worn`), by hardness (noise, at least 1.5 for volcanoes and ranges). Its height stays, as a cliff, until it's all
+   gone and leaves a -15 m shelf, which weakens the next waves. **Sand** (`DriftSand`): 80 % of that, plus what rivers bring (the last
+   erosion pass), moves 12 rounds along the shore the way the waves push; storms and steep floors lose some. It raises the floor, and
+   calm sandy shallows become land 4 m high. Level 4 (`ShapeShores`): strong waves drown the low ground between and keep the edge up to 260 m high;
+   sandy shores are low; plenty of sand makes a strip of Sand hexes, under the cliff if there is one.
+   About 8 islands of 1-2 level 3 hexes are left per world (tall volcano peaks).
 8. **Lakes and rivers** (`SettleWater`): hollows under 25 m deep fill with mud. Each deeper one compares the water
    flowing in with what evaporates off it (600 + 6 per tenth of a degree, per hex): enough, and it's full and
    overflows; not, and it's a salt lake filled in proportion, or a dry salt flat if under 8 m. Rain is added up again,
@@ -406,8 +434,8 @@ that sits a little below its shore, the sea floor seen through water, saving the
 1. **Tuning** (none of it configurable yet): sea share (66-72 %), plate and continent counts, profiles, erosion (12)
    and silting (50), lake depth (25 m), evaporation, wind, the Classify thresholds, river size thresholds. Seeds 7,
    42, 99, 1234, 5 and 2024 at radius 30 were looked at; `hexzoom info` and `compare` show the balance. Swamps are rare.
-2. **Generator ideas not done:** wind varies only a little (no real wind belts, as there are no poles); no sediment
-   carried to deltas; resources from water (fish, clay) not done; lakes have no level 4 rivers inside; level 1-2
+2. **Generator ideas not done:** wind varies only a little (no real wind belts, as there are no poles); deltas are just silted up
+   shallows; resources from water (fish, clay) not done; lakes have no level 4 rivers inside; level 1-2
    rivers are just links between hexes a big river crosses.
    Rivers crossing dead-flat silted basins run side by side as parallel lines instead of joining up.
    Islands, if the owner wants more: coral
@@ -417,7 +445,7 @@ that sits a little below its shore, the sea floor seen through water, saving the
 4. **Art niggles:** the ShallowWater tile has a beach in one corner. PixelLab tile set id
    `633a0a8c-f95a-4a84-8e21-fb819038d246` (64 px, hex_pointy, top-down) for more in the same style. Resource markers
    are plain coloured dots; icons would read better.
-5. **Load time:** ~9 s for a radius 30 world in Godot: neighbour tables 0.8 s, level 4 detail 1.6 s, weather 1.2 s, the
+5. **Load time:** ~11 s for a radius 30 world in Godot: neighbour tables 0.8 s, level 4 detail 1.6 s, weather 1.2 s, the
    rest of the generator ~4 s, edits and smoothing ~1.5 s. The worlds could be cached, or the level 4 pass made lazier.
 6. **Size limits:** .NET radius up to 40; Godot shows 4 levels only up to radius 30 (`MAX_HEXES = 1000000`); above that
    `world_map.gd` skips level 4 (`deepest`).

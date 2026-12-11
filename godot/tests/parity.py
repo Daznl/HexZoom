@@ -1,5 +1,5 @@
 """Checks the Godot game and the hexzoom command agree on where every hex is and what's there: its land, the height of
-its surface, its river and its resource.
+its surface, its river, its resource and what the waves do there.
 
     python godot/tests/parity.py
 
@@ -23,7 +23,7 @@ def run(*command):
 
 def from_hexzoom(world):
     rows = [line.split("\t") for level in "1234" for line in run(HEXZOOM, "list", "--level", level, "--world", world).splitlines()]
-    return {row[0]: ((float(row[1]), float(row[2])), tuple(row[3:7])) for row in rows}
+    return {row[0]: ((float(row[1]), float(row[2])), tuple(row[3:8])) for row in rows}
 
 
 def from_godot(world):
@@ -31,7 +31,7 @@ def from_godot(world):
     assert "WRONG" not in text and "ERROR" not in text, text[:2000]
     print("   ", next(line for line in text.splitlines() if line.startswith("LOADED")))
     rows = [line.split()[1:] for line in text.splitlines() if line.startswith("HEX")]
-    return {row[0]: ((float(row[1]), float(row[2])), tuple(row[3:7])) for row in rows}
+    return {row[0]: ((float(row[1]), float(row[2])), tuple(row[3:8])) for row in rows}
 
 
 with tempfile.TemporaryDirectory() as folder:

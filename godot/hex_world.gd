@@ -171,7 +171,7 @@ func terrain(address: String) -> Array:
 
 
 ## What the generator worked out for a hex: {"height", "surface", "water", "temperature", "rain", "sides", "size",
-## "resource"}. See the Ground struct in the .NET version. Edits only change the height and water, where they show another land.
+## "resource", "shore"}. See the Ground struct in the .NET version. Edits only change the height and water, where they show another land.
 func ground(hex: Vector2i) -> Dictionary:
 	var l := hex.y
 	var n := hex.x
@@ -184,7 +184,7 @@ func ground(hex: Vector2i) -> Dictionary:
 		water = 0 if shown > 2 else WorldMap.LAKE
 	return {"height": height, "surface": tops[l - 1][n], "water": water,
 		"temperature": map.temperatures[l][n], "rain": map.rains[l][n], "sides": river & 63, "size": river >> 6,
-		"resource": map.resources[l][n]}
+		"resource": map.resources[l][n], "shore": map.shores[l][n]}
 
 
 ## A generated land's altitude: for water how deep, for land how high. The same as TerrainRules.AltitudeOf.

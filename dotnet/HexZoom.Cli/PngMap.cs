@@ -80,6 +80,23 @@ public static class PngMap
         return t < 0.5 ? Blend((200, 160, 100), (70, 160, 60), t * 2) : Blend((70, 160, 60), (40, 80, 200), t * 2 - 1);
     }
 
+    /// <summary>
+    /// For the wave map: the sea from dark where it's calm to pale where the waves are strongest, and the land's shores yellow for
+    /// beaches (paler for lots of sand) and red-brown for cliffs.
+    /// </summary>
+    private static (byte R, byte G, byte B) Coast(WorldMap map, int level, int n, Ground ground)
+    {
+        if (ground.Water == WaterKind.Ocean)
+        {
+            for (int l = level; l > WorldMap.SimLevel; l--) n /= 7;
+            return Blend((14, 30, 70), (170, 225, 250), level < WorldMap.SimLevel ? 0 : map.Waves[n] / 1000.0);
+        }
+        bool shore = level <= WorldMap.Deepest && level >= WorldMap.SimLevel && Enumerable.Range(0, 6)
+            .Any(d => map.Waters[level][map.Neighbours[level][n * 6 + d]] == WaterKind.Ocean);
+        if (!shore) return Blend((70, 78, 66), (120, 116, 108), ground.Height / 2500.0);
+        return (ground.Sand, ground.Cliff) switch { (2, _) => (255, 240, 170), (1, _) => (235, 190, 80), (_, true) => (165, 75, 50), _ => (90, 130, 70) };
+    }
+
     /// <summary>The whole planet laid out flat. Opposite edges are really joined.</summary>
     public static byte[] Flat(HexWorld world, int level, int size, string show)
     {
@@ -135,6 +152,7 @@ public static class PngMap
                     bool sea = ground.Water == WaterKind.Ocean || land <= Land.ShallowWater;
                     colour = show == "warmth" ? Warmth(ground.Temperature, sea) : Rain(ground.Rain, sea);
                 }
+                else if (show == "waves") colour = Coast(map, level, (int)number, ground);
                 else if (show == "height")
                 {
                     // Lit from the upper left of the level's own grid: darker where the ground rises that way.

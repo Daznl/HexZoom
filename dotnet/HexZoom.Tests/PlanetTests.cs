@@ -251,8 +251,7 @@ public class WorldTests
             if (zone.Climate == Climate.Dry) Assert.True(rain < 100, $"dry {zone.Middle} gets {rain:0} mm");
             else Assert.True(desert * 4 < land.Length, $"{zone.Climate} {zone.Middle} has {desert} desert of {land.Length}");
         }
-        var figures = new Census(map.Lands[3], map.Neighbours[3], map.Temperatures[3], map.Rains[3], map.Surfaces[3],
-            map.Rivers[3].Select(r => r != 0).ToArray()).Figures()
+        var figures = Census.Of(map).Figures()
             .ToDictionary(f => f.Name.Trim(), f => f.Value);
         Assert.InRange(figures["Desert, % of the land"], 2, 15); // the Earth has 12, from several dry areas
         Assert.InRange(figures["desert beside ice, %"], 0, 2); // 0
@@ -265,6 +264,39 @@ public class WorldTests
         Assert.InRange(figures["over 1000 m"], 2, 7); // 3
         Assert.InRange(figures["Hilly: 300 to 900 m of relief, %"], 22, 36); // 30
         Assert.InRange(figures["Height: half the land that isn't ice is below, m"], 280, 450); // 364
+    }
+
+    [Theory]
+    [InlineData(42)]
+    [InlineData(7)]
+    public void Waves_cut_cliffs_and_gather_sand_in_calmer_water(int seed)
+    {
+        WorldMap map = new HexWorld { Radius = HexWorld.NewRadius, Seed = seed }.Map;
+        int[] nb = map.Neighbours[3];
+        int Land(int c) => Enumerable.Range(0, 6).Count(d => map.Waters[3][nb[c * 6 + d]] != WaterKind.Ocean);
+        int[] sea = Enumerable.Range(0, map.Waves.Length).Where(c => map.Waters[3][c] == WaterKind.Ocean).ToArray();
+        Assert.All(map.Waves, w => Assert.InRange(w, 0, 1000));
+        Assert.All(Enumerable.Range(0, map.Waves.Length).Except(sea), c => Assert.Equal(0, map.Waves[c]));
+        // Inlets are calmer than the open sea.
+        Assert.True(sea.Where(c => Land(c) >= 4).Average(c => map.Waves[c]) * 2 < sea.Where(c => Land(c) == 0).Average(c => map.Waves[c]));
+
+        var figures = Census.Of(map).Figures().ToDictionary(f => f.Name.Trim(), f => f.Value);
+        Assert.InRange(figures["Beaches, % of the coast that isn't ice"], 22, 40); // 31
+        Assert.InRange(figures["Cliffs, % of the coast"], 35, 60); // 52
+
+        // On level 4, only the sea and the land beside it have shores, and beaches run on from hex to hex instead of lying in dots.
+        nb = map.Neighbours[4];
+        int beaches = 0, alone = 0;
+        for (int c = 0; c < map.Shores[4].Length; c++)
+        {
+            if (map.Waters[4][c] == WaterKind.Ocean) continue;
+            int[] around = Enumerable.Range(0, 6).Select(d => nb[c * 6 + d]).ToArray();
+            if (around.All(n => map.Waters[4][n] != WaterKind.Ocean)) Assert.Equal(0, map.Shores[4][c]);
+            if ((map.Shores[4][c] & 3) == 0) continue;
+            beaches++;
+            if (around.All(n => map.Waters[4][n] == WaterKind.Ocean || (map.Shores[4][n] & 3) == 0)) alone++;
+        }
+        Assert.True(alone * 20 < beaches, $"{alone} of {beaches} beaches are on their own");
     }
 
     [Fact]

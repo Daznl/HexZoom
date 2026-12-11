@@ -50,7 +50,7 @@ namespace HexZoom
     /// them, and where plates meet, mountains, trenches, rifts and island arcs form, with ores and fuels where those rocks are.
     /// Then the planet is filled with water up to a sea level. Then the weather: wind carries water off the sea and drops it as
     /// rain or snow, most of all where air climbs mountains. Then the rivers: every hex drains downhill, the water adds up,
-    /// and rivers cut valleys into the land. Hollows fill into lakes, and lakes in dry places never fill enough to overflow.
+    /// and rivers cut valleys into the land. Waves cut cliffs and bays into the coasts and spread the sand along them. Hollows fill into lakes, and lakes in dry places never fill enough to overflow.
     /// Land types come last, from the height, the ruggedness, the warmth and the rain. Level 4 adds detail to level 3, and
     /// levels 1 and 2 sum it up. Every number is whole, so the Godot game gets exactly the same world.
     ///
@@ -86,6 +86,13 @@ namespace HexZoom
         /// <summary>Bits 0-5: the sides a river runs through. Bits 6-7: how big it is.</summary>
         public byte[][] Rivers { get; } = new byte[Deepest + 1][];
         public Resource[][] Resources { get; } = new Resource[Deepest + 1][];
+        /// <summary>
+        /// What the waves do on levels 3 and 4, for the sea and the land beside it. Bits 0-1: how much sand lies on the shore (1 some,
+        /// a beach, 2 plenty). Bits 2-3: how strong the waves are. Bit 4: a cliff. Elsewhere it's 0.
+        /// </summary>
+        public byte[][] Shores { get; } = new byte[Deepest + 1][];
+        /// <summary>For each level 3 sea hex, how strong the waves are, from 0 to 1000. 0 on land.</summary>
+        public int[] Waves => _waves;
 
         /// <summary>For each level 3 hex, the level 3 hex its river runs into, or -1 if it has no river leaving it.</summary>
         public int[] Downstream => _down;
@@ -122,6 +129,12 @@ namespace HexZoom
         private readonly int[] _down; // where each hex's river goes, or -1
         private readonly int[] _downSide;
         private readonly int[] _group; // which lake basin, or -1
+        // The coasts
+        private int[] _winds = new int[0]; // which way the wind blows over each level 2 hex
+        private int[] _swell = new int[0]; // how strong the waves travelling each way are: direction d at 6n + d
+        private readonly int[] _waves;
+        private readonly int[] _sand; // how much lies on the shore, in each sea hex beside land
+        private readonly int[] _worn; // how many metres of rock the waves have cut from the foot of each land hex
 
         private const int NoEdge = 0, Collision = 1, Andes = 2, Trench = 3, Arc = 4, Rift = 5, Ridge = 6, Passive = 7;
         private const int Reach = 8; // how far into a plate its edge is felt, in level 3 hexes
@@ -160,8 +173,8 @@ namespace HexZoom
 
         // Salts, so each kind of noise is different.
         private const int FertileSalt = 1, HeightSalt = 4, RuggedSalt = 7, WarmthSalt = 10, WindSalt = 13, ResourceSalt = 16,
-            DrySalt = 17, DetailSalt = 18, DepositSalt = 19, BeachSalt = 20, VolcanoSalt = 21, ArcSalt = 22, ZoneSalt = 23, RiftSalt = 26,
-            MagmaSalt = 29, WornSalt = 32, SpreadSalt = 34, SwellSalt = 37, TableSalt = 39;
+            DrySalt = 17, DetailSalt = 18, DepositSalt = 19, VolcanoSalt = 21, ArcSalt = 22, ZoneSalt = 23, RiftSalt = 26,
+            MagmaSalt = 29, WornSalt = 32, SpreadSalt = 34, SwellSalt = 37, TableSalt = 39, HardSalt = 40;
 
         // The climate zones. Distances are squared, in level 2 hexes: 7 of them is one level 1 hex.
         private static readonly int[] ZoneWarmth = { -250, 140, 350, 320 }; // sea level warmth each Climate pulls towards, in tenths of a degree
@@ -203,6 +216,9 @@ namespace HexZoom
             _down = new int[_n];
             _downSide = new int[_n];
             _group = new int[_n];
+            _waves = new int[_n];
+            _sand = new int[_n];
+            _worn = new int[_n];
             for (int level = 1; level <= Deepest; level++)
             {
                 int size = checked((int)planet.CountAt(level));
@@ -214,6 +230,7 @@ namespace HexZoom
                 Rains[level] = new int[size];
                 Rivers[level] = new byte[size];
                 Resources[level] = new Resource[size];
+                Shores[level] = new byte[size];
             }
 
             // The land: plates, continents, the rock's height and its volcanoes, then the sea poured in, the plains and
@@ -224,11 +241,11 @@ namespace HexZoom
             FillWithWater(height);
             LevelLand(height);
             PlaceResources(height);
-            // The water, working on that land: weather, rivers wearing it down, waves wearing the coasts, lakes, then land
-            // types from it all.
+            // The water, working on that land: weather, rivers wearing it down, waves cutting cliffs and spreading the sand,
+            // lakes, then land types from it all.
             MakeWeather(height);
             FindOcean(height);
-            for (int pass = 0; pass < ErosionPasses; pass++) Erode(height);
+            for (int pass = 0; pass < ErosionPasses; pass++) Erode(height, pass == ErosionPasses - 1);
             WearCoasts(height);
             SettleWater(height);
             FinishLevel3(height);
@@ -242,7 +259,7 @@ namespace HexZoom
         public Ground GroundAt(int level, long number)
         {
             int l = Math.Min(level, Deepest), n = Deep(level, number);
-            return new Ground(Heights[l][n], Surfaces[l][n], Waters[l][n], Temperatures[l][n], Rains[l][n], Rivers[l][n], Resources[l][n]);
+            return new Ground(Heights[l][n], Surfaces[l][n], Waters[l][n], Temperatures[l][n], Rains[l][n], Rivers[l][n], Resources[l][n], Shores[l][n]);
         }
 
         private static int Deep(int level, long number)
@@ -753,6 +770,7 @@ namespace HexZoom
                     wind[x] = d;
                 }
             }
+            _winds = wind;
 
             var water = new int[n2];
             var fallen = new int[n2];
@@ -964,9 +982,11 @@ namespace HexZoom
         /// Running water wears the ground down towards where it flows, harder the more water there is, and ice harder still.
         /// Going from the sea upstream, each hex is lowered towards its already-lowered downstream neighbour, so whole
         /// valleys deepen together and cut back into the mountains. Nothing is cut below the sea or below where it drains to.
+        /// On the last pass, what's cut away is followed down to the sea. Some of it is sand, left at the river's mouth.
         /// </summary>
-        private void Erode(int[] height)
+        private void Erode(int[] height, bool last)
         {
+            long[] load = last ? new long[_n] : new long[0];
             var filled = new int[_n];
             var down = new int[_n];
             var order = new int[_n];
@@ -982,8 +1002,17 @@ namespace HexZoom
                 if (Temperature(_warmth[cell], height[cell]) < -40) cut *= 2; // glaciers
                 int lowered = (int)((height[cell] * 1000L + cut * floor) / (1000 + cut));
                 if (height[cell] > 0) lowered = Math.Max(lowered, 1);
+                if (last) load[cell] = height[cell] - lowered;
                 height[cell] = lowered;
             }
+            if (last)
+                for (int i = _n - 1; i >= 0; i--)
+                {
+                    int cell = order[i], to = down[cell];
+                    if (to < 0 || _ocean[cell] || filled[cell] > height[cell]) continue; // mud stays behind in hollows
+                    if (_ocean[to]) _sand[to] += (int)(load[cell] * RiverSand / 100);
+                    else load[to] += load[cell];
+                }
             // What the water carries settles in the hollows, so all but the deepest silt up into flat plains. A rift valley's
             // floor keeps sinking, so its long lakes last.
             for (int c = 0; c < _n; c++)
@@ -992,34 +1021,259 @@ namespace HexZoom
 
         private const int Silting = 50; // how much of a hollow fills with mud on each pass, as a percentage
 
-        // Waves: so many passes, each cutting this many metres per open side past three off land that sticks out to sea,
-        // a third as much off volcanic rock, down to a shallow bank this deep.
-        private const int WavePasses = 6, WaveCut = 60, WaveFloor = -30, Hardness = 2;
+        // ---- The coasts ----
+
+        // How strong the waves a wind raises are, travelling its way, 60 degrees off it, 120 degrees off and against it, as a
+        // percentage. Storms and swell from far away bring some from everywhere.
+        private static readonly int[] Blown = { 100, 70, 40, 30, 40, 70 };
+        private const int Fetch = 24; // after this many hexes of open sea, waves grow no more
+        private const int WavePasses = 6, WaveCut = 28; // so many passes, each cutting this many metres off ordinary rock
+        private const int CalmWaves = 600; // waves weaker than this, from all the sea round a hex together, only move sand
+        private const int ShelfDepth = -15; // what's left where the waves have cut a hex right away: a shallow shelf
+        private const int RockSand = 80, RiverSand = 300; // how much of what waves and rivers wear away is sand, as a percentage
+        private const int DriftRounds = 12;
+        private const int StormLoss = 60; // how much sand the biggest waves drag out to sea each round, per thousand
+        private const int SiltWaves = 600, NewLand = 4; // calmer water than this can silt up into land this high
+        private const int SomeSand = 8, PlentyOfSand = 40; // what makes a beach, and what buries the whole shore
+        private const int CliffWaves = 450; // waves this strong against one side of a hex keep it steep
+        private const int CliffLow = 40, CliffMost = 260; // a cliff is at least this high, and the waves don't keep one higher than this
 
         /// <summary>
-        /// Waves wear down land that sticks out into the sea: low specks, spits and headlands, more the more open sea is
-        /// round them. Hard volcanic rock wears a third as fast. Land worn below the sea becomes a shallow bank.
+        /// The waves. They grow as they cross open water, so they're strong where the wind has a long run over the sea and weak in
+        /// bays and behind islands, and they lose strength over shallows. Worked out for waves travelling in each of the 6
+        /// directions, which a little spreading at the end bends round headlands.
+        /// </summary>
+        private void MakeWaves(int[] height)
+        {
+            var grown = new int[_n * 6];
+            Array.Fill(grown, 1000);
+            for (int c = 0; c < _n; c++)
+            {
+                if (!_ocean[c]) continue;
+                for (int d = 0; d < 6; d++)
+                {
+                    if (_ocean[_nb[c * 6 + (d + 3) % 6]]) continue;
+                    // Waves going this way start from this shore.
+                    int strong = 0, at = c;
+                    for (int run = 0; run < Fetch && _ocean[at]; run++)
+                    {
+                        strong += (1000 - strong) / 6;
+                        if (height[at] > -60) strong -= strong / 6;
+                        grown[at * 6 + d] = strong;
+                        at = _nb[at * 6 + d];
+                    }
+                }
+            }
+            _swell = new int[_n * 6];
+            for (int c = 0; c < _n; c++)
+            {
+                _waves[c] = 0;
+                if (!_ocean[c]) continue;
+                for (int d = 0; d < 6; d++)
+                {
+                    int left = _nb[c * 6 + (d + 2) % 6], right = _nb[c * 6 + (d + 4) % 6]; // the hexes it comes from a little to each side
+                    int spread = 2 * grown[c * 6 + d] + (_ocean[left] ? grown[left * 6 + d] : 0) + (_ocean[right] ? grown[right * 6 + d] : 0);
+                    int swell = spread * Blown[(d - _winds[c / 7] + 6) % 6] / 400;
+                    _swell[c * 6 + d] = swell;
+                    _waves[c] = Math.Max(_waves[c], swell);
+                }
+            }
+        }
+
+        /// <summary>How hard the waves in a sea hex beat on the hex in direction d from it, from 0 to 1000.</summary>
+        private int Beat(int sea, int d) =>
+            (2 * _swell[sea * 6 + d] + _swell[sea * 6 + (d + 1) % 6] + _swell[sea * 6 + (d + 5) % 6]) / 4;
+
+        /// <summary>
+        /// The waves cut into the foot of the land, quickly into soft rock and slowly into hard. High ground lasts, as there's more
+        /// of it to wear away, and stands as a cliff. Where a hex has been cut right away a shallow shelf is left, which
+        /// takes the strength out of the waves that cross it. So soft low coasts become bays, and hard or high ones headlands.
+        /// The rock that's worn away, and what the rivers bring, becomes sand, and the waves carry it along the shore.
         /// </summary>
         private void WearCoasts(int[] height)
         {
-            var cut = new int[_n];
+            FindOcean(height);
+            MakeWaves(height);
+            int[] rock = Noise(HardSalt, 0, 1500, 1500);
+            var shelf = new bool[_n];
+            var gone = new List<int>();
             for (int pass = 0; pass < WavePasses; pass++)
             {
-                if (pass > 0) FindOcean(height);
+                gone.Clear();
                 for (int c = 0; c < _n; c++)
                 {
-                    cut[c] = 0;
-                    if (height[c] <= 0) continue;
-                    int open = 0;
-                    for (int d = 0; d < 6; d++) if (_ocean[_nb[c * 6 + d]]) open++;
-                    if (open <= 3) continue;
-                    cut[c] = WaveCut * (open - 3) / (_volcanic[c] ? Hardness : 1);
+                    if (_ocean[c] || height[c] <= 0) continue;
+                    int beaten = 0, open = 0;
+                    for (int d = 0; d < 6; d++)
+                    {
+                        int sea = _nb[c * 6 + d];
+                        if (!_ocean[sea]) continue;
+                        open++;
+                        if (shelf[sea]) beaten += 200;
+                        else beaten += Beat(sea, (d + 3) % 6);
+                    }
+                    // Waves bend towards shallow water, so they close in on land that sticks out from all round.
+                    if (open > 3) beaten += beaten * (open - 3) / 2;
+                    if (beaten <= CalmWaves) continue;
+                    int hard = Math.Clamp(1000 + rock[c] * 2, 400, 2500);
+                    if (_volcanic[c] || _squeeze[c] > 0) hard = Math.Max(hard, 1500);
+                    int cut = Math.Min(WaveCut * (beaten - CalmWaves) / hard, height[c] - _worn[c]);
+                    _worn[c] += cut;
+                    for (int d = 0; d < 6; d++)
+                        if (_ocean[_nb[c * 6 + d]]) _sand[_nb[c * 6 + d]] += cut * RockSand / 100 / open;
+                    if (_worn[c] >= height[c]) gone.Add(c);
                 }
-                for (int c = 0; c < _n; c++)
-                    if (cut[c] > 0) height[c] = height[c] > cut[c] ? height[c] - cut[c] : WaveFloor;
+                foreach (int c in gone)
+                {
+                    height[c] = ShelfDepth;
+                    _ocean[c] = shelf[c] = true;
+                }
             }
             FindOcean(height);
+            MakeWaves(height);
+            DriftSand(height);
         }
+
+        /// <summary>
+        /// Waves that come in at a slant carry sand along the shore, further the stronger they are. So it's swept off headlands and
+        /// comes to rest where the water is calmer: in bays, behind headlands and beside river mouths. Where the sea floor drops
+        /// away steeply some is lost down it.
+        /// </summary>
+        private void DriftSand(int[] height)
+        {
+            var shore = new bool[_n];
+            var coast = new List<int>();
+            for (int c = 0; c < _n; c++)
+            {
+                if (!_ocean[c]) continue;
+                for (int d = 0; d < 6; d++) shore[c] |= !_ocean[_nb[c * 6 + d]];
+                if (shore[c]) coast.Add(c);
+            }
+            // Where each stretch of shore's sand goes, and how much of it each round, per thousand.
+            var to = new int[coast.Count];
+            var share = new int[coast.Count];
+            var lost = new int[coast.Count];
+            for (int i = 0; i < coast.Count; i++)
+            {
+                int c = coast[i], x = 0, y = 0;
+                for (int d = 0; d < 6; d++)
+                {
+                    x += _swell[c * 6 + d] * SideX[d] / 100;
+                    y += _swell[c * 6 + d] * SideY[d] / 100;
+                }
+                to[i] = -1;
+                for (int d = 0; d < 6; d++)
+                {
+                    int next = _nb[c * 6 + d], along = (x * SideX[d] + y * SideY[d]) / 100;
+                    if (!shore[next] || along <= share[i]) continue;
+                    to[i] = next;
+                    share[i] = along;
+                }
+                share[i] = Math.Min(share[i], 800);
+                lost[i] = _waves[c] * _waves[c] / 1000 * StormLoss / 1000 + (height[c] < -1000 ? 100 : 0);
+            }
+            for (int c = 0; c < _n; c++) if (!shore[c]) _sand[c] = 0; // out at sea, or where land has taken its place
+            var moved = new int[_n];
+            for (int round = 0; round < DriftRounds; round++)
+            {
+                for (int i = 0; i < coast.Count; i++)
+                {
+                    int c = coast[i];
+                    // Storms drag sand off the most exposed shores, and where the floor drops away steeply it's lost down it.
+                    _sand[c] -= (int)((long)_sand[c] * lost[i] / 1000);
+                    if (to[i] < 0) continue;
+                    int carried = (int)((long)_sand[c] * share[i] / 1000);
+                    moved[c] -= carried;
+                    moved[to[i]] += carried;
+                }
+                foreach (int c in coast)
+                {
+                    _sand[c] += moved[c];
+                    moved[c] = 0;
+                }
+            }
+            // Sand builds the floor up towards the surface. Where the water is calm it goes on until there's new land, as in river
+            // deltas and silted up bays, and what comes after lies along the new shore.
+            foreach (int c in coast)
+            {
+                int built = height[c] + _sand[c];
+                if (built > -8 && _waves[c] < SiltWaves)
+                {
+                    height[c] = NewLand;
+                    for (int d = 0; d < 6; d++)
+                    {
+                        int next = _nb[c * 6 + d];
+                        if (_ocean[next] && !shore[next]) _sand[next] = Math.Max(_sand[next], _sand[c] / 2);
+                    }
+                }
+                else height[c] = Math.Max(height[c], Math.Min(built, -8));
+            }
+            FindOcean(height);
+            for (int c = 0; c < _n; c++) if (!_ocean[c]) _waves[c] = _sand[c] = 0;
+        }
+
+        /// <summary>
+        /// The ground on level 4 on each side of the line between a level 3 land hex and the sea, where no river runs out. Strong waves
+        /// have taken the low ground at the foot of the land and cut back into it, so what's left ends in a cliff. Where
+        /// there's plenty of sand it lies there instead, in front of the cliff or over the low ground. Calm shores just slope down.
+        /// </summary>
+        private void ShapeShores(int[] height, int[] smooth)
+        {
+            int[] h3 = Heights[SimLevel];
+            WaterKind[] w3 = Waters[SimLevel];
+            for (int a = 0; a < _n; a++)
+            {
+                if (w3[a] != WaterKind.None) continue;
+                for (int d = 0; d < 6; d++)
+                {
+                    int o = _nb[a * 6 + d];
+                    if (w3[o] != WaterKind.Ocean || _down[a] == o) continue;
+                    int inner = a * 7 + d + 1, outer = o * 7 + (d + 3) % 6 + 1;
+                    bool strong = Beat(o, (d + 3) % 6) >= CliffWaves, sandy = _sand[o] >= SomeSand;
+                    bool buried = _sand[o] >= PlentyOfSand && h3[o] > -120;
+                    if (buried) height[outer] = smooth[outer] = 3;
+                    else if (strong || sandy) height[outer] = smooth[outer] = Math.Min(smooth[outer], -8);
+                    if (sandy && h3[a] < CliffMost / 2) height[inner] = smooth[inner] = buried ? 8 : 5;
+                    else if (strong && _worn[a] * 2 >= h3[a]) height[inner] = smooth[inner] = -8;
+                    else if (strong && smooth[inner] > 0)
+                    {
+                        int top = Math.Min(h3[a], CliffMost);
+                        height[inner] = Math.Max(height[inner], top);
+                        smooth[inner] = Math.Max(smooth[inner], top);
+                    }
+                }
+            }
+        }
+
+        /// <summary>Notes the waves, sand and cliffs of the sea and the land beside it: see Shores. waves and sand are the sea hexes'.</summary>
+        private void MarkShores(int level, int[] waves, int[] sand)
+        {
+            int[] nb = Neighbours[level], surface = Surfaces[level];
+            WaterKind[] water = Waters[level];
+            byte[] shores = Shores[level];
+            for (int c = 0; c < shores.Length; c++)
+            {
+                if (water[c] == WaterKind.Lake) continue;
+                int wave = 0, most = 0;
+                bool coast = false;
+                if (water[c] == WaterKind.Ocean) (wave, most) = (waves[c], sand[c]);
+                else
+                    for (int d = 0; d < 6; d++)
+                    {
+                        int next = nb[c * 6 + d];
+                        if (water[next] != WaterKind.Ocean) continue;
+                        coast = true;
+                        wave = Math.Max(wave, waves[next]);
+                        most = Math.Max(most, sand[next]);
+                    }
+                shores[c] = (byte)((most >= PlentyOfSand ? 2 : most >= SomeSand ? 1 : 0) | Math.Min(wave / 250, 3) << 2
+                    | (coast && wave >= CliffWaves && surface[c] >= CliffLow ? 16 : 0));
+            }
+        }
+
+        /// <summary>Whether sand covers the whole of a land hex: there's plenty and the ground is low.</summary>
+        private bool Sandy(int level, int c) =>
+            (Shores[level][c] & 3) == 2 && Waters[level][c] != WaterKind.Ocean && Surfaces[level][c] < CliffLow;
 
         /// <summary>
         /// Where the water ends up. A hollow fills to its rim and spills over, unless the sun takes the water away faster than
@@ -1215,12 +1469,18 @@ namespace HexZoom
         private static bool Icy(int temperature, int rain) =>
             temperature < -150 || (temperature < -20 && rain >= 700 + 3 * (temperature + 150));
 
+        /// <summary>The rain as a percentage of the water the warmth could dry up.</summary>
+        private static int Wetness(int temperature, int rain) => rain * 100 / (350 + 4 * Math.Max(temperature, 0));
+
+        public static bool IsDesert(int temperature, int rain) => Wetness(temperature, rain) < 25 && temperature >= 80;
+
         /// <summary>
         /// What a hex looks like, from what the generator worked out. rugged is the biggest drop to a neighbour; scale says how
-        /// big a drop counts as rugged on this level (per thousand of level 3's). summit means no neighbour is higher.
+        /// big a drop counts as rugged on this level (per thousand of level 3's). summit means no neighbour is higher, and beach that
+        /// the waves have piled up enough sand to cover it.
         /// </summary>
         private static Land Classify(int height, WaterKind water, int surface, int temperature, int rain, int rugged, long flow,
-            bool coast, bool summit, int scale, ulong hash)
+            bool coast, bool beach, bool summit, int scale)
         {
             if (water == WaterKind.Ocean) return height > -150 ? Land.ShallowWater : height > -1800 ? Land.Water : Land.DeepWater;
             if (water == WaterKind.Lake) return surface - height < 60 ? Land.ShallowWater : Land.Water;
@@ -1230,20 +1490,18 @@ namespace HexZoom
             if (height >= 4400 || (height >= 3000 && summit)) return Land.Peak;
             if (height >= 2200 || (height >= 1300 && steep >= 900)) return Land.Mountain;
             if (temperature < -60) return Land.Tundra;
-            int dryness = 350 + 4 * Math.Max(temperature, 0); // how much water the warmth could dry up
-            int wet = rain * 100 / dryness;
-            bool desert = wet < 25 && temperature >= 80; // its hills are bare rock
+            int wet = Wetness(temperature, rain);
+            bool desert = IsDesert(temperature, rain); // its hills are bare rock
             if (height >= 1000) return steep >= 500 && !desert ? Land.Hill : Land.HighLand;
             if (steep >= 400 || (height >= 700 && steep >= 200)) return desert ? Land.HighLand : Land.Hill;
 
+            if (beach) return Land.Sand;
             if (flow >= RiverSizes[3]) return wet >= 120 && height < 100 ? Land.Swamp : Land.LowLand; // flood plains
             if (wet < 25) return !desert ? Land.Land : steep < 150 && !coast && flow < RiverFlow ? Land.Dunes : Land.Sand;
-            bool beach = coast && temperature >= 120 && height < 80 && Roll(hash, 3) == 0;
-            if (wet < 50) return beach ? Land.Sand : Land.Land;
+            if (wet < 50) return Land.Land;
             if (height < 120 && steep < 80 && wet >= 110) return Land.Swamp;
             if (temperature >= 200 && wet >= 120) return Land.Jungle;
             if (wet >= 90) return Land.Forest;
-            if (beach) return Land.Sand;
             return height < 250 ? Land.LowLand : Land.Land;
         }
 
@@ -1268,7 +1526,7 @@ namespace HexZoom
 
         /// <summary>
         /// The land that any map's heights and climate would give under these rules, with no rivers or lakes. It's for checking
-        /// the rules against the real Earth. neighbours is laid out like Neighbours, with a hex's own number past a map's edge.
+        /// the rules against the real Earth, without its beaches. neighbours is laid out like Neighbours, with a hex's own number past a map's edge.
         /// </summary>
         public static Land[] LandsFrom(bool[] sea, int[] height, int[] temperature, int[] rain, int[] neighbours)
         {
@@ -1283,7 +1541,7 @@ namespace HexZoom
             for (int c = 0; c < height.Length; c++)
             {
                 var (rugged, summit, coast) = Around(c, surface, water, neighbours);
-                lands[c] = Classify(height[c], water[c], surface[c], temperature[c], rain[c], rugged, 0, coast, summit, 1000, HexWorld.Mix((ulong)c));
+                lands[c] = Classify(height[c], water[c], surface[c], temperature[c], rain[c], rugged, 0, coast, false, summit, 1000);
             }
             return lands;
         }
@@ -1298,12 +1556,12 @@ namespace HexZoom
                 Rains[SimLevel][c] = _rain[c];
                 if (_down[c] >= 0) Link(rivers, c, _downSide[c], _down[c], RiverSize(_flow[c]));
             }
-            ulong beach = Salt(BeachSalt + SimLevel);
+            MarkShores(SimLevel, _waves, _sand);
             for (int c = 0; c < _n; c++)
             {
                 var (rugged, summit, coast) = Around(c, Surfaces[SimLevel], Waters[SimLevel], _nb);
                 Lands[SimLevel][c] = Classify(height[c], Waters[SimLevel][c], Surfaces[SimLevel][c], Temperatures[SimLevel][c],
-                    _rain[c], rugged, _down[c] >= 0 ? _flow[c] : 0, coast, summit, 1000, Hash(beach, c));
+                    _rain[c], rugged, _down[c] >= 0 ? _flow[c] : 0, coast, Sandy(SimLevel, c), summit, 1000);
             }
         }
 
@@ -1392,6 +1650,7 @@ namespace HexZoom
                 height[b * 7 + back + 1] = smooth[b * 7 + back + 1] = mid;
                 height[b * 7] = smooth[b * 7] = h3[b];
             }
+            ShapeShores(height, smooth);
             for (int a = 0; a < _n; a++)
                 for (int p = 0; p < 7; p++)
                 {
@@ -1469,12 +1728,22 @@ namespace HexZoom
             for (int a = 0; a < _n; a++)
                 if (Resources[SimLevel][a] != Resource.None) Resources[L][a * 7 + Roll(Hash(deposit, a), 7)] = Resources[SimLevel][a];
 
-            ulong beach = Salt(BeachSalt + L);
+            var waves = new int[_n * 7];
+            var sand = new int[_n * 7];
+            for (int c = 0; c < _n * 7; c++)
+            {
+                if (water[c] != WaterKind.Ocean) continue;
+                // Where the waves have cut into a land hex, the sea there is like the sea in front of it.
+                int o = w3[c / 7] == WaterKind.Ocean ? c / 7 : _nb[c / 7 * 6 + c % 7 - 1];
+                waves[c] = _waves[o];
+                sand[c] = _sand[o];
+            }
+            MarkShores(L, waves, sand);
             for (int c = 0; c < _n * 7; c++)
             {
                 var (rugged, summit, coast) = Around(c, uncut, water, nb4);
                 Lands[L][c] = Classify(height[c], water[c], surface[c], Temperatures[L][c], Rains[L][c], rugged, flow[c], coast,
-                    summit, 450, Hash(beach, c));
+                    Sandy(L, c), summit, 450);
             }
         }
 

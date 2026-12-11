@@ -26,18 +26,18 @@ dotnet/HexZoom.Cli/bin/Release/net9.0/hexzoom.exe help
 
 - `HexZoom.Core` must stay netstandard2.1 and C# 9 with no packages, so it can be dropped into Unity.
 - A world file is only a seed, a radius and edits. `WorldMap.cs` makes the whole world on level 3, rock first (plates,
-  sea level, plains and plateaus, resources, weather, rivers cutting valleys, lakes), then land types from height and climate; level 4 adds
+  sea level, plains and plateaus, resources, weather, rivers cutting valleys, waves cutting cliffs and moving sand, lakes), then land types from height and climate; level 4 adds
   detail and levels 1-2 sum up. `HexWorld.TerrainAt` applies edits. Changing any of that, the hashing, the tables in
   `Terrain.cs` or the numbering in `Planet` changes every existing world.
 - The Godot game has its own copy of the planet, generator and terrain (`planet.gd`, `world_map.gd`, `hex_world.gd`).
   The generator must roll its dice and do its (whole-number) sums in exactly the same order in both. Change both, then
   run `py godot/tests/parity.py` (on this PC `python` is only the Store stub). Rebuild Release first: it runs
-  `hexzoom.exe`. It compares every hex's land, surface height, river and resource.
+  `hexzoom.exe`. It compares every hex's land, surface height, river, resource and shore.
 - Hex numbers: a level 1 hex's number is its spiral index and hex n's children are 7n to 7n + 6, so nothing is stored
   per hex. The shader works numbers out per pixel and reads each level's lands from a texture by number.
 - The art in `godot/art` is a PixelLab set (pointy-top hexes squashed to fill 64x64), one picture per land.
 - Tests: `dotnet test dotnet/HexZoom.Net.sln`, and `godot/tests/drive.gd` plays the real game (give it a world copy).
-- `hexzoom render --show height --out h.png` draws the height map with rivers (`--show warmth` and `rain` the climate); `look` gives height, weather, river, resource.
+- `hexzoom render --show height --out h.png` draws the height map with rivers (`--show warmth` and `rain` the climate, `waves` the waves, beaches and cliffs); `look` gives height, weather, river, waves, resource.
 - **Always check a world against the real Earth**, as the user asked: `hexzoom compare` prints its figures beside the
   Earth's (desert, ice, rain, what lies beside what) and `py dotnet/earth/earth.py FOLDER` draws the Earth in the same
   hexes and colours. Look at several seeds side by side with it after any change to the generator.

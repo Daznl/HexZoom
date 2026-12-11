@@ -102,7 +102,6 @@ const RESOURCE_SALT := 16
 const DRY_SALT := 17
 const DETAIL_SALT := 18
 const DEPOSIT_SALT := 19
-const BEACH_SALT := 20
 const VOLCANO_SALT := 21
 const ARC_SALT := 22
 const ZONE_SALT := 23
@@ -112,6 +111,7 @@ const WORN_SALT := 32
 const SPREAD_SALT := 34
 const SWELL_SALT := 37
 const TABLE_SALT := 39
+const HARD_SALT := 40
 
 # What the air over a zone does, as in the Climate enum.
 const COLD := 0
@@ -142,11 +142,24 @@ const SILTING := 50
 const GORGE_SLOPE := 22000
 const GORGE_CUT := 240
 const GORGE_MOST := 1200
-# Waves: see WorldMap.WearCoasts.
+# The coasts: see MakeWaves, WearCoasts, DriftSand and ShapeShores in WorldMap.cs.
+const BLOWN: Array[int] = [100, 70, 40, 30, 40, 70]
+const FETCH := 24
 const WAVE_PASSES := 6
-const WAVE_CUT := 60
-const WAVE_FLOOR := -30
-const HARDNESS := 2
+const WAVE_CUT := 28
+const CALM_WAVES := 600
+const SHELF_DEPTH := -15
+const ROCK_SAND := 80
+const RIVER_SAND := 300
+const DRIFT_ROUNDS := 12
+const STORM_LOSS := 60
+const SILT_WAVES := 600
+const NEW_LAND := 4
+const SOME_SAND := 8
+const PLENTY_OF_SAND := 40
+const CLIFF_WAVES := 450
+const CLIFF_LOW := 40
+const CLIFF_MOST := 260
 
 var seed: int
 var radius: int
@@ -161,6 +174,10 @@ var temperatures: Array[PackedInt32Array] = []
 var rains: Array[PackedInt32Array] = []
 var rivers: Array[PackedByteArray] = [] # bits 0-5: the sides a river runs through; bits 6-7: how big it is
 var resources: Array[PackedByteArray] = []
+## What the waves do on levels 3 and 4. Bits 0-1: how much sand lies on the shore; bits 2-3: how strong the waves are; bit 4: a
+## cliff. See WorldMap.Shores.
+var shores: Array[PackedByteArray] = []
+var waves := PackedInt32Array() # for each level 3 sea hex, how strong the waves are, from 0 to 1000
 ## One per plate: {"id", "heading", "speed", "grow", "size", "continental"}
 var plates: Array[Dictionary] = []
 var water_share := 0
@@ -192,6 +209,10 @@ var _ocean := PackedByteArray()
 var _flow := PackedInt64Array()
 var _down_side := PackedInt32Array()
 var _group := PackedInt32Array()
+var _winds := PackedInt32Array() # which way the wind blows over each level 2 hex
+var _swell := PackedInt32Array() # how strong the waves travelling each way are: direction d at 6n + d
+var _sand := PackedInt32Array() # how much lies on the shore, in each sea hex beside land
+var _worn := PackedInt32Array() # how many metres of rock the waves have cut from the foot of each land hex
 
 
 func _init(world_seed: int, planet: Planet) -> void:
@@ -203,16 +224,16 @@ func _init(world_seed: int, planet: Planet) -> void:
 	_nb = neighbours[SIM_LEVEL]
 	_seed_mix = HexWorld._mix(HexWorld._mix(world_seed) ^ 0x6E0106)
 	_state = HexWorld._mix(_seed_mix ^ 0xD1CE)
-	for list: Array in [lands, heights, surfaces, waters, temperatures, rains, rivers, resources]: list.clear()
+	for list: Array in [lands, heights, surfaces, waters, temperatures, rains, rivers, resources, shores]: list.clear()
 	for level in deepest + 1:
 		var size := planet.count(level) if level > 0 else 0
 		var bytes := PackedByteArray()
 		bytes.resize(size)
 		var ints := PackedInt32Array()
 		ints.resize(size)
-		for list: Array in [lands, waters, rivers, resources]: list.append(bytes.duplicate())
+		for list: Array in [lands, waters, rivers, resources, shores]: list.append(bytes.duplicate())
 		for list: Array in [heights, surfaces, temperatures, rains]: list.append(ints.duplicate())
-	for packed in [_plate, _from_sea, _tectonic, _from_edge, _warmth, _rain, downstream, _down_side, _group]:
+	for packed in [_plate, _from_sea, _tectonic, _from_edge, _warmth, _rain, downstream, _down_side, _group, _sand, _worn]:
 		packed.resize(_n)
 	_continental.resize(_n)
 	_hotspot.resize(_n)
@@ -230,11 +251,11 @@ func _init(world_seed: int, planet: Planet) -> void:
 	height = _fill_with_water(height)
 	height = _level_land(height)
 	_place_resources(height)
-	# The water, working on that land: weather, rivers wearing it down, waves wearing the coasts, lakes, then land types
-	# from it all.
+	# The water, working on that land: weather, rivers wearing it down, waves cutting cliffs and spreading the sand, lakes,
+	# then land types from it all.
 	_make_weather(height)
 	_find_ocean(height)
-	for i in EROSION_PASSES: height = _erode(height)
+	for i in EROSION_PASSES: height = _erode(height, i == EROSION_PASSES - 1)
 	height = _wear_coasts(height)
 	height = _settle_water(height)
 	_finish_level_3(height)
@@ -688,6 +709,7 @@ func _make_weather(height: PackedInt32Array) -> void:
 		shares[x] = share * (1000 - (1000 - SINKING_RAIN) * sinking[x] / 1000) / 1000
 		breathed[x] = BREATHED + RISING_BREATHED * rising[x] / 1000
 
+	_winds = winds
 	var water := PackedInt32Array()
 	water.resize(n2)
 	var fallen := PackedInt32Array()
@@ -867,25 +889,218 @@ func _drain(height: PackedInt32Array) -> Array:
 	return [filled, down, order]
 
 
-## See WorldMap.WearCoasts.
+# ---- The coasts ----
+
+## The waves, travelling in each of the 6 directions: see WorldMap.MakeWaves.
+@warning_ignore("integer_division")
+func _make_waves(height: PackedInt32Array) -> void:
+	var nb := _nb
+	var ocean := _ocean
+	var grown := PackedInt32Array()
+	grown.resize(_n * 6)
+	grown.fill(1000)
+	for c in _n:
+		if not ocean[c]: continue
+		for d in 6:
+			if ocean[nb[c * 6 + (d + 3) % 6]]: continue
+			var strong := 0
+			var at := c
+			for run in FETCH:
+				if not ocean[at]: break
+				strong += (1000 - strong) / 6
+				if height[at] > -60: strong -= strong / 6
+				grown[at * 6 + d] = strong
+				at = nb[at * 6 + d]
+	var swell := PackedInt32Array()
+	swell.resize(_n * 6)
+	var waves_now := PackedInt32Array()
+	waves_now.resize(_n)
+	for c in _n:
+		if not ocean[c]: continue
+		var at := c * 6
+		var blows := 6 - _winds[c / 7]
+		var most := 0
+		for d in 6:
+			var left := nb[at + (d + 2) % 6]
+			var right := nb[at + (d + 4) % 6]
+			var spread := 2 * grown[at + d] + (grown[left * 6 + d] if ocean[left] else 0) + (grown[right * 6 + d] if ocean[right] else 0)
+			var here := spread * BLOWN[(d + blows) % 6] / 400
+			swell[at + d] = here
+			if here > most: most = here
+		waves_now[c] = most
+	_swell = swell
+	waves = waves_now
+
+
+## How hard the waves in a sea hex beat on the hex in direction d from it, from 0 to 1000.
+@warning_ignore("integer_division")
+func _beat(sea: int, d: int) -> int:
+	return (2 * _swell[sea * 6 + d] + _swell[sea * 6 + (d + 1) % 6] + _swell[sea * 6 + (d + 5) % 6]) / 4
+
+
+## Waves cut cliffs and shelves into the coasts, and what they wear away becomes sand: see WorldMap.WearCoasts.
 @warning_ignore("integer_division")
 func _wear_coasts(height: PackedInt32Array) -> PackedInt32Array:
-	var cut := PackedInt32Array()
-	cut.resize(_n)
+	_find_ocean(height)
+	_make_waves(height)
+	var rock := _noise(HARD_SALT, [0, 1500, 1500])
+	var shelf := PackedByteArray()
+	shelf.resize(_n)
 	for wave in WAVE_PASSES:
-		if wave > 0: _find_ocean(height)
+		var gone := PackedInt32Array()
 		for c in _n:
-			cut[c] = 0
-			if height[c] <= 0: continue
+			if _ocean[c] or height[c] <= 0: continue
+			var beaten := 0
 			var open := 0
 			for d in 6:
-				if _ocean[_nb[c * 6 + d]]: open += 1
-			if open <= 3: continue
-			cut[c] = WAVE_CUT * (open - 3) / (HARDNESS if _volcanic[c] else 1)
-		for c in _n:
-			if cut[c] > 0: height[c] = height[c] - cut[c] if height[c] > cut[c] else WAVE_FLOOR
+				var sea := _nb[c * 6 + d]
+				if not _ocean[sea]: continue
+				open += 1
+				beaten += 200 if shelf[sea] else _beat(sea, (d + 3) % 6)
+			if open > 3: beaten += beaten * (open - 3) / 2
+			if beaten <= CALM_WAVES: continue
+			var hard := clampi(1000 + rock[c] * 2, 400, 2500)
+			if _volcanic[c] or _squeeze[c] > 0: hard = maxi(hard, 1500)
+			var cut := mini(WAVE_CUT * (beaten - CALM_WAVES) / hard, height[c] - _worn[c])
+			_worn[c] += cut
+			for d in 6:
+				var sea := _nb[c * 6 + d]
+				if _ocean[sea]: _sand[sea] += cut * ROCK_SAND / 100 / open
+			if _worn[c] >= height[c]: gone.append(c)
+		for c in gone:
+			height[c] = SHELF_DEPTH
+			_ocean[c] = 1
+			shelf[c] = 1
 	_find_ocean(height)
+	_make_waves(height)
+	return _drift_sand(height)
+
+
+## The waves carry sand along the shore to calmer water: see WorldMap.DriftSand.
+@warning_ignore("integer_division")
+func _drift_sand(height: PackedInt32Array) -> PackedInt32Array:
+	var shore := PackedByteArray()
+	shore.resize(_n)
+	var coast := PackedInt32Array()
+	for c in _n:
+		if not _ocean[c]: continue
+		for d in 6:
+			if _ocean[_nb[c * 6 + d]]: continue
+			shore[c] = 1
+			coast.append(c)
+			break
+	var size := coast.size()
+	var to := PackedInt32Array()
+	to.resize(size)
+	to.fill(-1)
+	var share := PackedInt32Array()
+	share.resize(size)
+	var lost := PackedInt32Array()
+	lost.resize(size)
+	for i in size:
+		var c := coast[i]
+		var x := 0
+		var y := 0
+		for d in 6:
+			x += _swell[c * 6 + d] * SIDE_X[d] / 100
+			y += _swell[c * 6 + d] * SIDE_Y[d] / 100
+		for d in 6:
+			var next := _nb[c * 6 + d]
+			var along := (x * SIDE_X[d] + y * SIDE_Y[d]) / 100
+			if not shore[next] or along <= share[i]: continue
+			to[i] = next
+			share[i] = along
+		share[i] = mini(share[i], 800)
+		lost[i] = waves[c] * waves[c] / 1000 * STORM_LOSS / 1000 + (100 if height[c] < -1000 else 0)
+	for c in _n:
+		if not shore[c]: _sand[c] = 0
+	var moved := PackedInt32Array()
+	moved.resize(_n)
+	for round in DRIFT_ROUNDS:
+		for i in size:
+			var c := coast[i]
+			_sand[c] -= _sand[c] * lost[i] / 1000
+			if to[i] < 0: continue
+			var carried := _sand[c] * share[i] / 1000
+			moved[c] -= carried
+			moved[to[i]] += carried
+		for c in coast:
+			_sand[c] += moved[c]
+			moved[c] = 0
+	for c in coast:
+		var built := height[c] + _sand[c]
+		if built > -8 and waves[c] < SILT_WAVES:
+			height[c] = NEW_LAND
+			for d in 6:
+				var next := _nb[c * 6 + d]
+				if _ocean[next] and not shore[next]: _sand[next] = maxi(_sand[next], _sand[c] / 2)
+		else: height[c] = maxi(height[c], mini(built, -8))
+	_find_ocean(height)
+	for c in _n:
+		if not _ocean[c]:
+			waves[c] = 0
+			_sand[c] = 0
 	return height
+
+
+## The ground on each side of the line between the land and the sea: see WorldMap.ShapeShores. Returns [height, smooth].
+@warning_ignore("integer_division")
+func _shape_shores(height: PackedInt32Array, smooth: PackedInt32Array) -> Array:
+	var h3 := heights[SIM_LEVEL]
+	var w3 := waters[SIM_LEVEL]
+	for a in _n:
+		if w3[a] != 0: continue
+		for d in 6:
+			var o := _nb[a * 6 + d]
+			if w3[o] != OCEAN or downstream[a] == o: continue
+			var inner := a * 7 + d + 1
+			var outer := o * 7 + (d + 3) % 6 + 1
+			var strong := _beat(o, (d + 3) % 6) >= CLIFF_WAVES
+			var sandy := _sand[o] >= SOME_SAND
+			var buried := _sand[o] >= PLENTY_OF_SAND and h3[o] > -120
+			if buried:
+				smooth[outer] = 3
+				height[outer] = 3
+			elif strong or sandy:
+				smooth[outer] = mini(smooth[outer], -8)
+				height[outer] = smooth[outer]
+			if sandy and h3[a] < CLIFF_MOST / 2:
+				smooth[inner] = 8 if buried else 5
+				height[inner] = smooth[inner]
+			elif strong and _worn[a] * 2 >= h3[a]:
+				smooth[inner] = -8
+				height[inner] = -8
+			elif strong and smooth[inner] > 0:
+				var top := mini(h3[a], CLIFF_MOST)
+				height[inner] = maxi(height[inner], top)
+				smooth[inner] = maxi(smooth[inner], top)
+	return [height, smooth]
+
+
+## Notes the waves, sand and cliffs of the sea and the land beside it. wave and sand are the sea hexes'. See WorldMap.MarkShores.
+@warning_ignore("integer_division")
+func _mark_shores(level: int, wave: PackedInt32Array, sand: PackedInt32Array, water: PackedByteArray, surface: PackedInt32Array) -> void:
+	var nb := neighbours[level]
+	var out := shores[level]
+	for c in out.size():
+		var kind := water[c]
+		if kind == LAKE: continue
+		var strong := 0
+		var most := 0
+		var cliff := 0
+		if kind == OCEAN:
+			strong = wave[c]
+			most = sand[c]
+		else:
+			var at := c * 6
+			for d in 6:
+				var next := nb[at + d]
+				if water[next] != OCEAN: continue
+				strong = maxi(strong, wave[next])
+				most = maxi(most, sand[next])
+			if strong >= CLIFF_WAVES and surface[c] >= CLIFF_LOW: cliff = 16
+		out[c] = (2 if most >= PLENTY_OF_SAND else 1 if most >= SOME_SAND else 0) | mini(strong / 250, 3) << 2 | cliff
+	shores[level] = out
 
 
 func _gather(down: PackedInt32Array, order: PackedInt32Array) -> PackedInt64Array:
@@ -898,7 +1113,9 @@ func _gather(down: PackedInt32Array, order: PackedInt32Array) -> PackedInt64Arra
 	return flow
 
 
-func _erode(height: PackedInt32Array) -> PackedInt32Array:
+func _erode(height: PackedInt32Array, last: bool) -> PackedInt32Array:
+	var load := PackedInt64Array()
+	if last: load.resize(_n)
 	var drained := _drain(height)
 	var filled: PackedInt32Array = drained[0]
 	var down: PackedInt32Array = drained[1]
@@ -914,7 +1131,15 @@ func _erode(height: PackedInt32Array) -> PackedInt32Array:
 		if _temperature(_warmth[cell], height[cell]) < -40: cut *= 2
 		var lowered := (height[cell] * 1000 + cut * base) / (1000 + cut)
 		if height[cell] > 0: lowered = maxi(lowered, 1)
+		if last: load[cell] = height[cell] - lowered
 		height[cell] = lowered
+	if last:
+		for i in range(_n - 1, -1, -1):
+			var cell := order[i]
+			var to := down[cell]
+			if to < 0 or _ocean[cell] or filled[cell] > height[cell]: continue
+			if _ocean[to]: _sand[to] += load[cell] * RIVER_SAND / 100
+			else: load[to] += load[cell]
 	for c in _n:
 		if not _ocean[c] and not _sinking[c] and filled[c] > height[c]: height[c] += (filled[c] - height[c]) * SILTING / 100
 	return height
@@ -1080,7 +1305,7 @@ static func _icy(temperature: int, rain: int) -> bool:
 
 
 static func _classify(height: int, water: int, surface: int, temperature: int, rain: int, rugged: int, flow: int,
-		coast: bool, summit: bool, scale: int, key: int) -> int:
+		coast: bool, beach: bool, summit: bool, scale: int) -> int:
 	if water == OCEAN: return SHALLOW_WATER if height > -150 else WATER if height > -1800 else DEEP_WATER
 	if water == LAKE: return SHALLOW_WATER if surface - height < 60 else WATER
 	if water == DRY_LAKE and temperature >= 0: return SAND
@@ -1095,14 +1320,13 @@ static func _classify(height: int, water: int, surface: int, temperature: int, r
 	if height >= 1000: return HILL if steep >= 500 and not desert else HIGH_LAND
 	if steep >= 400 or (height >= 700 and steep >= 200): return HIGH_LAND if desert else HILL
 
+	if beach: return SAND
 	if flow >= RIVER_SIZES[3]: return SWAMP if wet >= 120 and height < 100 else LOW_LAND
 	if wet < 25: return LAND if not desert else DUNES if steep < 150 and not coast and flow < RIVER_FLOW else SAND
-	var beach := coast and temperature >= 120 and height < 80 and HexWorld._shift(key, 1) % 3 == 0
-	if wet < 50: return SAND if beach else LAND
+	if wet < 50: return LAND
 	if height < 120 and steep < 80 and wet >= 110: return SWAMP
 	if temperature >= 200 and wet >= 120: return JUNGLE
 	if wet >= 90: return FOREST
-	if beach: return SAND
 	return LOW_LAND if height < 250 else LAND
 
 
@@ -1134,11 +1358,12 @@ func _finish_level_3(height: PackedInt32Array) -> void:
 	temperatures[SIM_LEVEL] = warm
 	rains[SIM_LEVEL] = _rain
 	var out := lands[SIM_LEVEL]
-	var beach := _salt(BEACH_SALT + SIM_LEVEL)
+	_mark_shores(SIM_LEVEL, waves, _sand, water, top)
+	var shore := shores[SIM_LEVEL]
 	for c in _n:
 		var around := _around(c, top, water, _nb)
 		out[c] = _classify(height[c], water[c], top[c], warm[c], _rain[c], around.x, _flow[c] if downstream[c] >= 0 else 0,
-			around.z == 1, around.y == 1, 1000, HexWorld._mix(beach ^ c))
+			around.z == 1, shore[c] & 3 == 2 and water[c] != OCEAN and top[c] < CLIFF_LOW, around.y == 1, 1000)
 	lands[SIM_LEVEL] = out
 
 
@@ -1214,6 +1439,9 @@ func _add_detail() -> void:
 		smooth[b * 7 + back + 1] = mid
 		height[b * 7] = h3[b]
 		smooth[b * 7] = h3[b]
+	var shaped := _shape_shores(height, smooth)
+	height = shaped[0]
+	smooth = shaped[1]
 	for a in _n:
 		var kind := w3[a]
 		for p in 7:
@@ -1271,8 +1499,20 @@ func _add_detail() -> void:
 	for a in _n:
 		if found3[a] != 0: found[a * 7 + HexWorld._shift(HexWorld._mix(deposit ^ a), 1) % 7] = found3[a]
 
+	var wave := PackedInt32Array()
+	wave.resize(size)
+	var sand := PackedInt32Array()
+	sand.resize(size)
+	for c in size:
+		if water[c] != OCEAN: continue
+		var o := c / 7
+		if w3[o] != OCEAN: o = _nb[o * 6 + c % 7 - 1] # cut into the land: like the sea in front of it
+		wave[c] = waves[o]
+		sand[c] = _sand[o]
+	_mark_shores(l, wave, sand, water, surface)
+	var shore := shores[l]
+
 	var out := lands[l]
-	var beach := _salt(BEACH_SALT + l)
 	for c in size:
 		# The water is most of the planet, so it's done here rather than in _classify, which gives the same answers.
 		var kind := water[c]
@@ -1294,7 +1534,8 @@ func _add_detail() -> void:
 			rugged = maxi(rugged, absi(own - other))
 			if other > own: summit = false
 			if water[next] == OCEAN: coast = true
-		out[c] = _classify(h, kind, surface[c], warm[c], wet[c], rugged, flow[c], coast, summit, 450, HexWorld._mix(beach ^ c))
+		out[c] = _classify(h, kind, surface[c], warm[c], wet[c], rugged, flow[c], coast,
+			shore[c] & 3 == 2 and surface[c] < CLIFF_LOW, summit, 450)
 	heights[l] = height
 	surfaces[l] = surface
 	waters[l] = water
