@@ -7,6 +7,7 @@ const ROOT7 := 2.6457513
 const LOOK := -1
 const ERASE := -2
 const GOLD := Color(1.0, 0.82, 0.25)
+const VERSIONS := 4 # pictures of each land, so the same one isn't on every hex. The shader picks by the hex's number.
 const WIDE := 2048 # how wide the textures of lands are
 const LIFT := 5.5e-6 # how far a metre of height sticks out, for a ball 1 big. The real Earth's is 1.6e-7: we'd see nothing.
 const STEEPEST := 1.2 # the furthest the view tilts close up, in radians from straight down
@@ -537,8 +538,12 @@ func _draw_places() -> void:
 func _build_map() -> void:
 	_material.shader = preload("res://hex_map.gdshader")
 	var pictures: Array[Image] = []
+	var textures: Array[Texture2D] = []
 	for land in HexWorld.LANDS:
-		var image := _art(land).get_image()
+		for version in VERSIONS: textures.append(_art(land, version))
+	for resource in HexWorld.RESOURCES.slice(1): textures.append(load("res://art/icons/%s.png" % resource))
+	for texture in textures:
+		var image := texture.get_image()
 		image.decompress()
 		image.convert(Image.FORMAT_RGBA8)
 		image.resize(256, 256, Image.INTERPOLATE_NEAREST) # pixel art: keep the pixels square
@@ -629,18 +634,9 @@ func _add_brush(row: HBoxContainer, which: int, text: String, icon: Texture2D) -
 	row.add_child(button)
 
 
-## A land's picture, or a plain hexagon of about the right colour if it hasn't got one yet.
-static func _art(land: String) -> Texture2D:
-	var file := "res://art/%s.png" % land
-	if ResourceLoader.exists(file): return load(file)
-	var colours := {"Forest": Color(0.24, 0.37, 0.17), "Swamp": Color(0.33, 0.38, 0.24)}
-	var image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
-	for y in 256:
-		for x in 256:
-			var p := Vector2(x - 127.5, y - 127.5)
-			if absf(p.y) < 110.0 and absf(p.x) * 0.866 + absf(p.y) * 0.5 < 110.0 * 0.866 * 1.155:
-				image.set_pixel(x, y, colours.get(land, Color.MAGENTA))
-	return ImageTexture.create_from_image(image)
+## One of a land's pictures: Forest.png, Forest2.png and so on.
+static func _art(land: String, version := 0) -> Texture2D:
+	return load("res://art/%s%s.png" % [land, version + 1 if version > 0 else ""])
 
 
 static func _box() -> StyleBoxFlat:

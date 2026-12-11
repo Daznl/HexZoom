@@ -1,8 +1,8 @@
-# Handoff: Hex Zoom, coasts
+# Handoff: Hex Zoom, map art
 
 **Written:** 2026-12-11, by Claude (Opus 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
-**Branch:** `wave-coasts`. The owner approved this stage ("That looks great"), so `main` was fast-forwarded to it and pushed. Per
+**Branch:** `map-art`, from `main`. **Not approved yet:** when the owner is happy, fast-forward `main` to it and push. Per
 the owner's rules, `main` only gets finished stages; start the next on a new branch from `main`.
 **Engines:** Godot 4.6.3 standard build at `C:\Tools\Godot`, .NET 9 SDK. Python is `py` on this PC (`python` is the
 Microsoft Store stub).
@@ -32,13 +32,13 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where things are
 
-**Nothing is half done.** Everything is approved and on `main`, pushed.
+**Nothing is half done.** Everything up to the coasts stage is approved and on `main`, pushed. The map art stage is waiting for the owner to look.
 
 **Next, offered to the owner and not answered yet** (ask which; none is started):
 
 0. **Waterfalls:** the owner's own note, in `TODO.md` (theirs, not committed; leave it alone). They haven't said more, so ask what they
-   picture. Today `draw_wall` in `hex_map.gdshader` paints a moving streak down a column's side where a river crosses it, and that
-   is all: no foam, spray or pool at the foot, and nothing marks a big fall. Mountain streams now cross many more cliffs, and
+   picture. Since the map art stage they have falling streaks, foam over the edge and spray at the foot (`draw_wall`, and `splash` in
+   `river_at`). Ask if that's what they meant. Nothing marks a big fall, and there's no pool. Mountain streams now cross many more cliffs, and
    since the gorges stage small streams drop over the rims into gorges on level 4: those are the natural places for falls.
 1. **Switch their `world.json` to radius 30** (ask first, keep a backup). The map they approve everything on is
    `..\HexZoomWorld\preview-radius30.json`, the same seed at the bigger size; `Play.cmd` still opens the radius 20 one, which
@@ -48,7 +48,27 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 3. **Rivers on flat land** run side by side in straight parallel lines instead of joining up (section 6.2, item 2).
 4. **More of the 3D map** (section 6.1), and **loading time**, ~11 s at radius 30 (section 6.2, item 5).
 
-### Coasts (approved, this stage)
+### Map art (this stage, not approved yet)
+
+The owner: "Add more variety but make sure that they are not so extreme as to not allow things that will eventually be placed on them.
+Remake the rivers and everything else to make this a very attractive map". Only the drawing changed: no world is different.
+
+- **Pictures:** 4 for each land, picked by the hex's number (`picture_of`, `chance`; `VERSIONS` in both `main.gd` and the shader). Four PixelLab
+  sheets of 16 (60 generations), ids `b94e5ab0-17c8-45fb-96eb-8ecc9890a243`, `8f041730-5733-4f25-ada4-d4b9c3afa5f0`, `7a5345f4-ef2e-4b5c-9d61-8f2f27c5c151`,
+  `fe53d2bc-ff3a-44bd-a91a-a21c8d5152ef`. `art-source/make_art.py` gives each land its colour and evens out the contrast. Forest and
+  jungle with a clearing in the middle were tried: from further off they were a field of dots, so a mirrored picture replaced them.
+- **Rivers** (`river_at`, `draw_river`): curves, not straight lines. Every branch bends to the lowest side of its hex, so they join like real
+  ones, and they cross sides at a spot both hexes work out (`crossing`). Streams stay thin until they join. Banks, gravel, green strips in
+  dry land, ripples running downhill. The wandering inside a hex can't be much sharper, or the river folds over itself.
+- **Waterfalls:** see item 0 above. Steps under about a tenth of a hex are only ripples.
+- **Edges between lands** are ragged where the ground is level. Borders are much fainter, but still thicker between bigger families.
+- **Resources** are pixel icons off the middle of the hex (drawn in `make_art.py`), hidden when hexes are under ~12 px.
+- Cliffs have a ragged fringe and uneven layers, shadows are cool and sunlight warm, light moves on the sea.
+- Verified: `drive.gd` ALL PASSED. Frames at 2560x1400 about as before (15-26 ms; before 15-25). `parity.py` and `dotnet test` weren't run, as the
+  generator wasn't touched. `hexzoom render` and `earth.py` keep their own, older colours. Picture: `..\HexZoomWorld\preview-art.png`.
+- Good spots for waterfalls: 1773-140, 1249-500, 1253-260; the biggest river: 2696-340.
+
+### Coasts (approved, the stage before)
 
 The owner asked for "nicer beaches using some sort of wave effect ... a wave map generation stage in the water stage that does weathering and
 also creates beaches and cliff just like the real world does", approved a plan in two steps, and after both said "That looks great". After step 1
@@ -83,7 +103,7 @@ showed. Lesson: don't ask them to judge something the game doesn't draw yet.
 - Verified: `dotnet test` 42/42, `parity.py` all hexes match on 7 worlds, `drive.gd` ALL PASSED.
 - If the shore or wave bits change, `--show waves` is the quickest way to see them.
 
-### Gorges (approved, the stage before)
+### Gorges (approved, before that)
 
 The owner asked whether plateaus would make gorges "slightly more significant". Measured: at level 3 valleys are already as deep as the
 Earth's, but a level 3 hex (~60 km) is wider than any gorge. A level 4 hex (~23 km) fits one, and there `AddDetail` put rivers at the level 3
@@ -312,7 +332,7 @@ Good spots in the approved map (`preview-radius30.json`): 206-030 (a range by th
   bytes of the surface height in metres, straight from a PackedInt32Array; re-sent after edits). Plus `roofs`. 14 samplers
   with the art; the compatibility renderer allows 16.
 - **Rivers and resources:** a river byte is bits 0-5 for the sides it crosses and bits 6-7 for its size (stream, river,
-  big, great). Streams are drawn paler, or they don't show on dark rock, and fade out sooner from far away. Drawn from the hex's middle to each side's middle. Resource markers only on levels 3-4 (levels 1-2 store
+  big, great). Streams are drawn paler, or they don't show on dark rock, and fade out sooner from far away. How they're drawn: `river_at`. Resource icons only on levels 3-4 (levels 1-2 store
   the best resource inside, which would be on nearly every hex).
 
 ## 4. Architecture
@@ -333,7 +353,7 @@ godot/
   hex_world.gd                  edits over the map, level by level, into packed arrays; ground(hex); _smooth/_vote
   hex_map.gdshader              the whole map, per pixel (see section 3)
   main.gd                       view, input, UI; uploads land, river/resource and height textures
-  art/*.png                     PixelLab set, one per land
+  art/*.png                     PixelLab set, 4 per land; art/icons the resources (made by art-source/make_art.py)
   tests/drive.gd                plays the real game: zoom, levels, hover, select, name, paint, undo, drag, reload
   tests/dump.gd, parity.py      every hex on every level, Godot vs hexzoom
 ```
@@ -452,9 +472,8 @@ that sits a little below its shore, the sea floor seen through water, saving the
    reefs and atolls round old warm volcanoes; barrier islands along low sandy coasts; shelf islands cut off a coast.
 3. **Territory names** (the 2D project has name lists in `assets/names`). Territories no longer exist; plates or
    river basins could carry names instead.
-4. **Art niggles:** PixelLab tile set id
-   `633a0a8c-f95a-4a84-8e21-fb819038d246` (64 px, hex_pointy, top-down) for more in the same style. Resource markers
-   are plain coloured dots; icons would read better.
+4. **More art:** use the settings of the sheets in the map art stage (64 px, hex_pointy, top-down, outline_mode segmentation). The first set,
+   `633a0a8c-f95a-4a84-8e21-fb819038d246`, was louder and is no longer used.
 5. **Load time:** ~11 s for a radius 30 world in Godot: neighbour tables 0.8 s, level 4 detail 1.6 s, weather 1.2 s, the
    rest of the generator ~4 s, edits and smoothing ~1.5 s. The worlds could be cached, or the level 4 pass made lazier.
 6. **Size limits:** .NET radius up to 40; Godot shows 4 levels only up to radius 30 (`MAX_HEXES = 1000000`); above that
