@@ -123,8 +123,10 @@ namespace HexZoom
         private const int Reach = 8; // how far into a plate its edge is felt, in level 3 hexes
         // A hotspot leaves a chain of this many volcanoes, each 3 hexes behind the last.
         private const int ChainLength = 5;
-        private const int ArcVents = 120; // the chance, per thousand, of a volcano on each hex along an island arc's crest
-        private const int RidgeTop = -1000; // mid-ocean ridges stay at least this deep, unless a volcano stands on them
+        // An island arc's volcanoes stand along the stretches of its crest where molten rock wells up (where smooth noise is over
+        // ArcQuiet), more and taller towards the middle of a stretch. The rest of the arc stays deep under the sea.
+        private const int ArcQuiet = 250, ArcFull = 250;
+        private const int ArcVents = 350; // the chance, per thousand, of a volcano on each hex of the crest where the most rock wells up
 
         // Height in metres at 0, 1, 2 ... hexes from a plate edge, for each kind of edge, when the plates meet head on.
         private static readonly int[][] Profiles =
@@ -133,9 +135,9 @@ namespace HexZoom
             new[] { 4200, 4000, 3300, 2400, 1600, 900, 400, 150 },    // two continents crumple: a range with a plateau behind it
             new[] { 2000, 3800, 2900, 1600, 700, 250 },               // ocean floor dives under a continent: a coastal range
             new[] { -2800, -1000, -250 },                              // the diving side: a trench
-            new[] { 1000, 2200, 2000, 1300, 500 },                     // ocean floor dives under ocean floor: an island arc's ridge
+            new[] { 500, 1000, 1000, 700, 350 },                       // ocean floor dives under ocean floor: an island arc's ridge
             Array.Empty<int>(),                                        // a continent pulled apart: see RiftLift
-            new[] { 2200, 1300, 550, 150 },                            // ocean floor pulled apart: a mid-ocean ridge
+            new[] { 1300, 1200, 1050, 850, 650, 450, 250, 100 },       // ocean floor pulled apart: hot new floor, sinking as it cools
             new[] { 1000, 450, 100 },                                  // ocean floor pulling away from a continent
         };
 
@@ -153,7 +155,8 @@ namespace HexZoom
 
         // Salts, so each kind of noise is different.
         private const int FertileSalt = 1, HeightSalt = 4, RuggedSalt = 7, WarmthSalt = 10, WindSalt = 13, ResourceSalt = 16,
-            DrySalt = 17, DetailSalt = 18, DepositSalt = 19, BeachSalt = 20, VolcanoSalt = 21, ArcSalt = 22, ZoneSalt = 23, RiftSalt = 26;
+            DrySalt = 17, DetailSalt = 18, DepositSalt = 19, BeachSalt = 20, VolcanoSalt = 21, ArcSalt = 22, ZoneSalt = 23, RiftSalt = 26,
+            MagmaSalt = 29;
 
         // The climate zones. Distances are squared, in level 2 hexes: 7 of them is one level 1 hex.
         private static readonly int[] ZoneWarmth = { -250, 140, 350, 320 }; // sea level warmth each Climate pulls towards, in tenths of a degree
@@ -361,6 +364,7 @@ namespace HexZoom
             int[] noise = Noise(HeightSalt, 1800, 1100, 500);
             int[] rugged = Noise(RuggedSalt, 0, 1400, 1600);
             int[] stray = Noise(RiftSalt, 0, 9000, 3000);
+            int[] magma = Noise(MagmaSalt, 1000, 2000, 0);
 
             // The plate edges: for each hex on one, the neighbour across it that the plates press against hardest.
             var press = new int[_n];
@@ -432,7 +436,8 @@ namespace HexZoom
                     else if (k < profile.Length)
                     {
                         lift = profile[k] * Math.Min(Math.Abs(press[s]), 500) / 450;
-                        if (lift > 0) lift = lift * Math.Clamp(1000 + rugged[c], 250, 1600) / 1000;
+                        // A mid-ocean ridge is a smooth swell, not a rugged range.
+                        if (lift > 0 && kind != Ridge) lift = lift * Math.Clamp(1000 + rugged[c], 250, 1600) / 1000;
                     }
                 }
                 height[c] = ground + noise[c] + lift;
@@ -440,7 +445,7 @@ namespace HexZoom
 
             // Volcanoes. A hotspot under the crust builds one, then another as the plate drifts over it, so it leaves a chain
             // of older ones behind, each lower as it wears down and sinks. Each is a broad dome, or a few overlapping ones
-            // from vents beside the first. Volcanoes also stand here and there along the crest of an island arc.
+            // from vents beside the first. Where molten rock wells up along an island arc, its volcanoes make a string of islands.
             var volcano = new int[_n];
             int hotspots = 1 + Plates.Count / 5;
             ulong volcanoSalt = Salt(VolcanoSalt);
@@ -467,9 +472,11 @@ namespace HexZoom
             ulong arcSalt = Salt(ArcSalt);
             for (int c = 0; c < _n; c++)
             {
-                if (_tectonic[c] != Arc || _fromEdge[c] != 1) continue;
+                if (_tectonic[c] != Arc || _fromEdge[c] != 1 || magma[c] <= ArcQuiet) continue;
+                int flow = Math.Min(magma[c] - ArcQuiet, ArcFull) * 1000 / ArcFull;
                 ulong key = Hash(arcSalt, c), more = HexWorld.Mix(key);
-                if (Roll(key, 1000) < ArcVents) Dome(volcano, c, 2 + Roll(more, 2), 1500 + Roll(HexWorld.Mix(more), 2001), false);
+                if (Roll(key, 1000) < ArcVents * flow / 1000)
+                    Dome(volcano, c, 3 + Roll(more, 2), 3400 + 800 * flow / 1000 + Roll(HexWorld.Mix(more), 1501), false);
             }
             for (int c = 0; c < _n; c++)
             {
@@ -552,10 +559,6 @@ namespace HexZoom
             Array.Sort(sorted);
             int sea = sorted[(int)((long)_n * WaterShare / 100)];
             for (int c = 0; c < _n; c++) height[c] -= sea;
-            // Mid-ocean ridges stay deep under the sea, unless a volcano stands on one.
-            for (int c = 0; c < _n; c++)
-                if (_tectonic[c] == Ridge && !_continental[c] && !_volcanic[c] && _fromEdge[c] < Profiles[Ridge].Length)
-                    height[c] = Math.Min(height[c], RidgeTop);
         }
 
         /// <summary>

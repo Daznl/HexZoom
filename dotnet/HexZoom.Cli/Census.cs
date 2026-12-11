@@ -16,7 +16,7 @@ public sealed class Census
     private static readonly double[] Earth =
     {
         30.0, 4.0, -14.7, -0.9, 14.9, 26.6, 69.0, 224.0, 508.0, 1066.0, 1768.0, 12.2, 4.0, 6.2, 7.6, 0.0, 0.0, 1.2, 10.0, 2.0, 7.6,
-        16.5, 6.3, 4.5, 14.0, 23.5, 5.3
+        16.5, 6.3, 4.5, 14.0, 23.5, 5.3, 4.8, 8.6, 135.0, 111.0, 0.6
     };
 
     private readonly Land[] _lands;
@@ -42,14 +42,16 @@ public sealed class Census
     private static double At(int[] sorted, int percent) => sorted.Length == 0 ? 0 : sorted[sorted.Length * percent / 100];
 
     /// <summary>The sizes of the joined-up patches of some kind of land, biggest first.</summary>
-    private List<int> Patches(Func<Land, bool> which)
+    private List<int> Patches(Func<Land, bool> which) => Patches(c => which(_lands[c]));
+
+    private List<int> Patches(Func<int, bool> which)
     {
         var seen = new bool[_lands.Length];
         var sizes = new List<int>();
         var queue = new Queue<int>();
         for (int start = 0; start < _lands.Length; start++)
         {
-            if (seen[start] || !which(_lands[start])) continue;
+            if (seen[start] || !which(start)) continue;
             seen[start] = true;
             queue.Enqueue(start);
             int size = 0;
@@ -60,7 +62,7 @@ public sealed class Census
                 for (int d = 0; d < 6; d++)
                 {
                     int next = _nb[cell * 6 + d];
-                    if (seen[next] || !which(_lands[next])) continue;
+                    if (seen[next] || !which(next)) continue;
                     seen[next] = true;
                     queue.Enqueue(next);
                 }
@@ -69,6 +71,26 @@ public sealed class Census
         }
         sizes.Sort((a, b) => b - a);
         return sizes;
+    }
+
+    /// <summary>The sizes of the patches of lighter sea with nothing but deep sea round them: no land touches them.</summary>
+    private List<int> Banks()
+    {
+        // Spread out from the land through the lighter water; what's never reached is out at sea.
+        bool[] joined = _lands.Select(IsLand).ToArray();
+        var queue = new Queue<int>(Enumerable.Range(0, _lands.Length).Where(c => joined[c]));
+        while (queue.Count > 0)
+        {
+            int cell = queue.Dequeue();
+            for (int d = 0; d < 6; d++)
+            {
+                int next = _nb[cell * 6 + d];
+                if (joined[next] || _lands[next] == Land.DeepWater) continue;
+                joined[next] = true;
+                queue.Enqueue(next);
+            }
+        }
+        return Patches(c => !joined[c] && _lands[c] != Land.DeepWater);
     }
 
     /// <summary>How much of one kind of land has another kind close by, as a percentage.</summary>
@@ -94,7 +116,8 @@ public sealed class Census
     public List<(string Name, double Value)> Figures()
     {
         List<int> deserts = Patches(IsDesert), masses = Patches(IsLand), ice = Patches(l => l == Land.IceCap);
-        double land = Math.Max(1, LandCount);
+        double land = Math.Max(1, LandCount), water = Math.Max(1, _lands.Length - LandCount);
+        List<int> banks = Banks();
         return new List<(string, double)>
         {
             ("Land, % of the planet", 100.0 * LandCount / _lands.Length),
@@ -124,6 +147,11 @@ public sealed class Census
             ("Grassland (Land, LowLand), % of the land", Share(l => l is Land.Land or Land.LowLand)),
             ("Hill and HighLand, % of the land", Share(l => l is Land.Hill or Land.HighLand)),
             ("Mountain and Peak, % of the land", Share(l => l is Land.Mountain or Land.Peak)),
+            ("Shallow sea and lakes, % of the water", 100.0 * _lands.Count(l => l == Land.ShallowWater) / water),
+            ("Middling sea, % of the water", 100.0 * _lands.Count(l => l == Land.Water) / water),
+            ("Lighter patches with deep sea all round", banks.Count),
+            ("  of those, dots of 1 to 5 hexes", banks.Count(s => s <= 5)),
+            ("  all of them, % of the water", 100.0 * banks.Sum() / water),
         };
     }
 

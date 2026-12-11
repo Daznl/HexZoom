@@ -231,6 +231,8 @@ public class WorldTests
         Assert.InRange(figures["Desert, % of the land"], 2, 15); // the Earth has 12, from several dry areas
         Assert.InRange(figures["desert beside ice, %"], 0, 2); // 0
         Assert.InRange(figures["desert beside forest or jungle, %"], 0, 8); // 1
+        // Ridges and island arcs lie deep, so no dashes of lighter sea follow the plate edges. The Earth has 135 small patches.
+        Assert.InRange(figures["Lighter patches with deep sea all round"], 0, 15);
     }
 
     [Fact]

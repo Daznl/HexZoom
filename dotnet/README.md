@@ -34,8 +34,8 @@ and neighbours are simple sums.
    separately (along streaks of smooth random "fertility", after the 2D map generator in `../2d-map-generator`), so some sit
    across plate edges. Continents stand high and ocean floor lies deep. Where plates meet, colliding continents raise
    ranges with plateaus behind them, ocean floor diving under a continent raises a coastal range and digs a trench,
-   ocean meeting ocean makes island arcs, and plates pulling apart open rifts on land and ridges under the sea. Hotspots
-   leave chains of volcanoes behind the drifting plate.
+   ocean meeting ocean makes strings of islands where molten rock wells up, and plates pulling apart open rifts on land and
+   smooth, deep ridges under the sea. Hotspots leave chains of volcanoes behind the drifting plate.
 2. **Water.** The sea is filled until it covers 66-72 % of the planet, and that level becomes height 0.
 3. **Resources** where those rocks are: copper, gold and silver in volcanoes; iron, tin, gems and marble where continents
    crumple; salt and copper in rifts; coal and oil in low basins and under shallow seas; iron, gold and diamonds in old

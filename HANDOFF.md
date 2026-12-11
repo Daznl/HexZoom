@@ -32,6 +32,25 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where this stage got to
 
+**Waiting for the owner to look: clean oceans** (branch `clean-oceans`, not on `main`). The owner: the islands fix "created
+small patches of shallow water that stand out". Every world had 100-145 patches of lighter water in open ocean, in dashed
+lines along the plate edges. Two causes, both fixed in the land phase (section 5, step 3):
+
+- Mid-ocean ridges were narrow rough walls capped 1 km down. Now they are smooth swells about 2.5-3 km down that sink away
+  over 8 hexes, as the real ones do. The cap (`RidgeTop`) is gone.
+- Island arc volcanoes were sprinkled singly, most too low to surface. Now they stand only along stretches where molten rock
+  wells up (`MagmaSalt` noise over `ArcQuiet`), tall enough to make island groups; the rest of the arc lies deep.
+
+Now 3-6 patches per world, and fewer 1-2 hex islands than before. `hexzoom compare` counts them. The Earth has 135, mostly lone
+seamounts, so this is cleaner than the Earth **on purpose**: don't tune it back. Continents and climate zones stayed put on the
+six radius 30 seeds tried; on the owner's radius 20 world the wet and dry continents swapped (a near tie in `PlaceZones`).
+Picture: `..\HexZoomWorld\preview-oceans.png`. Not touched: the mix of turquoise and blue hexes along coasts, where the shelf
+is a patchwork; the Earth's is a turquoise band with a thin blue rim.
+
+Verified: `dotnet test` 39/39, `parity.py` all hexes match on 7 worlds, `drive.gd` ALL PASSED.
+
+### The stage before
+
 **Nothing is half done.** Start the next stage on a new branch from `main`. What was offered and not answered yet:
 
 1. **Switch the owner's `world.json` to radius 30** (ask first, keep a backup). The map they approved is
@@ -83,8 +102,7 @@ profiles (island arcs, mid-ocean ridges) and hotspot cones, and noise bumps just
     (`WearCoasts`). Section 5, step 7.
   - Rivers on dead-flat ground used to zigzag (the drain queue was last in, first out); it is now first in, first out.
 - Result: 6-11 islands of 1-2 level 3 hexes per world (tall volcano tips) instead of about 50; no near-shore specks.
-  Lighter-blue dashes still show in open ocean: underwater banks (ridge and arc tops about 1 km down, drawn as medium
-  water). The owner was offered pushing them deeper and hasn't asked for it.
+  (The lighter-blue dashes this left in open ocean were cleaned up later, see the top.)
 - **Every world changed, including the owner's**; its names and edits are kept.
 
 Verified: `dotnet test` 36/36, `py godot/tests/parity.py` all hexes match on 5 worlds, `tests/drive.gd` ALL PASSED;
@@ -208,14 +226,14 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
    by distance from a continent, plus noise. Each plate-edge hex takes the neighbour across it that presses hardest;
    every hex feels the nearest edge of its own plate (up to 8 steps) through a height profile per edge kind
    (`Profiles`: collision, Andes-type coastal range, trench, island arc, rift, ridge, passive), scaled by how hard
-   the plates press and, if up, by ruggedness noise. The island arc profile is a broad underwater ridge. Then
+   the plates press and, if up, by ruggedness noise (but not mid-ocean ridges, which are smooth swells staying 2.5-3 km
+   down). The island arc profile is a broad, deep underwater ridge. Then
    **volcanoes** (`Dome`, round parabolic domes measured by true distance, overlapping by max): 1 + plates/5 hotspots,
    each a chain of 5 volcanoes 3 hexes apart trailing behind its plate, the youngest 4500-7500 m over the floor and
    each older one a fifth lower (so the chain goes island, smaller islands, seamounts); each volcano is 2-4 domes of
-   radius 3-4, the extra vents 1-2 hexes off and 60-100 % as high. Along island arc crests (edge distance 1), 12 % of
-   hexes get a dome of radius 2-3, 1500-3500 m. Hexes under any dome are `_volcanic` (hard rock).
-4. **Sea level** (`FillWithWater`): 66-72 % of hexes end up below it; that level becomes 0. Mid-ocean ridge hexes
-   (not continental, not volcanic, within the profile) are kept at least 1000 m down (`RidgeTop`).
+   radius 3-4, the extra vents 1-2 hexes off and 60-100 % as high. Along island arc crests (edge distance 1), where
+   `magma` noise is over `ArcQuiet`, up to 35 % of hexes get a dome of radius 3-4, 3400-5700 m. Hexes under any dome are `_volcanic` (hard rock).
+4. **Sea level** (`FillWithWater`): 66-72 % of hexes end up below it; that level becomes 0.
    That ends the **land phase**; everything after is the **water phase** working on it (the owner's rule: build the
    land first, then the water; don't add stages in between). Islands come only from the land's shape: there is no
    step that stamps or removes them. (Before this, 1-hex profile peaks and hotspot cones left 60-90 specks per world;
@@ -288,7 +306,7 @@ round-trip check must skip wall hits; space glow from the ray's closest approach
    carried to deltas; resources from water (fish, clay) not done; lakes have no level 4 rivers inside; level 1-2
    rivers are just links between hexes a big river crosses.
    Rivers crossing dead-flat silted basins run side by side as parallel lines instead of joining up.
-   Islands, if the owner wants more: ridge and arc banks pushed deeper so the lighter dashes in open ocean go; coral
+   Islands, if the owner wants more: coral
    reefs and atolls round old warm volcanoes; barrier islands along low sandy coasts; shelf islands cut off a coast.
 3. **Territory names** (the 2D project has name lists in `assets/names`). Territories no longer exist; plates or
    river basins could carry names instead.

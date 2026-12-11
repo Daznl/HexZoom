@@ -54,16 +54,19 @@ const RIDGE := 6
 const PASSIVE := 7
 const REACH := 8
 const CHAIN_LENGTH := 5 # a hotspot leaves a chain of this many volcanoes, each 3 hexes behind the last
-const ARC_VENTS := 120 # the chance, per thousand, of a volcano on each hex along an island arc's crest
-const RIDGE_TOP := -1000 # mid-ocean ridges stay at least this deep, unless a volcano stands on them
+# An island arc's volcanoes stand along the stretches of its crest where molten rock wells up (where smooth noise is over
+# ARC_QUIET), more and taller towards the middle of a stretch. The rest of the arc stays deep under the sea.
+const ARC_QUIET := 250
+const ARC_FULL := 250
+const ARC_VENTS := 350 # the chance, per thousand, of a volcano on each hex of the crest where the most rock wells up
 const PROFILES: Array = [
 	[],
 	[4200, 4000, 3300, 2400, 1600, 900, 400, 150],
 	[2000, 3800, 2900, 1600, 700, 250],
 	[-2800, -1000, -250],
-	[1000, 2200, 2000, 1300, 500],
+	[500, 1000, 1000, 700, 350],
 	[], # a continent pulled apart: see _rift_lift
-	[2200, 1300, 550, 150],
+	[1300, 1200, 1050, 850, 650, 450, 250, 100],
 	[1000, 450, 100]]
 # A rift: see WorldMap.RiftLift.
 const RIFT_SWELL: Array[int] = [900, 900, 800, 650, 450, 250, 100, 0]
@@ -91,6 +94,7 @@ const VOLCANO_SALT := 21
 const ARC_SALT := 22
 const ZONE_SALT := 23
 const RIFT_SALT := 26
+const MAGMA_SALT := 29
 
 # What the air over a zone does, as in the Climate enum.
 const COLD := 0
@@ -312,6 +316,7 @@ func _raise() -> PackedInt32Array:
 	var noise := _noise(HEIGHT_SALT, [1800, 1100, 500])
 	var rugged := _noise(RUGGED_SALT, [0, 1400, 1600])
 	var stray := _noise(RIFT_SALT, [0, 9000, 3000])
+	var magma := _noise(MAGMA_SALT, [1000, 2000, 0])
 
 	var press := PackedInt32Array()
 	press.resize(_n)
@@ -379,7 +384,7 @@ func _raise() -> PackedInt32Array:
 				_sinking[c] = 1 if far < RIFT_WIDTH else 0
 			elif k < profile.size():
 				lift = profile[k] * mini(absi(press[s]), 500) / 450
-				if lift > 0: lift = lift * clampi(1000 + rugged[c], 250, 1600) / 1000
+				if lift > 0 and kind != RIDGE: lift = lift * clampi(1000 + rugged[c], 250, 1600) / 1000
 		height[c] = ground + noise[c] + lift
 
 	# Volcanoes: see WorldMap.Raise.
@@ -408,11 +413,13 @@ func _raise() -> PackedInt32Array:
 			for s in 3: at = _nb[at * 6 + behind]
 	var arc_salt := _salt(ARC_SALT)
 	for c in _n:
-		if _tectonic[c] != ARC or _from_edge[c] != 1: continue
+		if _tectonic[c] != ARC or _from_edge[c] != 1 or magma[c] <= ARC_QUIET: continue
+		var flow := mini(magma[c] - ARC_QUIET, ARC_FULL) * 1000 / ARC_FULL
 		var key := HexWorld._mix(arc_salt ^ c)
 		var more := HexWorld._mix(key)
-		if HexWorld._shift(key, 1) % 1000 < ARC_VENTS:
-			_dome(volcano, c, 2 + HexWorld._shift(more, 1) % 2, 1500 + HexWorld._shift(HexWorld._mix(more), 1) % 2001, false)
+		if HexWorld._shift(key, 1) % 1000 < ARC_VENTS * flow / 1000:
+			var top := 3400 + 800 * flow / 1000 + HexWorld._shift(HexWorld._mix(more), 1) % 1501
+			_dome(volcano, c, 3 + HexWorld._shift(more, 1) % 2, top, false)
 	for c in _n:
 		height[c] += volcano[c]
 		_volcanic[c] = 1 if volcano[c] > 0 else 0
@@ -475,11 +482,6 @@ func _fill_with_water(height: PackedInt32Array) -> PackedInt32Array:
 	sorted.sort()
 	var sea := sorted[_n * water_share / 100]
 	for c in _n: height[c] -= sea
-	# Mid-ocean ridges stay deep under the sea, unless a volcano stands on one.
-	var ridge_reach: int = PROFILES[RIDGE].size()
-	for c in _n:
-		if _tectonic[c] == RIDGE and not _continental[c] and not _volcanic[c] and _from_edge[c] < ridge_reach:
-			height[c] = mini(height[c], RIDGE_TOP)
 	return height
 
 
