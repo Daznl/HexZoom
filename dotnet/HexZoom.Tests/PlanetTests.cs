@@ -219,7 +219,7 @@ public class WorldTests
     [InlineData(42)]
     [InlineData(7)]
     [InlineData(99)]
-    public void Climate_zones_sit_apart_on_land_and_deserts_are_like_the_Earths(int seed)
+    public void Climate_zones_sit_apart_on_land_and_the_land_is_like_the_Earths(int seed)
     {
         var world = new HexWorld { Radius = HexWorld.NewRadius, Seed = seed };
         WorldMap map = world.Map;
@@ -241,7 +241,7 @@ public class WorldTests
             if (zone.Climate == Climate.Dry) Assert.True(rain < 100, $"dry {zone.Middle} gets {rain:0} mm");
             else Assert.True(desert * 4 < land.Length, $"{zone.Climate} {zone.Middle} has {desert} desert of {land.Length}");
         }
-        var figures = new Census(map.Lands[3], map.Neighbours[3], map.Temperatures[3], map.Rains[3], map.Heights[3],
+        var figures = new Census(map.Lands[3], map.Neighbours[3], map.Temperatures[3], map.Rains[3], map.Surfaces[3],
             map.Rivers[3].Select(r => r != 0).ToArray()).Figures()
             .ToDictionary(f => f.Name.Trim(), f => f.Value);
         Assert.InRange(figures["Desert, % of the land"], 2, 15); // the Earth has 12, from several dry areas
@@ -249,6 +249,12 @@ public class WorldTests
         Assert.InRange(figures["desert beside forest or jungle, %"], 0, 8); // 1
         // Ridges and island arcs lie deep, so no dashes of lighter sea follow the plate edges. The Earth has 135 small patches.
         Assert.InRange(figures["Lighter patches with deep sea all round"], 0, 15);
+        // Wide plains and tablelands, not the same lumps everywhere with thin ranges sticking out.
+        Assert.InRange(figures["Plains: under 500 m, under 150 m of relief, %"], 27, 40); // 33
+        Assert.InRange(figures["Plateaus: over 500 m, under 300 m of relief, %"], 8, 18); // 11
+        Assert.InRange(figures["over 1000 m"], 2, 7); // 3
+        Assert.InRange(figures["Hilly: 300 to 900 m of relief, %"], 22, 36); // 30
+        Assert.InRange(figures["Height: half the land that isn't ice is below, m"], 280, 450); // 364
     }
 
     [Fact]

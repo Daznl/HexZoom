@@ -16,7 +16,8 @@ public sealed class Census
     private static readonly double[] Earth =
     {
         30.0, 4.0, -14.7, -0.9, 14.9, 26.6, 69.0, 224.0, 508.0, 1066.0, 1768.0, 12.2, 4.0, 6.2, 7.6, 0.0, 0.0, 1.2, 10.0, 2.0, 7.6,
-        16.5, 6.3, 4.5, 14.0, 23.5, 5.3, 4.8, 8.6, 135.0, 111.0, 0.6, 14.2, 15.1, 11.6, 16.5
+        16.5, 6.3, 4.5, 14.0, 23.5, 5.3, 4.8, 8.6, 135.0, 111.0, 0.6, 14.2, 15.1, 11.6, 16.5, 364.0, 1402.0, 32.8, 11.4,
+        3.4, 30.0, 11.5
     };
 
     private readonly Land[] _lands;
@@ -24,13 +25,13 @@ public sealed class Census
     public int LandCount { get; }
 
     private readonly int[] _warmths, _rains; // of the land, sorted
-    private readonly int[] _heights;
+    private readonly int[] _heights; // of the surface: the sea counts as 0
     private readonly bool[] _rivers; // whether one is shown in each hex
 
     public Census(Land[] lands, int[] neighbours, int[] temperatures, int[] rains, int[] heights, bool[] rivers)
     {
         _lands = lands;
-        _heights = heights;
+        _heights = heights.Select(h => Math.Max(h, 0)).ToArray();
         _rivers = rivers;
         _warmths = temperatures.Where((_, c) => IsLand(lands[c])).OrderBy(t => t).ToArray();
         _rains = rains.Where((_, c) => IsLand(lands[c])).OrderBy(r => r).ToArray();
@@ -49,6 +50,25 @@ public sealed class Census
         int[] land = Enumerable.Range(0, _lands.Length)
             .Where(c => IsLand(_lands[c]) && _lands[c] != Land.IceCap && _heights[c] >= from && _heights[c] < to).ToArray();
         return 100.0 * land.Count(c => _rivers[c]) / Math.Max(1, land.Length);
+    }
+
+    /// <summary>The ground that isn't ice, and from its highest to its lowest spot in each hex and the 6 round it, in metres.</summary>
+    private (int[] Ground, int[] Relief) Relief()
+    {
+        int[] ground = Enumerable.Range(0, _lands.Length).Where(c => IsLand(_lands[c]) && _lands[c] != Land.IceCap).ToArray();
+        var relief = new int[_lands.Length];
+        foreach (int c in ground)
+        {
+            int low = _heights[c], high = low;
+            for (int d = 0; d < 6; d++)
+            {
+                int other = _heights[_nb[c * 6 + d]];
+                low = Math.Min(low, other);
+                high = Math.Max(high, other);
+            }
+            relief[c] = high - low;
+        }
+        return (ground, relief);
     }
 
     private static double At(int[] sorted, int percent) => sorted.Length == 0 ? 0 : sorted[sorted.Length * percent / 100];
@@ -130,6 +150,9 @@ public sealed class Census
         List<int> deserts = Patches(IsDesert), masses = Patches(IsLand), ice = Patches(l => l == Land.IceCap);
         double land = Math.Max(1, LandCount), water = Math.Max(1, _lands.Length - LandCount);
         List<int> banks = Banks();
+        var (ground, relief) = Relief();
+        int[] tall = ground.Select(c => _heights[c]).OrderBy(h => h).ToArray();
+        double Ground(Func<int, bool> which) => 100.0 * ground.Count(which) / Math.Max(1, ground.Length);
         return new List<(string, double)>
         {
             ("Land, % of the planet", 100.0 * LandCount / _lands.Length),
@@ -168,6 +191,13 @@ public sealed class Census
             ("  under 500 m", Rivers(int.MinValue, 500)),
             ("  500 to 1500 m", Rivers(500, 1500)),
             ("  over 1500 m", Rivers(1500, int.MaxValue)),
+            ("Height: half the land that isn't ice is below, m", At(tall, 50)),
+            ("  a tenth of it is over", At(tall, 90)),
+            ("Plains: under 500 m, under 150 m of relief, %", Ground(c => _heights[c] < 500 && relief[c] < 150)),
+            ("Plateaus: over 500 m, under 300 m of relief, %", Ground(c => _heights[c] >= 500 && relief[c] < 300)),
+            ("  over 1000 m", Ground(c => _heights[c] >= 1000 && relief[c] < 300)),
+            ("Hilly: 300 to 900 m of relief, %", Ground(c => relief[c] >= 300 && relief[c] < 900)),
+            ("Mountainous: over 900 m of relief, %", Ground(c => relief[c] >= 900)),
         };
     }
 

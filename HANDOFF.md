@@ -1,9 +1,9 @@
-# Handoff: Hex Zoom, rivers from the mountains
+# Handoff: Hex Zoom, plains and plateaus
 
 **Written:** 2026-12-11, by Claude (Opus 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
-**Branch:** `mountain-streams`. The owner approved this stage ("perfect"), so `main` was fast-forwarded to it and pushed. Per
-the owner's rules, `main` only gets finished stages; start the next on a new branch from `main`.
+**Branch:** `plains-and-plateaus`, **waiting for the owner to look at it**. If they approve, fast-forward `main` to it and push.
+Everything before it is approved and on `main`. Per the owner's rules, `main` only gets finished stages.
 **Engines:** Godot 4.6.3 standard build at `C:\Tools\Godot`, .NET 9 SDK. Python is `py` on this PC (`python` is the
 Microsoft Store stub).
 
@@ -32,7 +32,7 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where things are
 
-**Nothing is half done.** Everything is approved and on `main`.
+Plains and plateaus (next heading) is built and checked but not approved yet. Everything else is approved and on `main`.
 
 **Next, offered to the owner and not answered yet** (ask which; none is started):
 
@@ -50,7 +50,29 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 4. **Rivers on flat land** run side by side in straight parallel lines instead of joining up (section 6.2, item 2).
 5. **More of the 3D map** (section 6.1), and **loading time**, ~9 s at radius 30 (section 6.2, item 5).
 
-### Rivers from the mountains (approved, this stage)
+### Plains and plateaus (this stage, not approved yet)
+
+The owner: "make sure there are plains and plateaus similar to real life ... the current level is still quite flat ... I am not
+looking for extremes". The real Earth, cut into our hexes, showed what was wrong: our heights were about right overall, but all our high
+ground was steep (above 3.5 km the relief round a hex was 2,500 m, against Tibet's 665 m), so thin ranges stood straight up out of
+land that was the same lumps everywhere. Earth has broad high country, and dead flat lowlands between.
+
+- New last step of the land phase, `LevelLand` / `_level_land`, right after the sea is poured in (section 5, step 4). Three causes: old crust
+  wears flat or stays hilly, crust thickened by a collision spreads into a tableland behind the range, and the mantle lifts
+  whole countries. Debris makes plains at the foot of ranges. Ranges are worn a little (900 per thousand), so peaks are calmer.
+- It only touches ground above the sea, and leaves hollows below it alone. **Keep that:** raising hollows moved the middles
+  `PlaceZones` finds and swapped the wet and dry continents on the owner's map. As it is, coasts and all climate zones stay put on
+  the six seeds tried.
+- `hexzoom compare` now counts plains, plateaus, hills and mountains. Averages of six seeds, before -> after (Earth): plains
+  25 -> 32 % (33), plateaus 17 -> 12 % (11), of those over 1000 m 1.7 -> 3.5 % (3.4), hilly 22 -> 28 % (30), half the land below 410 -> 372 m (364).
+  Forest, hills and highland came out closer to the Earth too. Still off: Mountain 6-11 % of the land (5), a little more than before.
+- Rivers went up by about a point to 18-22 %. The owner doesn't want more; raise `SourceFlow` if they mind.
+
+Verified: `dotnet test` 40/40, `parity.py` all hexes match on 7 worlds, `drive.gd` ALL PASSED. Pictures: `..\HexZoomWorld\preview-plateaus.png`
+(the game, before and after) and `preview-heights-earth.png` (height maps beside the Earth's). Good spots in the approved map: 1425-21 and
+2349-53 (lifted plateaus), 486-53 (tableland behind a range), 515-45 (plain).
+
+### Rivers from the mountains (approved, the stage before)
 
 The owner asked why water mostly doesn't flow from the tops of mountains. A river needed 12,000 mm of rain from upstream, about 14
 hexes' worth, and nothing drains into a summit, so none of 353 summits had one and rivers typically began at 244 m.
@@ -69,7 +91,7 @@ Verified: `dotnet test` 40/40, `parity.py` all hexes match on 7 worlds, `drive.g
 again: `drive.gd` failed 4 mouse checks (probably the real pointer), and headless Godot crashed starting `parity.py` (exit
 3228369023). Run them again before looking for a bug. Picture, first try on the left: `..\HexZoomWorld\preview-mountain-streams.png`.
 
-### Hover families (approved, the stage before)
+### Hover families (approved, before that)
 
 Hovering a hex also lights its cousins (same grandparent) more faintly than its siblings, and outlines the level 2 hex it's in
 (violet) and the level 1 hex (orange-red). `outline()` and `FAMILY` (the colours) in `hex_map.gdshader`. Picture:
@@ -295,6 +317,11 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
    land first, then the water; don't add stages in between). Islands come only from the land's shape: there is no
    step that stamps or removes them. (Before this, 1-hex profile peaks and hotspot cones left 60-90 specks per world;
    a stamped 19-hex island fix was tried and rejected as "forced".)
+   **Plains and plateaus** (`LevelLand`), the land phase's last step, on land above the sea only: `broad` is the height blurred 4 times,
+   and each hex's bumps over it are scaled by `rough` (worn-crust noise, 100-1900 per thousand; 300 at most beside a range, 700 in one,
+   900 at rifts, 1000 on volcanoes), then the whole by `kept` (flat land has worn lower). Where swell noise is over `SwellFrom` the
+   ground is lifted 350-1150 m. Near collisions and Andes-type edges (`_squeeze`, up to `SpreadReach` hexes in) the ground is
+   raised to at least a tableland 1400-3600 m high (less where the plates press less), as wide as the spread noise says. Both lifts fade over the last 3 hexes to the sea.
 5. **Resources** (`PlaceResources`) by the rock's story, as listed in the README; salt on dry lake beds comes in step 8.
 6. **Weather** (`MakeWeather`): the wind's direction is rolled first. Then **climate zones** (`PlaceZones`, the owner's
    design): the level 1 hex with the most of each continent's land in and round it (land counted per level 1 hex, blurred 8

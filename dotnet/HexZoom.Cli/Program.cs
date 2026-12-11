@@ -98,7 +98,7 @@ public static class Program
             "at" => Look(world, At(world, given[0], given[1], options)),
             "map" => given.Count == 1 ? MapAround(world, Address(world, given[0]), options) : MapPlanet(world, options),
             "compare" => new Census(world.Map.Lands[WorldMap.SimLevel], world.Map.Neighbours[WorldMap.SimLevel],
-                world.Map.Temperatures[WorldMap.SimLevel], world.Map.Rains[WorldMap.SimLevel], world.Map.Heights[WorldMap.SimLevel],
+                world.Map.Temperatures[WorldMap.SimLevel], world.Map.Rains[WorldMap.SimLevel], world.Map.Surfaces[WorldMap.SimLevel],
                 world.Map.Rivers[WorldMap.SimLevel].Select(r => r != 0).ToArray()).Compare(),
             "list" => List(world, options),
             "find" => Find(world, given[0], options),

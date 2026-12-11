@@ -112,6 +112,7 @@ namespace HexZoom
         private readonly int[] _tectonic, _fromEdge; // what a plate edge did to each hex, and how far that edge is
         private readonly bool[] _hotspot;
         private readonly bool[] _sinking; // a rift valley's floor, which sinks as fast as mud fills it
+        private readonly int[] _squeeze; // how hard two plates crumple the crust here, per thousand, or 0
         private readonly bool[] _volcanic; // under a volcano: hard rock the waves wear slowly
         // The weather and the water
         private readonly int[] _warmth; // tenths of a degree at sea level
@@ -124,6 +125,7 @@ namespace HexZoom
 
         private const int NoEdge = 0, Collision = 1, Andes = 2, Trench = 3, Arc = 4, Rift = 5, Ridge = 6, Passive = 7;
         private const int Reach = 8; // how far into a plate its edge is felt, in level 3 hexes
+        private const int SpreadReach = 12; // how far in the crust that a collision thickens can spread
         // A hotspot leaves a chain of this many volcanoes, each 3 hexes behind the last.
         private const int ChainLength = 5;
         // An island arc's volcanoes stand along the stretches of its crest where molten rock wells up (where smooth noise is over
@@ -159,7 +161,7 @@ namespace HexZoom
         // Salts, so each kind of noise is different.
         private const int FertileSalt = 1, HeightSalt = 4, RuggedSalt = 7, WarmthSalt = 10, WindSalt = 13, ResourceSalt = 16,
             DrySalt = 17, DetailSalt = 18, DepositSalt = 19, BeachSalt = 20, VolcanoSalt = 21, ArcSalt = 22, ZoneSalt = 23, RiftSalt = 26,
-            MagmaSalt = 29;
+            MagmaSalt = 29, WornSalt = 32, SpreadSalt = 34, SwellSalt = 37, TableSalt = 39;
 
         // The climate zones. Distances are squared, in level 2 hexes: 7 of them is one level 1 hex.
         private static readonly int[] ZoneWarmth = { -250, 140, 350, 320 }; // sea level warmth each Climate pulls towards, in tenths of a degree
@@ -192,6 +194,7 @@ namespace HexZoom
             _fromEdge = new int[_n];
             _hotspot = new bool[_n];
             _volcanic = new bool[_n];
+            _squeeze = new int[_n];
             _sinking = new bool[_n];
             _warmth = new int[_n];
             _rain = new int[_n];
@@ -213,12 +216,13 @@ namespace HexZoom
                 Resources[level] = new Resource[size];
             }
 
-            // The land: plates, continents, the rock's height and its volcanoes, then the sea poured in, and what lies in
-            // the rock.
+            // The land: plates, continents, the rock's height and its volcanoes, then the sea poured in, the plains and
+            // plateaus, and what lies in the rock.
             GrowPlates();
             GrowContinents();
             int[] height = Raise();
             FillWithWater(height);
+            LevelLand(height);
             PlaceResources(height);
             // The water, working on that land: weather, rivers wearing it down, waves wearing the coasts, lakes, then land
             // types from it all.
@@ -401,7 +405,7 @@ namespace HexZoom
             while (queue.Count > 0)
             {
                 int cell = queue.Dequeue();
-                if (_fromEdge[cell] + 1 >= Reach) continue;
+                if (_fromEdge[cell] + 1 >= SpreadReach) continue;
                 for (int d = 0; d < 6; d++)
                 {
                     int next = _nb[cell * 6 + d];
@@ -421,9 +425,10 @@ namespace HexZoom
                 int lift = 0;
                 _tectonic[c] = NoEdge;
                 int s = source[c];
-                if (s >= 0)
+                int kind = s < 0 ? NoEdge : EdgeKind(press[s], _continental[s], _continental[across[s]], _plate[s] < _plate[across[s]]);
+                if (kind == Collision || kind == Andes) _squeeze[c] = Math.Min(Math.Abs(press[s]), 500) * 1000 / 450;
+                if (s >= 0 && _fromEdge[c] < Reach)
                 {
-                    int kind = EdgeKind(press[s], _continental[s], _continental[across[s]], _plate[s] < _plate[across[s]]);
                     _tectonic[c] = kind;
                     int[] profile = Profiles[kind];
                     int k = _fromEdge[c];
@@ -562,6 +567,64 @@ namespace HexZoom
             Array.Sort(sorted);
             int sea = sorted[(int)((long)_n * WaterShare / 100)];
             for (int c = 0; c < _n; c++) height[c] -= sea;
+        }
+
+        // Tablelands behind ranges: how high the spread crust stands where it spreads far and where it hardly does (metres, when the
+        // plates meet head on), and how many thousandths of a hex it spreads from the plate edge, give or take.
+        private const int SpreadTop = 3600, SpreadLow = 1400, SpreadWide = 4500;
+        private const int RimWidth = 2000; // a tableland's side, from its top to its foot, in thousandths of a hex
+        private const int SwellFrom = 120, SwellOver = 170; // where the mantle's swell noise lifts the land, and how soon it's at full height
+        private const int SwellTop = 750, SwellVaries = 400; // how many metres it lifts it, and how much that differs from place to place
+
+        /// <summary>
+        /// Gives the land its plains and plateaus. Old crust, long out of reach of any plate edge, has been worn flat and low, or is
+        /// still hilly where its rock is hard. Where plates crumple a continent, the thickened crust is too hot and weak to hold up
+        /// more height, so it spreads out sideways, and debris fills the gaps between its ranges: a high tableland behind them, like
+        /// Tibet or the Altiplano, wide in some stretches and missing in others. Beyond it the crust bends down under the load and
+        /// fills with the mountains' debris, a plain. Elsewhere hot rock welling up deep below lifts a whole country at once, with
+        /// its plains still flat on top and a steep rim towards the coast, like southern Africa. The thin, stretched crust under
+        /// the sea's edge doesn't rise, so the coasts stay where they are.
+        /// </summary>
+        private void LevelLand(int[] height)
+        {
+            FindOcean(height);
+            int[] fromSea = Distances(_ocean, null, 3);
+            var broad = new int[_n];
+            for (int c = 0; c < _n; c++) broad[c] = _ocean[c] ? 0 : Math.Max(height[c], 0);
+            for (int i = 0; i < 4; i++) broad = Blur(broad, _nb);
+            int[] worn = Noise(WornSalt, 2000, 600), spread = Noise(SpreadSalt, 10000, 5000, 3000);
+            int[] swell = Noise(SwellSalt, 1600, 350), table = Noise(TableSalt, 1500);
+            for (int c = 0; c < _n; c++)
+            {
+                if (height[c] <= 0) continue; // sea, or a hollow that mud will fill
+                int near = fromSea[c] < 0 ? 3 : fromSea[c]; // steps from the sea, up to 3
+                int k = _fromEdge[c], bumps = height[c] - broad[c];
+
+                // How rough the land is, and how much of its height it has kept, both per thousand.
+                int rough = Math.Clamp(700 + worn[c / 7] * 3, 100, 1900);
+                int kept = 1000;
+                if (_volcanic[c]) rough = 1000;
+                else if (_squeeze[c] > 0 && k < 5) (rough, kept) = (700, 900); // worn down as it rises
+                else if (_tectonic[c] != NoEdge && k < 5) rough = 900;
+                else
+                {
+                    if (_squeeze[c] > 0) rough = Math.Min(rough, 300); // debris from the range beside it
+                    kept = 350 + Math.Min(rough, 1250) * 500 / 1250;
+                }
+                int top = (broad[c] + bumps * rough / 1000) * kept / 1000;
+
+                int lift = SwellTop + SwellVaries * Math.Clamp(table[c / 49], -400, 400) / 400;
+                top += lift * Math.Clamp((swell[c / 7] - SwellFrom) * 1000 / SwellOver, 0, 1000) / 1000 * near / 3;
+
+                if (_squeeze[c] > 0)
+                {
+                    int wide = SpreadWide + spread[c];
+                    int plateau = Math.Clamp(SpreadLow + (wide - 4000) * (SpreadTop - SpreadLow) / 5000, SpreadLow, SpreadTop);
+                    plateau = plateau * Math.Min(_squeeze[c] + 250, 1000) / 1000 * Math.Clamp((wide - k * 1000) * 1000 / RimWidth, 0, 1000) / 1000;
+                    top = Math.Max(top, plateau * near / 3 + bumps * 300 / 1000);
+                }
+                height[c] = Math.Max(top, 1);
+            }
         }
 
         /// <summary>

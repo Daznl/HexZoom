@@ -36,7 +36,10 @@ and neighbours are simple sums.
    ranges with plateaus behind them, ocean floor diving under a continent raises a coastal range and digs a trench,
    ocean meeting ocean makes strings of islands where molten rock wells up, and plates pulling apart open rifts on land and
    smooth, deep ridges under the sea. Hotspots leave chains of volcanoes behind the drifting plate.
-2. **Water.** The sea is filled until it covers 66-72 % of the planet, and that level becomes height 0.
+2. **Water.** The sea is filled until it covers 66-72 % of the planet, and that level becomes height 0. Then the land gets its
+   **plains and plateaus**: old crust far from any plate edge has worn flat and low, or stays hilly where its rock is hard;
+   crust thickened by a collision spreads into a high tableland behind the range; and hot rock welling up deep below lifts
+   whole countries at once, like southern Africa. The coasts stay where they are.
 3. **Resources** where those rocks are: copper, gold and silver in volcanoes; iron, tin, gems and marble where continents
    crumple; salt and copper in rifts; coal and oil in low basins and under shallow seas; iron, gold and diamonds in old
    continent hearts; salt on dry lake beds.
@@ -59,7 +62,8 @@ Level 4 leans each hex towards the level 3 neighbour it faces, with bumps as rou
 through the small hexes between level 3 hexes. Levels 1 and 2 show the commonest land inside, average heights, the best
 resource, and only the bigger rivers. `hexzoom info` sums the world up; `look` gives a hex's height, weather, river and
 resource; `render --show height` draws the height map with its rivers. It takes about a second for radius 30.
-`compare` counts the world beside the real Earth (see `earth/earth.py`): how much is desert, ice or forest, what lies next to what.
+`compare` counts the world beside the real Earth (see `earth/earth.py`): how much is desert, ice or forest, what lies next to what,
+and how much is plain, plateau, hills or mountains.
 
 A hex inside a biome, altitude or high/low edit is rolled from those instead, the old way, and smoothed.
 

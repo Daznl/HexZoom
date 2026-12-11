@@ -56,6 +56,7 @@ const RIFT := 5
 const RIDGE := 6
 const PASSIVE := 7
 const REACH := 8
+const SPREAD_REACH := 12 # how far in the crust that a collision thickens can spread
 const CHAIN_LENGTH := 5 # a hotspot leaves a chain of this many volcanoes, each 3 hexes behind the last
 # An island arc's volcanoes stand along the stretches of its crest where molten rock wells up (where smooth noise is over
 # ARC_QUIET), more and taller towards the middle of a stretch. The rest of the arc stays deep under the sea.
@@ -76,6 +77,15 @@ const RIFT_SWELL: Array[int] = [900, 900, 800, 650, 450, 250, 100, 0]
 const RIFT_DROP := 900
 const RIFT_WIDTH := 1500 # thousandths of a hex from the valley's middle to its side
 const RIFT_WANDER := 3000 # how far the valley strays from the plate edge, in thousandths of a hex
+# Plains and plateaus: see WorldMap.LevelLand.
+const SPREAD_TOP := 3600
+const SPREAD_LOW := 1400
+const SPREAD_WIDE := 4500
+const RIM_WIDTH := 2000
+const SWELL_FROM := 120
+const SWELL_OVER := 170
+const SWELL_TOP := 750
+const SWELL_VARIES := 400
 const SIDE_X: Array[int] = [100, 50, -50, -100, -50, 50]
 const SIDE_Y: Array[int] = [0, 87, 87, 0, -87, -87]
 const STEP_X: Array[int] = [2, 1, -1, -2, -1, 1] # in half hexes and rows
@@ -98,6 +108,10 @@ const ARC_SALT := 22
 const ZONE_SALT := 23
 const RIFT_SALT := 26
 const MAGMA_SALT := 29
+const WORN_SALT := 32
+const SPREAD_SALT := 34
+const SWELL_SALT := 37
+const TABLE_SALT := 39
 
 # What the air over a zone does, as in the Climate enum.
 const COLD := 0
@@ -166,6 +180,7 @@ var _tectonic := PackedInt32Array()
 var _from_edge := PackedInt32Array()
 var _hotspot := PackedByteArray()
 var _sinking := PackedByteArray() # a rift valley's floor, which sinks as fast as mud fills it
+var _squeeze := PackedInt32Array() # how hard two plates crumple the crust here, per thousand, or 0
 var _volcanic := PackedByteArray() # under a volcano: hard rock the waves wear slowly
 var _warmth := PackedInt32Array()
 var _rain := PackedInt32Array()
@@ -198,16 +213,18 @@ func _init(world_seed: int, planet: Planet) -> void:
 	_continental.resize(_n)
 	_hotspot.resize(_n)
 	_volcanic.resize(_n)
+	_squeeze.resize(_n)
 	_sinking.resize(_n)
 	_ocean.resize(_n)
 	_flow.resize(_n)
 
-	# The land: plates, continents, the rock's height and its volcanoes, then the sea poured in, and what lies in the
-	# rock.
+	# The land: plates, continents, the rock's height and its volcanoes, then the sea poured in, the plains and plateaus,
+	# and what lies in the rock.
 	_grow_plates()
 	_grow_continents()
 	var height := _raise()
 	height = _fill_with_water(height)
+	height = _level_land(height)
 	_place_resources(height)
 	# The water, working on that land: weather, rivers wearing it down, waves wearing the coasts, lakes, then land types
 	# from it all.
@@ -354,7 +371,7 @@ func _raise() -> PackedInt32Array:
 	while head < queue.size():
 		var cell := queue[head]
 		head += 1
-		if _from_edge[cell] + 1 >= REACH: continue
+		if _from_edge[cell] + 1 >= SPREAD_REACH: continue
 		for d in 6:
 			var next := _nb[cell * 6 + d]
 			if _from_edge[next] >= 0 or _plate[next] != _plate[cell]: continue
@@ -373,8 +390,10 @@ func _raise() -> PackedInt32Array:
 		var lift := 0
 		_tectonic[c] = NO_EDGE
 		var s := source[c]
-		if s >= 0:
-			var kind := _edge_kind(press[s], _continental[s] == 1, _continental[across[s]] == 1, _plate[s] < _plate[across[s]])
+		var kind := NO_EDGE
+		if s >= 0: kind = _edge_kind(press[s], _continental[s] == 1, _continental[across[s]] == 1, _plate[s] < _plate[across[s]])
+		if kind == COLLISION or kind == ANDES: _squeeze[c] = mini(absi(press[s]), 500) * 1000 / 450
+		if s >= 0 and _from_edge[c] < REACH:
 			_tectonic[c] = kind
 			var profile: Array = PROFILES[kind]
 			var k := _from_edge[c]
@@ -485,6 +504,49 @@ func _fill_with_water(height: PackedInt32Array) -> PackedInt32Array:
 	sorted.sort()
 	var sea := sorted[_n * water_share / 100]
 	for c in _n: height[c] -= sea
+	return height
+
+
+## Gives the land its plains and plateaus: see WorldMap.LevelLand.
+@warning_ignore("integer_division")
+func _level_land(height: PackedInt32Array) -> PackedInt32Array:
+	_find_ocean(height)
+	var from_sea := _distances(_ocean, 3)
+	var broad := PackedInt32Array()
+	broad.resize(_n)
+	for c in _n: broad[c] = 0 if _ocean[c] else maxi(height[c], 0)
+	for i in 4: broad = _blur(broad, _nb)
+	var worn := _noise(WORN_SALT, [2000, 600])
+	var spread := _noise(SPREAD_SALT, [10000, 5000, 3000])
+	var swell := _noise(SWELL_SALT, [1600, 350])
+	var table := _noise(TABLE_SALT, [1500])
+	for c in _n:
+		if height[c] <= 0: continue # sea, or a hollow that mud will fill
+		var near := 3 if from_sea[c] < 0 else from_sea[c]
+		var k := _from_edge[c]
+		var bumps := height[c] - broad[c]
+
+		var rough := clampi(700 + worn[c / 7] * 3, 100, 1900)
+		var kept := 1000
+		if _volcanic[c]: rough = 1000
+		elif _squeeze[c] > 0 and k < 5:
+			rough = 700
+			kept = 900
+		elif _tectonic[c] != NO_EDGE and k < 5: rough = 900
+		else:
+			if _squeeze[c] > 0: rough = mini(rough, 300)
+			kept = 350 + mini(rough, 1250) * 500 / 1250
+		var top := (broad[c] + bumps * rough / 1000) * kept / 1000
+
+		var lift := SWELL_TOP + SWELL_VARIES * clampi(table[c / 49], -400, 400) / 400
+		top += lift * clampi((swell[c / 7] - SWELL_FROM) * 1000 / SWELL_OVER, 0, 1000) / 1000 * near / 3
+
+		if _squeeze[c] > 0:
+			var wide := SPREAD_WIDE + spread[c]
+			var plateau := clampi(SPREAD_LOW + (wide - 4000) * (SPREAD_TOP - SPREAD_LOW) / 5000, SPREAD_LOW, SPREAD_TOP)
+			plateau = plateau * mini(_squeeze[c] + 250, 1000) / 1000 * clampi((wide - k * 1000) * 1000 / RIM_WIDTH, 0, 1000) / 1000
+			top = maxi(top, plateau * near / 3 + bumps * 300 / 1000)
+		height[c] = maxi(top, 1)
 	return height
 
 
