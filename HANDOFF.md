@@ -2,7 +2,7 @@
 
 **Written:** 2026-12-11, by Claude (Opus 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
-**Branch:** `map-art`, from `main`. **Not approved yet:** when the owner is happy, fast-forward `main` to it and push. Per
+**Branch:** `map-art`. The owner approved this stage ("Looks good"), so `main` was fast-forwarded to it and pushed. Per
 the owner's rules, `main` only gets finished stages; start the next on a new branch from `main`.
 **Engines:** Godot 4.6.3 standard build at `C:\Tools\Godot`, .NET 9 SDK. Python is `py` on this PC (`python` is the
 Microsoft Store stub).
@@ -32,14 +32,16 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where things are
 
-**Nothing is half done.** Everything up to the coasts stage is approved and on `main`, pushed. The map art stage is waiting for the owner to look.
+**Nothing is half done.** Everything is approved and on `main`, pushed.
 
 **Next, offered to the owner and not answered yet** (ask which; none is started):
 
-0. **Waterfalls:** the owner's own note, in `TODO.md` (theirs, not committed; leave it alone). They haven't said more, so ask what they
-   picture. Since the map art stage they have falling streaks, foam over the edge and spray at the foot (`draw_wall`, and `splash` in
-   `river_at`). Ask if that's what they meant. Nothing marks a big fall, and there's no pool. Mountain streams now cross many more cliffs, and
-   since the gorges stage small streams drop over the rims into gorges on level 4: those are the natural places for falls.
+0. **Things on the hexes.** The owner said things "will eventually be placed on them" (not what: ask). The art is kept calm for it, and resource
+   icons sit off to one side so the middle is free. Nothing exists for it yet in the world file or the game. Wide rivers can cover nearly
+   half of a hex's middle, so placed things will need to know about `flows` and `rivers`. New kinds of hex (volcano, canyon, reef, savanna) were also
+   mentioned to them; those need the generator to know where they go.
+   **Waterfalls** are done as far as Claude knows. The owner's `TODO.md` (theirs, not committed; leave it alone) still lists them, so
+   ask whether it can be ticked off. Falls show best when the view is turned to face the cliff.
 1. **Switch their `world.json` to radius 30** (ask first, keep a backup). The map they approve everything on is
    `..\HexZoomWorld\preview-radius30.json`, the same seed at the bigger size; `Play.cmd` still opens the radius 20 one, which
    looks different (5 zones, not 8, and its wet and dry continents swapped in the oceans stage). Names and edits carry over.
@@ -48,7 +50,7 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 3. **Rivers on flat land** run side by side in straight parallel lines instead of joining up (section 6.2, item 2).
 4. **More of the 3D map** (section 6.1), and **loading time**, ~11 s at radius 30 (section 6.2, item 5).
 
-### Map art (this stage, not approved yet)
+### Map art (approved, this stage)
 
 The owner: "Add more variety but make sure that they are not so extreme as to not allow things that will eventually be placed on them.
 Remake the rivers and everything else to make this a very attractive map". Only the drawing changed: no world is different.
@@ -66,15 +68,16 @@ Remake the rivers and everything else to make this a very attractive map". Only 
   width: flow to the power 0.43, levelling off at nearly half a hex (flows run from 600 to 3 million). Where two hexes meet, both use the smaller of
   their flows, so it's the same on both sides. Falls spread as they drop and dig a pool, by flow and height; the widest rivers have islands and
   mouths fade into the sea. The 4 sizes are still there, for `look` and for how pale a stream is. `hexzoom render` still draws those.
-- **Waterfalls:** see item 0 above. Steps under about a tenth of a hex are only ripples.
+- **Waterfalls:** `draw_wall` draws the fall and `splash` and the pool in `river_at` its foot. Steps under about a tenth of a hex are only ripples.
 - **Edges between lands** are ragged where the ground is level. Borders are much fainter, but still thicker between bigger families.
 - **Resources** are pixel icons off the middle of the hex (drawn in `make_art.py`), hidden when hexes are under ~12 px.
 - Cliffs have a ragged fringe and uneven layers, shadows are cool and sunlight warm, light moves on the sea.
 - Verified: `dotnet test` 42/42, `parity.py` all hexes match on 7 worlds (flows too), `drive.gd` ALL PASSED. Frames at 2560x1400 up to about 15 % slower
-  than at the first map art commit where many rivers show, the same elsewhere (measured with another game window open, so only the comparison counts).`hexzoom render` and `earth.py` keep their own, older colours. Picture: `..\HexZoomWorld\preview-art.png`.
+  than at the first map art commit where many rivers show, the same elsewhere (measured with another game window open, so only the comparison counts). `hexzoom render` and `earth.py` keep their own, older colours. Pictures: `..\HexZoomWorld\preview-art.png`
+  and `preview-rivers.png`.
 - Good spots for waterfalls: 1773-206 and 1773-260 (turn 2.7), 836-421 (turn 3.7); the biggest rivers: 171-651, 2696-340.
 
-### Coasts (approved, the stage before)
+### Coasts (approved, the stage before this)
 
 The owner asked for "nicer beaches using some sort of wave effect ... a wave map generation stage in the water stage that does weathering and
 also creates beaches and cliff just like the real world does", approved a plan in two steps, and after both said "That looks great". After step 1
