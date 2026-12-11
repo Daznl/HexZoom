@@ -63,9 +63,14 @@ namespace HexZoom
         /// <summary>The deepest level worked out. Deeper ones take after their level 4 hex.</summary>
         public const int Deepest = 4;
 
-        /// <summary>How much water a hex must collect from the rain upstream (millimetres a year, added up) to have a river.</summary>
+        /// <summary>
+        /// How much water a hex must collect from the rain upstream (millimetres a year, added up) to have a river, however flat
+        /// it is. Less than this is a stream, which only starts on steep ground or where ice melts: see RunRivers.
+        /// </summary>
         public const long RiverFlow = 12000;
-        private static readonly long[] RiverSizes = { RiverFlow, RiverFlow * 6, RiverFlow * 40, RiverFlow * 250 };
+        private static readonly long[] RiverSizes = { 0, RiverFlow, RiverFlow * 6, RiverFlow * 40 };
+        private const int StreamSlope = 200; // where the ground drops more metres than this to the next hex, streams start with less water
+        private const long StreamFlow = 600; // but never with less than this
 
         public int Seed { get; }
         public int Radius { get; }
@@ -1068,16 +1073,45 @@ namespace HexZoom
                 else (waters[c], surfaces[c]) = (WaterKind.None, height[c]);
             }
 
-            // Rivers: from every hex that gathers enough water, except inside a lake basin, where only an overflowing lake's
-            // outlet runs on.
+            // Inside a lake basin there are no rivers, only an overflowing lake's outlet, which runs on if a river fed the lake.
+            var through = new byte[_n];
             for (int c = 0; c < _n; c++)
+                if (_group[c] >= 0) through[c] = surface[_group[c]] < rims[_group[c]] ? DeadEnd : isOutlet[c] ? Open : Hidden;
+            RunRivers(height, down, order, through);
+        }
+
+        private const byte Open = 0, Hidden = 1, DeadEnd = 2; // whether a river shows in a hex, crosses it unseen or ends there
+
+        /// <summary>
+        /// Where rivers run. Fast water on a steep slope cuts itself a channel with far less water than slow water on the flat,
+        /// which soaks in and spreads out: real channels start where the water times the slope squared is big enough. On ice the
+        /// water is frozen, and all of it comes out as a stream where the ice ends. Once there's a stream it runs on, whatever
+        /// the ground is like, until it gets to the sea or a lake that keeps its water.
+        /// </summary>
+        private void RunRivers(int[] height, int[] down, int[] order, byte[] through)
+        {
+            var fed = new bool[_n]; // a river runs in from upstream
+            var melt = new bool[_n]; // ice upstream drains into it
+            Array.Fill(_down, -1);
+            for (int i = _n - 1; i >= 0; i--)
             {
-                _down[c] = -1;
-                int g = _group[c];
-                if (_ocean[c] || down[c] < 0 || _flow[c] < RiverFlow) continue;
-                if (g >= 0 && !(isOutlet[c] && surface[g] == rims[g])) continue;
-                _down[c] = down[c];
-                for (int d = 0; d < 6; d++) if (_nb[c * 6 + d] == down[c]) _downSide[c] = d;
+                int c = order[i], to = down[c];
+                if (_ocean[c] || to < 0 || through[c] == DeadEnd || _flow[c] <= 0) continue;
+                if (!fed[c])
+                {
+                    if (Icy(Temperature(_warmth[c], Surfaces[SimLevel][c]), _rain[c]))
+                    {
+                        melt[to] = true;
+                        continue;
+                    }
+                    long slope = height[c] - Math.Max(height[to], 0);
+                    long need = slope <= StreamSlope ? RiverFlow : RiverFlow * StreamSlope * StreamSlope / (slope * slope);
+                    if (_flow[c] < (melt[c] ? StreamFlow : Math.Max(need, StreamFlow))) continue;
+                }
+                fed[to] = true;
+                if (through[c] == Hidden) continue;
+                _down[c] = to;
+                for (int d = 0; d < 6; d++) if (_nb[c * 6 + d] == to) _downSide[c] = d;
             }
         }
 
@@ -1097,6 +1131,10 @@ namespace HexZoom
 
         // ---- Land ----
 
+        /// <summary>Ice builds up where more snow falls than the summer melts. Cold dry places like Siberia stay bare.</summary>
+        private static bool Icy(int temperature, int rain) =>
+            temperature < -150 || (temperature < -20 && rain >= 700 + 3 * (temperature + 150));
+
         /// <summary>
         /// What a hex looks like, from what the generator worked out. rugged is the biggest drop to a neighbour; scale says how
         /// big a drop counts as rugged on this level (per thousand of level 3's). summit means no neighbour is higher.
@@ -1108,8 +1146,7 @@ namespace HexZoom
             if (water == WaterKind.Lake) return surface - height < 60 ? Land.ShallowWater : Land.Water;
             if (water == WaterKind.DryLake && temperature >= 0) return Land.Sand; // salt flats
             int steep = rugged * 1000 / scale;
-            // Ice builds up where more snow falls than the summer melts. Cold dry places like Siberia stay bare.
-            if (temperature < -150 || (temperature < -20 && rain >= 700 + 3 * (temperature + 150))) return Land.IceCap;
+            if (Icy(temperature, rain)) return Land.IceCap;
             if (height >= 4400 || (height >= 3000 && summit)) return Land.Peak;
             if (height >= 2200 || (height >= 1300 && steep >= 900)) return Land.Mountain;
             if (temperature < -60) return Land.Tundra;
@@ -1119,7 +1156,7 @@ namespace HexZoom
             if (height >= 1000) return steep >= 500 && !desert ? Land.Hill : Land.HighLand;
             if (steep >= 400 || (height >= 700 && steep >= 200)) return desert ? Land.HighLand : Land.Hill;
 
-            if (flow >= RiverSizes[2]) return wet >= 120 && height < 100 ? Land.Swamp : Land.LowLand; // flood plains
+            if (flow >= RiverSizes[3]) return wet >= 120 && height < 100 ? Land.Swamp : Land.LowLand; // flood plains
             if (wet < 25) return !desert ? Land.Land : steep < 150 && !coast && flow < RiverFlow ? Land.Dunes : Land.Sand;
             bool beach = coast && temperature >= 120 && height < 80 && Roll(hash, 3) == 0;
             if (wet < 50) return beach ? Land.Sand : Land.Land;
@@ -1193,7 +1230,8 @@ namespace HexZoom
         /// <summary>
         /// Level 4: each hex leans towards the level 3 neighbour it faces, with bumps as big as the ground round it is rough.
         /// Rivers run from the middle of one level 3 hex, through the small hex on its downstream side and the one facing it
-        /// across the border, to the middle of the next. Those hexes are the valley floor. A deposit lies under one small hex.
+        /// across the border, to the middle of the next. Those hexes are the valley floor. A stream is too small to have made a
+        /// valley, so it just runs down the slope, over ground without bumps. A deposit lies under one small hex.
         /// </summary>
         private void AddDetail()
         {
@@ -1224,6 +1262,11 @@ namespace HexZoom
                 int b = _down[a];
                 if (b < 0) continue;
                 int side = _downSide[a], back = (side + 3) % 6;
+                if (RiverSize(_flow[a]) == 0)
+                {
+                    foreach (int c in new[] { a * 7, a * 7 + side + 1, b * 7 + back + 1, b * 7 }) height[c] = smooth[c];
+                    continue;
+                }
                 int mid = (h3[a] + h3[b]) / 2;
                 height[a * 7] = smooth[a * 7] = h3[a];
                 height[a * 7 + side + 1] = smooth[a * 7 + side + 1] = mid;
@@ -1303,7 +1346,7 @@ namespace HexZoom
             int span = 1;
             for (int l = level; l < SimLevel; l++) span *= 7;
             int size = _n / span;
-            int least = SimLevel - level; // the smallest river shown: big rivers on level 1, rivers on level 2
+            int least = SimLevel - level + 1; // the smallest river shown: great rivers on level 1, big rivers on level 2
             var counts = new int[Enum.GetValues(typeof(Land)).Length];
             for (int x = 0; x < size; x++)
             {

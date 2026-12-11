@@ -66,6 +66,8 @@ const vec3 RESOURCE[11] = {
 // The outlines round the level 1 and level 2 hexes the mouse is in. No land is these colours.
 const vec3 FAMILY[2] = { vec3(1.0, 0.3, 0.1), vec3(0.74, 0.42, 1.0) };
 const vec3 RIVER = vec3(0.2, 0.47, 0.86);
+const vec3 STREAM = vec3(0.42, 0.72, 0.98); // paler, as it's thin and has to show on dark rock
+const float RIVER_WIDE[4] = { 0.027, 0.04, 0.07, 0.105 }; // half as wide as a stream, river, big river and great river, in hexes
 
 vec2 times(vec2 a, vec2 b) { return vec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
 vec2 over(vec2 a, vec2 b) { return times(a, vec2(b.x, -b.y)) / dot(b, b); }
@@ -338,7 +340,7 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 
 	// Rivers run from the middle of the hex to the middle of each side they cross, wider for bigger ones.
 	if ((river & 63) != 0 && land > 2) {
-		float wide = max(0.035 + 0.03 * float(river >> 6), 0.7 / hex_px);
+		float wide = max(RIVER_WIDE[river >> 6], 0.7 / hex_px);
 		float near = 1.0;
 		for (int s = 0; s < 6; s++) {
 			if ((river & (1 << s)) == 0) continue;
@@ -346,8 +348,8 @@ vec3 draw_top(ivec2 h, vec2 off, int number, float hex_px, int on, vec2 sun, flo
 			vec2 along = end * clamp(dot(off, end) / 0.25, 0.0, 1.0);
 			near = min(near, length(off - along));
 		}
-		float water = (1.0 - smoothstep(wide - 0.6 / hex_px, wide + 0.6 / hex_px, near)) * smoothstep(2.0, 6.0, hex_px);
-		colour = mix(colour, RIVER * (0.85 + 0.1 * light), water);
+		float water = (1.0 - smoothstep(wide - 0.6 / hex_px, wide + 0.6 / hex_px, near)) * (river < 64 ? smoothstep(4.0, 12.0, hex_px) : smoothstep(2.0, 6.0, hex_px));
+		colour = mix(colour, (river < 64 ? STREAM : RIVER) * (0.85 + 0.1 * light), water);
 	}
 
 	// A resource is a small marked stone off the middle of the hex.
@@ -414,10 +416,10 @@ vec3 draw_wall(ivec2 h, vec2 off, int number, float metres, float hex_px, int on
 	int river = extra_of(number, on).x;
 	float across = dot(off, vec2(-side_way(side).y, side_way(side).x));
 	if ((river & (1 << side)) != 0 && land > 2) {
-		float wide = max(0.035 + 0.03 * float(river >> 6), 0.7 / hex_px);
+		float wide = max(RIVER_WIDE[river >> 6], 0.7 / hex_px);
 		float streak = 0.5 + 0.5 * sin(across * 160.0 + sin(below * 9.0 - seconds * 5.0) * 1.5);
-		colour = mix(colour, mix(RIVER, vec3(0.8, 0.9, 1.0), 0.25 + 0.3 * streak),
-			(1.0 - smoothstep(wide - 0.6 / hex_px, wide + 0.6 / hex_px, abs(across))) * smoothstep(2.0, 6.0, hex_px));
+		colour = mix(colour, mix(river < 64 ? STREAM : RIVER, vec3(0.8, 0.9, 1.0), 0.25 + 0.3 * streak),
+			(1.0 - smoothstep(wide - 0.6 / hex_px, wide + 0.6 / hex_px, abs(across))) * (river < 64 ? smoothstep(4.0, 12.0, hex_px) : smoothstep(2.0, 6.0, hex_px)));
 	}
 	// Dark lines down the corners and along the top.
 	float corner = (0.2887 - abs(across)) * hex_px;

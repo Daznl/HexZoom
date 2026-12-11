@@ -32,7 +32,15 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where things are
 
-**Nothing is half done.** Everything is approved and on `main`.
+**Waiting for the owner's eye:** branch `mountain-streams` (from `main`, not pushed). They asked why water mostly doesn't flow from
+the tops of mountains: a river needed 12,000 mm of rain from upstream, about 14 hexes' worth, and nothing drains into a summit.
+Now steep ground starts a stream with much less, and ice gives one where it ends (the owner chose that, so icy summits have
+none). See `RunRivers` and section 5, step 8. Level 3 heights, lakes and land types are unchanged; about 1 % of level 4 hexes
+lost their bumps under a stream. 37-69 level 3 hexes of river that crossed ice went, on three seeds. `dotnet test` 40/40,
+`parity.py` matches on 7 worlds, `drive.gd` passed 10 runs of 11; the odd one failed 4 mouse checks and never did again, so
+probably the real pointer. Picture: `..\HexZoomWorld\preview-mountain-streams.png`. If they approve, fast-forward `main` and push.
+
+Everything before that is approved and on `main`.
 
 **The newest stage, hover families** (branch `family-borders`, approved): hovering a hex also lights its cousins (same
 grandparent) more faintly than its siblings, and outlines the level 2 hex it's in (violet) and the level 1 hex (orange-red).
@@ -213,7 +221,7 @@ Good spots in the approved map (`preview-radius30.json`): 206-030 (a range by th
   bytes of the surface height in metres, straight from a PackedInt32Array; re-sent after edits). Plus `roofs`. 14 samplers
   with the art; the compatibility renderer allows 16.
 - **Rivers and resources:** a river byte is bits 0-5 for the sides it crosses and bits 6-7 for its size (stream, river,
-  big, great). Drawn from the hex's middle to each side's middle. Resource markers only on levels 3-4 (levels 1-2 store
+  big, great). Streams are drawn paler, or they don't show on dark rock, and fade out sooner from far away. Drawn from the hex's middle to each side's middle. Resource markers only on levels 3-4 (levels 1-2 store
   the best resource inside, which would be on nearly every hex).
 
 ## 4. Architecture
@@ -297,15 +305,18 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
 8. **Lakes and rivers** (`SettleWater`): hollows under 25 m deep fill with mud. Each deeper one compares the water
    flowing in with what evaporates off it (600 + 6 per tenth of a degree, per hex): enough, and it's full and
    overflows; not, and it's a salt lake filled in proportion, or a dry salt flat if under 8 m. Rain is added up again,
-   losing what lakes dry up. A river leaves every hex gathering 12,000 (mm x hexes) or more, except inside lake basins,
-   where only a full lake's outlet runs on. Sizes at 1x, 6x, 40x, 250x that.
+   losing what lakes dry up. Then `RunRivers`, from the top down: a river starts where a hex gathers 12,000 (mm x hexes).
+   Where the ground drops over 200 m to the next hex it needs less, by the square of the slope (how real channels start),
+   down to 600. Ice never starts one; the hex it drains into does, from 600. Once started it runs on to the sea or a lake that
+   keeps its water. Inside lake basins nothing shows but a full lake's outlet. Sizes: stream below 12,000, then river, big
+   river (6x) and great river (40x).
 9. **Land** (`Classify`): see the code; ruggedness is the biggest drop to a neighbour's surface, scaled per level.
 10. **Level 4** (`AddDetail`): each hex is 5/7 its level 3 hex's height and 2/7 the neighbour it faces, plus bumps as
     big as the ground is rough; water is decided from the height before the bumps so shores are clean. A level 3 river
     from a to b runs a's middle -> a's petal facing b -> b's petal facing a -> b's middle (those are always
-    neighbours), which become the valley floor. A deposit sits under one of the 7.
+    neighbours), which become the valley floor. Under a stream they only lose their bumps. A deposit sits under one of the 7.
 11. **Levels 1-2** (`SumUp`): commonest land (earlier on a tie), average heights and weather, best resource, and rivers
-    crossing between them of size 1+ (level 2) or 2+ (level 1).
+    crossing between them of size 2+ (level 2) or 3 (level 1).
 
 ### Edits, `HexWorld.RawTerrainAt` / `hex_world._work_out`
 - **Heights follow edits:** where an edit shows another land than the generator made, the ground is raised or lowered just enough

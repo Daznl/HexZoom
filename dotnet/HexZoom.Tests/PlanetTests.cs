@@ -189,6 +189,16 @@ public class WorldTests
             Assert.True(map.Waters[sim][at] != WaterKind.None || map.Rivers[sim][at] != 0);
         }
         Assert.True(rivers > 0);
+        // Every lone hex high above its neighbours that's wet and warm enough starts a stream, and nothing starts on ice.
+        int[] nb3 = map.Neighbours[sim];
+        var fed = new HashSet<int>(Enumerable.Range(0, down.Length).Where(c => down[c] >= 0).Select(c => down[c]));
+        for (int c = 0; c < down.Length; c++)
+        {
+            if (map.Waters[sim][c] != WaterKind.None) continue;
+            if (map.Lands[sim][c] == Land.IceCap) Assert.True(down[c] < 0 || fed.Contains(c), $"a stream starts on ice at {c}");
+            else if (map.Rains[sim][c] >= 600 && Enumerable.Range(0, 6).All(d => surfaces[c] - surfaces[nb3[c * 6 + d]] >= 900))
+                Assert.True(down[c] >= 0, $"no stream from the summit {c}");
+        }
         // Every river side on every level meets the same side of the hex next door.
         for (int level = 1; level <= WorldMap.Deepest; level++)
         {

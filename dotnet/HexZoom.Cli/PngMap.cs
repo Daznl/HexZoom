@@ -203,7 +203,7 @@ public static class PngMap
         Complex p = spot * Complex.Pow(new Hex(2, 1).Position, level - 1);
         Complex off = p - Hex.At(p).Position;
         double hexPixels = pixels / Math.Pow(7, (level - 1) / 2.0);
-        double width = Math.Max(new[] { 0.05, 0.08, 0.12, 0.17 }[river >> 6], 0.6 / hexPixels);
+        double width = Math.Max(new[] { 0.025, 0.05, 0.08, 0.12 }[river >> 6], (river < 64 ? 0.4 : 0.6) / hexPixels);
         for (int d = 0; d < 6; d++)
         {
             if ((river & 1 << d) == 0) continue;

@@ -7,7 +7,9 @@ class_name WorldMap
 const SIM_LEVEL := 3
 const DEEPEST := 4
 const RIVER_FLOW := 12000
-const RIVER_SIZES: Array[int] = [12000, 72000, 480000, 3000000]
+const RIVER_SIZES: Array[int] = [0, 12000, 72000, 480000]
+const STREAM_SLOPE := 200
+const STREAM_FLOW := 600
 
 # Water kinds, as in the WaterKind enum
 const OCEAN := 1
@@ -941,15 +943,43 @@ func _settle_water(height: PackedInt32Array) -> PackedInt32Array:
 	surfaces[SIM_LEVEL] = top
 	resources[SIM_LEVEL] = found
 
+	var through := PackedByteArray()
+	through.resize(_n)
 	for c in _n:
-		downstream[c] = -1
 		var g := _group[c]
-		if _ocean[c] or down[c] < 0 or _flow[c] < RIVER_FLOW: continue
-		if g >= 0 and not (is_outlet[c] and surface[g] == rims[g]): continue
-		downstream[c] = down[c]
-		for d in 6:
-			if _nb[c * 6 + d] == down[c]: _down_side[c] = d
+		if g >= 0: through[c] = DEAD_END if surface[g] < rims[g] else OPEN if is_outlet[c] else HIDDEN
+	_run_rivers(height, down, order, through)
 	return height
+
+
+const OPEN := 0
+const HIDDEN := 1
+const DEAD_END := 2
+
+## Streams start with less water the steeper the ground is, and where ice ends. Then they run on to the sea or a lake.
+func _run_rivers(height: PackedInt32Array, down: PackedInt32Array, order: PackedInt32Array, through: PackedByteArray) -> void:
+	var fed := PackedByteArray()
+	fed.resize(_n)
+	var melt := PackedByteArray()
+	melt.resize(_n)
+	var top := surfaces[SIM_LEVEL]
+	downstream.fill(-1)
+	for i in range(_n - 1, -1, -1):
+		var c := order[i]
+		var to := down[c]
+		if _ocean[c] or to < 0 or through[c] == DEAD_END or _flow[c] <= 0: continue
+		if not fed[c]:
+			if _icy(_temperature(_warmth[c], top[c]), _rain[c]):
+				melt[to] = 1
+				continue
+			var slope := height[c] - maxi(height[to], 0)
+			var need := RIVER_FLOW if slope <= STREAM_SLOPE else RIVER_FLOW * STREAM_SLOPE * STREAM_SLOPE / (slope * slope)
+			if _flow[c] < (STREAM_FLOW if melt[c] else maxi(need, STREAM_FLOW)): continue
+		fed[to] = 1
+		if through[c] == HIDDEN: continue
+		downstream[c] = to
+		for d in 6:
+			if _nb[c * 6 + d] == to: _down_side[c] = d
 
 
 ## Marks a river running out of one hex through side d into the next, keeping the bigger size on each.
@@ -966,13 +996,17 @@ static func _river_size(flow: int) -> int:
 
 # ---- Land ----
 
+static func _icy(temperature: int, rain: int) -> bool:
+	return temperature < -150 or (temperature < -20 and rain >= 700 + 3 * (temperature + 150))
+
+
 static func _classify(height: int, water: int, surface: int, temperature: int, rain: int, rugged: int, flow: int,
 		coast: bool, summit: bool, scale: int, key: int) -> int:
 	if water == OCEAN: return SHALLOW_WATER if height > -150 else WATER if height > -1800 else DEEP_WATER
 	if water == LAKE: return SHALLOW_WATER if surface - height < 60 else WATER
 	if water == DRY_LAKE and temperature >= 0: return SAND
 	var steep := rugged * 1000 / scale
-	if temperature < -150 or (temperature < -20 and rain >= 700 + 3 * (temperature + 150)): return ICE_CAP
+	if _icy(temperature, rain): return ICE_CAP
 	if height >= 4400 or (height >= 3000 and summit): return PEAK
 	if height >= 2200 or (height >= 1300 and steep >= 900): return MOUNTAIN
 	if temperature < -60: return TUNDRA
@@ -982,7 +1016,7 @@ static func _classify(height: int, water: int, surface: int, temperature: int, r
 	if height >= 1000: return HILL if steep >= 500 and not desert else HIGH_LAND
 	if steep >= 400 or (height >= 700 and steep >= 200): return HIGH_LAND if desert else HILL
 
-	if flow >= RIVER_SIZES[2]: return SWAMP if wet >= 120 and height < 100 else LOW_LAND
+	if flow >= RIVER_SIZES[3]: return SWAMP if wet >= 120 and height < 100 else LOW_LAND
 	if wet < 25: return LAND if not desert else DUNES if steep < 150 and not coast and flow < RIVER_FLOW else SAND
 	var beach := coast and temperature >= 120 and height < 80 and HexWorld._shift(key, 1) % 3 == 0
 	if wet < 50: return SAND if beach else LAND
@@ -1060,6 +1094,9 @@ func _add_detail() -> void:
 		if b < 0: continue
 		var side := _down_side[a]
 		var back := (side + 3) % 6
+		if _river_size(_flow[a]) == 0: # too small to have made a valley
+			for c: int in [a * 7, a * 7 + side + 1, b * 7 + back + 1, b * 7]: height[c] = smooth[c]
+			continue
 		var mid := (h3[a] + h3[b]) / 2
 		height[a * 7] = h3[a]
 		smooth[a * 7] = h3[a]
@@ -1148,7 +1185,7 @@ func _sum_up(level: int) -> void:
 	var span := 1
 	for l in range(level, SIM_LEVEL): span *= 7
 	var size := _n / span
-	var least := SIM_LEVEL - level
+	var least := SIM_LEVEL - level + 1
 	var land3 := lands[SIM_LEVEL]
 	var height3 := heights[SIM_LEVEL]
 	var surface3 := surfaces[SIM_LEVEL]
