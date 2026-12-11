@@ -32,6 +32,16 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where this stage got to
 
+**Nothing is half done.** Start the next stage on a new branch from `main`. What was offered and not answered yet:
+
+1. **Switch the owner's `world.json` to radius 30** (ask first, keep a backup). The map they approved is
+   `..\HexZoomWorld\preview-radius30.json`, the same world at the bigger size; `Play.cmd` still opens the radius 20 one,
+   which looks different (5 zones, not 8). Names and edits carry over.
+2. **Rivers on flat land** run side by side in straight parallel lines instead of joining up (section 6.2, item 2).
+3. **Loading time**, ~9 s at radius 30 (section 6.2, item 5).
+
+The tilting camera (section 6.1) is the big item after those.
+
 **Done and approved: bigger worlds and climate zones.** The owner asked for a bigger world so zones aren't next to each
 other, zones made of 7 level 1 hexes (one and the 6 round it) at the middle of each landmass, realistic deserts instead of
 deserts everywhere, and to **always compare with the real Earth**.
@@ -44,9 +54,9 @@ deserts everywhere, and to **always compare with the real Earth**.
   wet and 6 C too cold; cold air carried as much water as warm, so cold lands were buried in ice; the land rules made
   Siberia an ice sheet.
 - The owner then asked for one dry, one cold and one wet zone and the rest normal. So worlds have less desert (4-8 % of the
-  land against 12) and often less ice than the Earth **on purpose**: don't tune that away to match `compare`.
+  land on six seeds, against 12) and often less ice than the Earth **on purpose**: don't tune that away to match `compare`.
+  Mild zones can still have a smaller rain-shadow desert; seed 7 has the most noticeable one.
 - Still unlike the Earth: about twice the grassland, too few hills and swamps.
-- Loading takes ~9 s in Godot at radius 30 (3.8 s at 20). Saving the generated world to a cache file would fix it.
 - The owner liked it, but saw "a giant canyon" of sea cutting continents in half: **rifts**. The rift profile sank the whole
   plate edge ~1 km in a straight trench 4 hexes wide, so the sea ran in from end to end. Now (`RiftLift`) a rift is a broad
   bulge with a narrow valley that wanders up to 3 hexes off the plate edge, deep in some stretches, like East Africa's. Its
@@ -54,6 +64,8 @@ deserts everywhere, and to **always compare with the real Earth**.
   middles were made steadier at the same time (section 5, step 6).
 - **The owner's world file is untouched** (radius 20), but it's drawn differently by this branch. Its three named places are
   in the sea at either size, as they were before.
+- Pictures beside it, all made by Claude: `preview-zones.png` (the approved map), `preview-rift.png` (the sea canyon before
+  and after). `preview-compare.png` is out of date, from before the rift and zone changes.
 
 Verified: `dotnet test` 39/39, `parity.py` all hexes match on 7 worlds including radius 30, `drive.gd` ALL PASSED.
 
@@ -85,7 +97,7 @@ the owner looked in the game and approved.
 A hex planet where every hex opens into 7 smaller ones, 4 levels deep. Every hex is an identical hexagon: the map is a
 hexagon with opposite edges joined, only drawn as a ball. A world file holds only a seed, a radius and hand edits.
 Continents, seas, islands, lakes, biomes and mountains come from a generator (after the owner's 2D map generator in
-`..\2d-map-generator`) on the level 2 hexes; deeper levels add detail. New worlds have radius 30 (2,791 hexes on level
+`..\2d-map-generator`) on the level 3 hexes; level 4 adds detail and levels 1-2 sum up. New worlds have radius 30 (2,791 hexes on level
 1, 957,313 on level 4). There are three versions: `Assets/` (old Unity proof of concept, untouched, the owner's
 original design), `dotnet/` (library, `hexzoom` command, tests) and `godot/` (the playable game). The .NET and Godot
 versions must produce identical worlds.
@@ -124,8 +136,8 @@ powershell -File C:\Users\danie\Desktop\Gamemaker\2d-map-generator\godot-2d-map-
 `res://main.tscn`, sets `main.cam = main.world.planet.position_of(Vector2i(HEX, 1))`, `main.level`, and
 `main.px = main._target_px = HEX_PX * main.world.planet.ball * pow(main.ROOT7, level - 1)` (HEX_PX = how big that
 level's hexes should be on screen), waits, then saves `root.get_texture().get_image()`. Run it with `--path godot -s`
-(not headless) and delete it afterwards. Good spots in the owner's world: hex 94 (coast, plains, swamp), hex 497
-(mountains, peaks, highland).
+(not headless) and delete it afterwards. Good spots in the approved map (`preview-radius30.json`): the zone middles, hex
+332 (jungle), 2070 (desert and mountains), 1459 (ice) and 2545 (mild, snowy ranges).
 
 **The owner's world:** `..\HexZoomWorld\world.json` (`Play.cmd` opens it). Named places Greenhollow 4-000, Eastmark
 1-000, Old Watch 0-250. Never run the drive test on it (it paints and renames): copy it first.
@@ -210,11 +222,10 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
    a stamped 19-hex island fix was tried and rejected as "forced".)
 5. **Resources** (`PlaceResources`) by the rock's story, as listed in the README; salt on dry lake beds comes in step 8.
 6. **Weather** (`MakeWeather`): the wind's direction is rolled first. Then **climate zones** (`PlaceZones`, the owner's
-   design): the level 1 hex with the most of each continent's land in and round it (land
-   counted per level 1 hex, blurred 8 times) is the middle of a zone; the zone is that and the 6 round it. It used to be the
-   spot furthest from the sea, but then closing one channel sent climates to other continents. A middle within ~7 level 1
-   hexes of an earlier continent's is skipped. The dice pick one zone to be cold; of the two furthest
-   from it one is dry and one wet; **all the rest are mild** (the owner's choice: exactly one each of cold, dry and wet).
+   design): the level 1 hex with the most of each continent's land in and round it (land counted per level 1 hex, blurred 8
+   times) is the middle of a zone; the zone is that and the 6 round it. It used to be the spot furthest from the sea, but then
+   closing one channel sent climates to other continents. A middle within ~7 level 1 hexes of an earlier continent's is
+   skipped. The dice pick one zone to be cold; of the two furthest from it one is dry and one wet; **all the rest are mild** (the owner's choice: exactly one each of cold, dry and wet).
    `Away` gives true squared distances on level 2, the short way round.
    - Warmth at sea level is every zone's `ZoneWarmth` averaged by 1 / squared distance, plus noise; 6.5 C colder per km up.
    - A dry zone's air sinks and blows outwards, so sea air can't get in and little rain falls; a wet one's rises and draws air
@@ -270,9 +281,9 @@ round-trip check must skip wall hits; space glow from the ray's closest approach
 
 ### 6.2 The rest
 
-1. **Tuning** (none of it configurable yet): land share (62-70 %), plate and continent counts, profiles, erosion (12)
+1. **Tuning** (none of it configurable yet): sea share (66-72 %), plate and continent counts, profiles, erosion (12)
    and silting (50), lake depth (25 m), evaporation, wind, the Classify thresholds, river size thresholds. Seeds 7,
-   42, 99, 1234, 5 and 2024 at radius 30 were looked at; `hexzoom info` shows the balance. Swamps are rare.
+   42, 99, 1234, 5 and 2024 at radius 30 were looked at; `hexzoom info` and `compare` show the balance. Swamps are rare.
 2. **Generator ideas not done:** wind varies only a little (no real wind belts, as there are no poles); no sediment
    carried to deltas; resources from water (fish, clay) not done; lakes have no level 4 rivers inside; level 1-2
    rivers are just links between hexes a big river crosses.
