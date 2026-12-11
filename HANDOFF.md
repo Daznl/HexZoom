@@ -2,8 +2,8 @@
 
 **Written:** 2026-12-11, by Claude (Opus 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
-**Branch:** `level4-gorges`, **waiting for the owner to look at it**. If they approve, fast-forward `main` to it and push.
-Everything before it is approved and on `main`. Per the owner's rules, `main` only gets finished stages.
+**Branch:** `level4-gorges`. The owner approved this stage ("great, looks good"), so `main` was fast-forwarded to it and pushed. Per
+the owner's rules, `main` only gets finished stages; start the next on a new branch from `main`.
 **Engines:** Godot 4.6.3 standard build at `C:\Tools\Godot`, .NET 9 SDK. Python is `py` on this PC (`python` is the
 Microsoft Store stub).
 
@@ -32,13 +32,14 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where things are
 
-Gorges (next heading) are built and checked but not approved yet. Everything else is approved and on `main`.
+**Nothing is half done.** Everything is approved and on `main`.
 
 **Next, offered to the owner and not answered yet** (ask which; none is started):
 
 0. **Waterfalls:** the owner's own note, in `TODO.md` (theirs, not committed; leave it alone). They haven't said more, so ask what they
    picture. Today `draw_wall` in `hex_map.gdshader` paints a moving streak down a column's side where a river crosses it, and that
-   is all: no foam, spray or pool at the foot, and nothing marks a big fall. Mountain streams now cross many more cliffs.
+   is all: no foam, spray or pool at the foot, and nothing marks a big fall. Mountain streams now cross many more cliffs, and
+   since the gorges stage small streams drop over the rims into gorges on level 4: those are the natural places for falls.
 1. **Switch their `world.json` to radius 30** (ask first, keep a backup). The map they approve everything on is
    `..\HexZoomWorld\preview-radius30.json`, the same seed at the bigger size; `Play.cmd` still opens the radius 20 one, which
    looks different (5 zones, not 8, and its wet and dry continents swapped in the oceans stage). Names and edits carry over.
@@ -50,7 +51,7 @@ Gorges (next heading) are built and checked but not approved yet. Everything els
 4. **Rivers on flat land** run side by side in straight parallel lines instead of joining up (section 6.2, item 2).
 5. **More of the 3D map** (section 6.1), and **loading time**, ~9 s at radius 30 (section 6.2, item 5).
 
-### Gorges (this stage, not approved yet)
+### Gorges (approved, this stage)
 
 The owner asked whether plateaus would make gorges "slightly more significant". Measured: at level 3 valleys are already as deep as the
 Earth's, but a level 3 hex (~60 km) is wider than any gorge. A level 4 hex (~23 km) fits one, and there `AddDetail` put rivers at the level 3
