@@ -45,6 +45,11 @@ deserts everywhere, and to **always compare with the real Earth**.
   Siberia an ice sheet.
 - Still unlike the Earth: about twice the grassland, too few hills and swamps, a little more ice on some seeds.
 - Loading takes ~9 s in Godot at radius 30 (3.8 s at 20). Saving the generated world to a cache file would fix it.
+- The owner liked it, but saw "a giant canyon" of sea cutting continents in half: **rifts**. The rift profile sank the whole
+  plate edge ~1 km in a straight trench 4 hexes wide, so the sea ran in from end to end. Now (`RiftLift`) a rift is a broad
+  bulge with a narrow valley that wanders up to 3 hexes off the plate edge, deep in some stretches, like East Africa's. Its
+  floor isn't silted up, so it holds small lakes. Other edge kinds and the dice are unchanged. Zone
+  middles were made steadier at the same time (section 5, step 6).
 - **The owner's world file is untouched** (radius 20), but it's drawn differently by this branch. Its three named places are
   in the sea at either size, as they were before.
 
@@ -203,9 +208,10 @@ depend on order. Smooth noise (`Noise`) adds random values level by level from l
    a stamped 19-hex island fix was tried and rejected as "forced".)
 5. **Resources** (`PlaceResources`) by the rock's story, as listed in the README; salt on dry lake beds comes in step 8.
 6. **Weather** (`MakeWeather`): the wind's direction is rolled first. Then **climate zones** (`PlaceZones`, the owner's
-   design): each continent's spot furthest from the sea (and from a continent it has run into) gives the level 1 hex in the
-   middle of a zone; the zone is that and the 6 round it. A middle within ~7 level 1 hexes of a bigger continent's is
-   skipped. The dice pick one zone to be cold (and with 7 or more zones, the nearest to it is too); the half furthest from
+   design): the level 1 hex with the most of each continent's land in and round it (land
+   counted per level 1 hex, blurred 8 times) is the middle of a zone; the zone is that and the 6 round it. It used to be the
+   spot furthest from the sea, but then closing one channel sent climates to other continents. A middle within ~7 level 1
+   hexes of an earlier continent's is skipped. The dice pick one zone to be cold (and with 7 or more zones, the nearest to it is too); the half furthest from
    it are hot, turn about dry and wet; those between are mild. So warmth changes gradually across the planet, with no poles.
    `Away` gives true squared distances on level 2, the short way round.
    - Warmth at sea level is every zone's `ZoneWarmth` averaged by 1 / squared distance, plus noise; 6.5 C colder per km up.
@@ -267,6 +273,7 @@ round-trip check must skip wall hits; space glow from the ray's closest approach
 2. **Generator ideas not done:** wind varies only a little (no real wind belts, as there are no poles); no sediment
    carried to deltas; resources from water (fish, clay) not done; lakes have no level 4 rivers inside; level 1-2
    rivers are just links between hexes a big river crosses.
+   Rivers crossing dead-flat silted basins run side by side as parallel lines instead of joining up.
    Islands, if the owner wants more: ridge and arc banks pushed deeper so the lighter dashes in open ocean go; coral
    reefs and atolls round old warm volcanoes; barrier islands along low sandy coasts; shelf islands cut off a coast.
 3. **Territory names** (the 2D project has name lists in `assets/names`). Territories no longer exist; plates or

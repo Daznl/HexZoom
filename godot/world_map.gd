@@ -62,9 +62,14 @@ const PROFILES: Array = [
 	[2000, 3800, 2900, 1600, 700, 250],
 	[-2800, -1000, -250],
 	[1000, 2200, 2000, 1300, 500],
-	[-1000, -350, 350, 200],
+	[], # a continent pulled apart: see _rift_lift
 	[2200, 1300, 550, 150],
 	[1000, 450, 100]]
+# A rift: see WorldMap.RiftLift.
+const RIFT_SWELL: Array[int] = [900, 900, 800, 650, 450, 250, 100, 0]
+const RIFT_DROP := 900
+const RIFT_WIDTH := 1500 # thousandths of a hex from the valley's middle to its side
+const RIFT_WANDER := 3000 # how far the valley strays from the plate edge, in thousandths of a hex
 const SIDE_X: Array[int] = [100, 50, -50, -100, -50, 50]
 const SIDE_Y: Array[int] = [0, 87, 87, 0, -87, -87]
 const STEP_X: Array[int] = [2, 1, -1, -2, -1, 1] # in half hexes and rows
@@ -85,6 +90,7 @@ const BEACH_SALT := 20
 const VOLCANO_SALT := 21
 const ARC_SALT := 22
 const ZONE_SALT := 23
+const RIFT_SALT := 26
 
 # What the air over a zone does, as in the Climate enum.
 const COLD := 0
@@ -93,9 +99,10 @@ const DRY := 2
 const WET := 3
 const CLIMATES: Array[String] = ["Cold", "Mild", "Dry", "Wet"]
 # The climate zones. Distances are squared, in level 2 hexes: 7 of them is one level 1 hex.
-const ZONE_WARMTH: Array[int] = [-290, 140, 350, 320] # sea level warmth each climate pulls towards, in tenths of a degree
+const ZONE_WARMTH: Array[int] = [-250, 140, 350, 320] # sea level warmth each climate pulls towards, in tenths of a degree
 const ZONE_CORE := 16 # the 7 level 1 hexes of a zone, where it's at full strength
 const ZONE_REACH := 330 # where a zone's air stops pushing the winds about: 7 level 1 hexes out
+const ZONE_BLURS := 8 # how widely land counts towards a zone's middle: mostly within 3 or 4 level 1 hexes
 const ZONES_APART := 350 # middles closer than this share one zone
 const OPEN_WARMTH := 160 # far from every zone it's mild, as if one were always OPEN_DISTANCE off
 const OPEN_DISTANCE := 2500
@@ -150,6 +157,7 @@ var _from_sea := PackedInt32Array()
 var _tectonic := PackedInt32Array()
 var _from_edge := PackedInt32Array()
 var _hotspot := PackedByteArray()
+var _sinking := PackedByteArray() # a rift valley's floor, which sinks as fast as mud fills it
 var _volcanic := PackedByteArray() # under a volcano: hard rock the waves wear slowly
 var _warmth := PackedInt32Array()
 var _rain := PackedInt32Array()
@@ -182,6 +190,7 @@ func _init(world_seed: int, planet: Planet) -> void:
 	_continental.resize(_n)
 	_hotspot.resize(_n)
 	_volcanic.resize(_n)
+	_sinking.resize(_n)
 	_ocean.resize(_n)
 	_flow.resize(_n)
 
@@ -301,6 +310,7 @@ func _raise() -> PackedInt32Array:
 	for c in _n: _from_sea[c] = 99 if from_sea[c] < 0 else from_sea[c]
 	var noise := _noise(HEIGHT_SALT, [1800, 1100, 500])
 	var rugged := _noise(RUGGED_SALT, [0, 1400, 1600])
+	var stray := _noise(RIFT_SALT, [0, 9000, 3000])
 
 	var press := PackedInt32Array()
 	press.resize(_n)
@@ -359,7 +369,14 @@ func _raise() -> PackedInt32Array:
 			_tectonic[c] = kind
 			var profile: Array = PROFILES[kind]
 			var k := _from_edge[c]
-			if k < profile.size():
+			if kind == RIFT:
+				# The valley runs along the plate edge, but wanders to one side or the other of it.
+				var side := 1 if _plate[s] < _plate[across[s]] else -1
+				var wander := clampi(stray[c], -RIFT_WANDER, RIFT_WANDER) * (REACH - k) / REACH
+				var far := absi(side * (k * 1000 + 500) - wander)
+				lift = _rift_lift(far, rugged[c]) * mini(absi(press[s]), 500) / 450
+				_sinking[c] = 1 if far < RIFT_WIDTH else 0
+			elif k < profile.size():
 				lift = profile[k] * mini(absi(press[s]), 500) / 450
 				if lift > 0: lift = lift * clampi(1000 + rugged[c], 250, 1600) / 1000
 		height[c] = ground + noise[c] + lift
@@ -428,6 +445,15 @@ func _dome(volcano: PackedInt32Array, centre: int, radius: int, top: int, hotspo
 				ys.append(ys[i] + SIDE_Y[d])
 				steps.append(steps[i] + 1)
 		i += 1
+
+
+## How much a continent pulled apart rises or sinks, so far (thousandths of a hex) from the rift: see WorldMap.RiftLift.
+static func _rift_lift(far: int, rugged: int) -> int:
+	var k := far / 1000
+	if k >= RIFT_SWELL.size() - 1: return 0
+	var swell := RIFT_SWELL[k] + (RIFT_SWELL[k + 1] - RIFT_SWELL[k]) * (far - k * 1000) / 1000
+	if far >= RIFT_WIDTH: return swell
+	return swell - RIFT_DROP * clampi(700 + rugged, 200, 1300) / 1000 * (RIFT_WIDTH - far) / RIFT_WIDTH
 
 
 static func _edge_kind(press: int, mine: bool, theirs: bool, overrides: bool) -> int:
@@ -616,32 +642,24 @@ func _make_weather(height: PackedInt32Array) -> void:
 ## Puts a zone at the middle of each continent's land: see WorldMap.PlaceZones.
 func _place_zones(height: PackedInt32Array) -> void:
 	var continents := 0
-	var edge := PackedByteArray()
-	edge.resize(_n)
+	for c in _n: continents = maxi(continents, _crust[c] + 1)
+	var nb1 := neighbours[1]
+	var lands1: Array[PackedInt32Array] = [] # how much of each continent's land is in each level 1 hex
+	for i in continents:
+		var none := PackedInt32Array()
+		none.resize(_n / 49)
+		lands1.append(none)
 	for c in _n:
-		continents = maxi(continents, _crust[c] + 1)
-		var out := height[c] <= 0 or _crust[c] < 0
-		var d := 0
-		while d < 6 and not out:
-			out = _crust[_nb[c * 6 + d]] != _crust[c]
-			d += 1
-		edge[c] = 1 if out else 0
-	var inland := _distances(edge, 1 << 30)
-	var middles := PackedInt32Array()
-	middles.resize(continents)
-	middles.fill(-1)
-	for c in _n:
-		if not edge[c] and (middles[_crust[c]] < 0 or inland[c] > inland[middles[_crust[c]]]): middles[_crust[c]] = c
-
+		if _crust[c] >= 0 and height[c] > 0: lands1[_crust[c]][c / 49] += 10000
 	var chosen: Array[int] = []
 	var aways := {}
-	while true:
-		var next := -1 # the continent with the most room round its middle that's still to do
-		for i in continents:
-			if middles[i] >= 0 and (next < 0 or inland[middles[i]] > inland[middles[next]]): next = i
-		if next < 0: break
-		var middle := middles[next] / 49
-		middles[next] = -1
+	for i in continents:
+		var land := lands1[i]
+		for b in ZONE_BLURS: land = _blur(land, nb1)
+		var middle := 0
+		for x in land.size():
+			if land[x] > land[middle]: middle = x
+		if land[middle] == 0: continue
 		var room := true
 		for other in chosen:
 			if aways[other][middle * 7] < ZONES_APART: room = false
@@ -658,7 +676,7 @@ func _place_zones(height: PackedInt32Array) -> void:
 	var hot := count / 2
 	var first := _below(2)
 	for i in count:
-		var climate := COLD if i < cold else MILD if i < count - hot else DRY if (count - 1 - i + first) % 2 == 0 else WET
+		var climate := COLD if i < cold else MILD if i < count - hot else WET if (count - 1 - i + first) % 2 == 0 else DRY
 		zones.append({"climate": climate, "middle": chosen[i]})
 
 
@@ -824,7 +842,7 @@ func _erode(height: PackedInt32Array) -> PackedInt32Array:
 		if height[cell] > 0: lowered = maxi(lowered, 1)
 		height[cell] = lowered
 	for c in _n:
-		if not _ocean[c] and filled[c] > height[c]: height[c] += (filled[c] - height[c]) * SILTING / 100
+		if not _ocean[c] and not _sinking[c] and filled[c] > height[c]: height[c] += (filled[c] - height[c]) * SILTING / 100
 	return height
 
 

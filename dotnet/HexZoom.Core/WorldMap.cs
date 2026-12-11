@@ -108,6 +108,7 @@ namespace HexZoom
         private readonly int[] _fromSea; // steps from ocean floor, on a continent
         private readonly int[] _tectonic, _fromEdge; // what a plate edge did to each hex, and how far that edge is
         private readonly bool[] _hotspot;
+        private readonly bool[] _sinking; // a rift valley's floor, which sinks as fast as mud fills it
         private readonly bool[] _volcanic; // under a volcano: hard rock the waves wear slowly
         // The weather and the water
         private readonly int[] _warmth; // tenths of a degree at sea level
@@ -133,10 +134,16 @@ namespace HexZoom
             new[] { 2000, 3800, 2900, 1600, 700, 250 },               // ocean floor dives under a continent: a coastal range
             new[] { -2800, -1000, -250 },                              // the diving side: a trench
             new[] { 1000, 2200, 2000, 1300, 500 },                     // ocean floor dives under ocean floor: an island arc's ridge
-            new[] { -1000, -350, 350, 200 },                           // a continent pulled apart: a rift valley with raised sides
+            Array.Empty<int>(),                                        // a continent pulled apart: see RiftLift
             new[] { 2200, 1300, 550, 150 },                            // ocean floor pulled apart: a mid-ocean ridge
             new[] { 1000, 450, 100 },                                  // ocean floor pulling away from a continent
         };
+
+        // A continent pulled apart bulges up, this many metres at 0, 1, 2 ... hexes from the rift, as hot rock wells up under it.
+        // The rift valley drops about RiftDrop along the top of the bulge, and is RiftWidth thousandths of a hex from middle to side.
+        private static readonly int[] RiftSwell = { 900, 900, 800, 650, 450, 250, 100, 0 };
+        private const int RiftDrop = 900, RiftWidth = 1500;
+        private const int RiftWander = 3000; // how far the valley strays from the plate edge, in thousandths of a hex
 
         // Unit vectors times 100: the 6 hex directions, and 12 headings 30 degrees apart.
         private static readonly int[] SideX = { 100, 50, -50, -100, -50, 50 }, SideY = { 0, 87, 87, 0, -87, -87 };
@@ -146,12 +153,13 @@ namespace HexZoom
 
         // Salts, so each kind of noise is different.
         private const int FertileSalt = 1, HeightSalt = 4, RuggedSalt = 7, WarmthSalt = 10, WindSalt = 13, ResourceSalt = 16,
-            DrySalt = 17, DetailSalt = 18, DepositSalt = 19, BeachSalt = 20, VolcanoSalt = 21, ArcSalt = 22, ZoneSalt = 23;
+            DrySalt = 17, DetailSalt = 18, DepositSalt = 19, BeachSalt = 20, VolcanoSalt = 21, ArcSalt = 22, ZoneSalt = 23, RiftSalt = 26;
 
         // The climate zones. Distances are squared, in level 2 hexes: 7 of them is one level 1 hex.
-        private static readonly int[] ZoneWarmth = { -290, 140, 350, 320 }; // sea level warmth each Climate pulls towards, in tenths of a degree
+        private static readonly int[] ZoneWarmth = { -250, 140, 350, 320 }; // sea level warmth each Climate pulls towards, in tenths of a degree
         private const int ZoneCore = 16; // the 7 level 1 hexes of a zone, where it's at full strength
         private const int ZoneReach = 330; // where a zone's air stops pushing the winds about: 7 level 1 hexes out
+        private const int ZoneBlurs = 8; // how widely land counts towards a zone's middle: mostly within 3 or 4 level 1 hexes
         private const int ZonesApart = 350; // middles closer than this share one zone
         private const int OpenWarmth = 160, OpenDistance = 2500; // far from every zone it's mild, as if one were always this far off
         private const int RainScale = 160; // millimetres a year for every 100 of water fallen
@@ -177,6 +185,7 @@ namespace HexZoom
             _fromEdge = new int[_n];
             _hotspot = new bool[_n];
             _volcanic = new bool[_n];
+            _sinking = new bool[_n];
             _warmth = new int[_n];
             _rain = new int[_n];
             _ocean = new bool[_n];
@@ -350,6 +359,7 @@ namespace HexZoom
             for (int c = 0; c < _n; c++) _fromSea[c] = fromSea[c] < 0 ? 99 : fromSea[c];
             int[] noise = Noise(HeightSalt, 1800, 1100, 500);
             int[] rugged = Noise(RuggedSalt, 0, 1400, 1600);
+            int[] stray = Noise(RiftSalt, 0, 9000, 3000);
 
             // The plate edges: for each hex on one, the neighbour across it that the plates press against hardest.
             var press = new int[_n];
@@ -409,7 +419,16 @@ namespace HexZoom
                     _tectonic[c] = kind;
                     int[] profile = Profiles[kind];
                     int k = _fromEdge[c];
-                    if (k < profile.Length)
+                    if (kind == Rift)
+                    {
+                        // Where the valley runs: along the plate edge, but wandering to one side or the other of it.
+                        int side = _plate[s] < _plate[across[s]] ? 1 : -1;
+                        int wander = Math.Clamp(stray[c], -RiftWander, RiftWander) * (Reach - k) / Reach;
+                        int far = Math.Abs(side * (k * 1000 + 500) - wander);
+                        lift = RiftLift(far, rugged[c]) * Math.Min(Math.Abs(press[s]), 500) / 450;
+                        _sinking[c] = far < RiftWidth;
+                    }
+                    else if (k < profile.Length)
                     {
                         lift = profile[k] * Math.Min(Math.Abs(press[s]), 500) / 450;
                         if (lift > 0) lift = lift * Math.Clamp(1000 + rugged[c], 250, 1600) / 1000;
@@ -493,6 +512,20 @@ namespace HexZoom
                     steps.Add(steps[i] + 1);
                 }
             }
+        }
+
+        /// <summary>
+        /// How much a continent pulled apart rises or sinks, so far (in thousandths of a hex) from the middle of the rift: a
+        /// broad bulge with a narrow valley along its top, deep in some stretches and shallow in others. So most of a rift
+        /// valley stays above the sea, with lakes in it, and the sea only gets in where the land was low already.
+        /// </summary>
+        private static int RiftLift(int far, int rugged)
+        {
+            int k = far / 1000;
+            if (k >= RiftSwell.Length - 1) return 0;
+            int swell = RiftSwell[k] + (RiftSwell[k + 1] - RiftSwell[k]) * (far - k * 1000) / 1000;
+            if (far >= RiftWidth) return swell;
+            return swell - RiftDrop * Math.Clamp(700 + rugged, 200, 1300) / 1000 * (RiftWidth - far) / RiftWidth;
         }
 
         private static int EdgeKind(int press, bool mine, bool theirs, bool overrides)
@@ -688,35 +721,23 @@ namespace HexZoom
         }
 
         /// <summary>
-        /// Puts a zone at the middle of each continent's land, the spot furthest from the sea and from any continent it has run
-        /// into, unless a bigger one's is close by. One zone, chosen by the dice, is cold. The furthest from it are hot, turn
+        /// Puts a zone at the middle of each continent: the level 1 hex with the most of its land in and around it, unless
+        /// another zone is close by. Going by so much land at once, a lake or a valley hardly moves it. One zone, chosen by the dice, is cold. The furthest from it are hot, turn
         /// about dry and wet, and those between are mild, so warmth changes gradually across the planet.
         /// </summary>
         private void PlaceZones(int[] height)
         {
             int continents = 0;
-            var edge = new bool[_n];
-            for (int c = 0; c < _n; c++)
-            {
-                continents = Math.Max(continents, _crust[c] + 1);
-                edge[c] = height[c] <= 0 || _crust[c] < 0;
-                for (int d = 0; d < 6 && !edge[c]; d++) edge[c] = _crust[_nb[c * 6 + d]] != _crust[c];
-            }
-            int[] inland = Distances(edge, null, int.MaxValue);
-            var middles = new int[continents];
-            Array.Fill(middles, -1);
-            for (int c = 0; c < _n; c++)
-                if (!edge[c] && (middles[_crust[c]] < 0 || inland[c] > inland[middles[_crust[c]]])) middles[_crust[c]] = c;
-
+            for (int c = 0; c < _n; c++) continents = Math.Max(continents, _crust[c] + 1);
             var aways = new List<int[]>();
-            while (true)
+            for (int i = 0; i < continents; i++)
             {
-                int next = -1; // the continent with the most room round its middle that's still to do
-                for (int i = 0; i < continents; i++)
-                    if (middles[i] >= 0 && (next < 0 || inland[middles[i]] > inland[middles[next]])) next = i;
-                if (next < 0) break;
-                int middle = middles[next] / 49;
-                middles[next] = -1;
+                var land = new int[_n / 49];
+                for (int c = 0; c < _n; c++) if (_crust[c] == i && height[c] > 0) land[c / 49] += 10000;
+                for (int b = 0; b < ZoneBlurs; b++) land = Blur(land, Neighbours[1]);
+                int middle = 0;
+                for (int x = 1; x < land.Length; x++) if (land[x] > land[middle]) middle = x;
+                if (land[middle] == 0) continue;
                 bool room = true;
                 foreach (int[] other in aways) if (other[middle * 7] < ZonesApart) room = false;
                 if (!room) continue;
@@ -731,7 +752,7 @@ namespace HexZoom
             int cold = Zones.Count == 1 ? 0 : 1 + Zones.Count / 7, hot = Zones.Count / 2, first = _dice.Below(2);
             for (int i = 0; i < Zones.Count; i++)
                 Zones[i].Climate = i < cold ? Climate.Cold : i < Zones.Count - hot ? Climate.Mild
-                    : (Zones.Count - 1 - i + first) % 2 == 0 ? Climate.Dry : Climate.Wet;
+                    : (Zones.Count - 1 - i + first) % 2 == 0 ? Climate.Wet : Climate.Dry;
         }
 
         /// <summary>
@@ -890,9 +911,10 @@ namespace HexZoom
                 if (height[cell] > 0) lowered = Math.Max(lowered, 1);
                 height[cell] = lowered;
             }
-            // What the water carries settles in the hollows, so all but the deepest silt up into flat plains.
+            // What the water carries settles in the hollows, so all but the deepest silt up into flat plains. A rift valley's
+            // floor keeps sinking, so its long lakes last.
             for (int c = 0; c < _n; c++)
-                if (!_ocean[c] && filled[c] > height[c]) height[c] += (filled[c] - height[c]) * Silting / 100;
+                if (!_ocean[c] && !_sinking[c] && filled[c] > height[c]) height[c] += (filled[c] - height[c]) * Silting / 100;
         }
 
         private const int Silting = 50; // how much of a hollow fills with mud on each pass, as a percentage
