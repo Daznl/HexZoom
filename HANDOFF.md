@@ -32,7 +32,7 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where this stage got to
 
-**Waiting for the owner to look: clean oceans** (branch `clean-oceans`, not on `main`). The owner: the islands fix "created
+**Done and approved: clean oceans** (on `main`). The owner: the islands fix "created
 small patches of shallow water that stand out". Every world had 100-145 patches of lighter water in open ocean, in dashed
 lines along the plate edges. Two causes, both fixed in the land phase (section 5, step 3):
 
