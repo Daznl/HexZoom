@@ -2,8 +2,8 @@
 
 **Written:** 2026-12-11, by Claude (Opus 5.5).
 **Repo:** `C:\Users\danie\Desktop\Gamemaker\HexZoom` (GitHub `Daznl/HexZoom`).
-**Branch:** `plains-and-plateaus`, **waiting for the owner to look at it**. If they approve, fast-forward `main` to it and push.
-Everything before it is approved and on `main`. Per the owner's rules, `main` only gets finished stages.
+**Branch:** `plains-and-plateaus`. The owner approved this stage ("great"), so `main` was fast-forwarded to it and pushed. Per
+the owner's rules, `main` only gets finished stages; start the next on a new branch from `main`.
 **Engines:** Godot 4.6.3 standard build at `C:\Tools\Godot`, .NET 9 SDK. Python is `py` on this PC (`python` is the
 Microsoft Store stub).
 
@@ -32,10 +32,14 @@ pentagons (against the owner's rule). Don't propose poles again unless the owner
 
 ## 0. Where things are
 
-Plains and plateaus (next heading) is built and checked but not approved yet. Everything else is approved and on `main`.
+**Nothing is half done.** Everything is approved and on `main`.
 
 **Next, offered to the owner and not answered yet** (ask which; none is started):
 
+0. **Gorges:** the owner asked whether plateaus make them more significant. Measured (river hex against its riverless neighbours, over 500 m up,
+   river size 1+): on level 3 the typical valley is deeper on 5 of 6 seeds (about 60-120 -> 90-150 m; their seed 42 went 213 -> 147 as its ranges were
+   softened) and the Earth's is 74 m, so level 3 is deep enough. On level 4, where a real gorge's width fits (a hex is ~23 km), it's only 30-45 m,
+   because `AddDetail` puts the river at the level 3 average height. That's the place to cut them, deeper with more water and higher ground.
 0. **Waterfalls:** the owner's own note, in `TODO.md` (theirs, not committed; leave it alone). They haven't said more, so ask what they
    picture. Today `draw_wall` in `hex_map.gdshader` paints a moving streak down a column's side where a river crosses it, and that
    is all: no foam, spray or pool at the foot, and nothing marks a big fall. Mountain streams now cross many more cliffs.
@@ -50,7 +54,7 @@ Plains and plateaus (next heading) is built and checked but not approved yet. Ev
 4. **Rivers on flat land** run side by side in straight parallel lines instead of joining up (section 6.2, item 2).
 5. **More of the 3D map** (section 6.1), and **loading time**, ~9 s at radius 30 (section 6.2, item 5).
 
-### Plains and plateaus (this stage, not approved yet)
+### Plains and plateaus (approved, this stage)
 
 The owner: "make sure there are plains and plateaus similar to real life ... the current level is still quite flat ... I am not
 looking for extremes". The real Earth, cut into our hexes, showed what was wrong: our heights were about right overall, but all our high
